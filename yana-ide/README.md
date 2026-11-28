@@ -39,4 +39,4 @@ npm run compile-client
 - Gallery là Open VSX. Extension độc quyền của Microsoft (Pylance, C# Dev Kit,
   Remote-SSH, Live Share) không dùng được, giống Cursor và Antigravity.
 - Không dùng tên và logo "Visual Studio Code".
-- Chưa có icon app, ký, notarize, CI. Đó là giai đoạn P5 trong plan.
+- Bản phát hành được ký ad-hoc và chưa được Apple notarize.

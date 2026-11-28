@@ -8,10 +8,9 @@ hoặc nút bấm giả.
 
 ## Tải về
 
-Bản dựng sẵn nằm ở [GitHub Releases](https://github.com/Horonomos-laps/Yana-AI/releases),
-thẻ `studio-v*`. Xem danh sách file của từng release để biết hệ điều hành nào
-có bản dựng sẵn: `studio-v1.6.1` có Windows (x64, arm64) và Linux (`.deb`,
-`.AppImage`), chưa có macOS. Trên macOS hãy chạy từ mã nguồn như bên dưới.
+Thư mục này chưa có bản phát hành riêng trong kho Yana-studio. Bản Yana Studio đi kèm
+[bản phát hành của Yana](https://github.com/Horonomos-laps/Yana-studio/releases/latest) là trình
+soạn code trong [`yana-ide/`](../yana-ide). Để dùng app ở thư mục này, chạy từ mã nguồn như bên dưới.
 
 ## Chạy từ mã nguồn
 
@@ -68,7 +67,7 @@ thế kiểm thử end-to-end. Binary và manifest sinh ra nằm trong `runtime/
   hiện là thông tin; mở folder khác bằng nút chọn project.
 - Chat qua `yana-rt chat --headless`: stream, lịch sử hội thoại, stop, sự kiện
   runtime riêng, lỗi hiện rõ. Không gọi provider trực tiếp từ renderer.
-- Chọn provider/model theo catalog Rust chính thức: 13 cloud và 6 local, cộng
+- Chọn provider/model theo catalog Rust của `yana-rt`, cộng
   endpoint OpenAI-compatible do người dùng tự cấu hình. Contract test sẽ báo lỗi
   nếu danh sách provider Studio lệch khỏi `src/model/catalog.rs`.
 - Local AI Manager trong trusted host quét 9Router, Ollama, LM Studio, llama.cpp,
