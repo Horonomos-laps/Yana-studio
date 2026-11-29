@@ -26,7 +26,7 @@
   <a href="#the-apps">The apps</a> ·
   <a href="#build-from-source">Build</a> ·
   <a href="#status">Status</a> ·
-  <a href="https://yana.vutam.link">Website</a>
+  <a href="https://yana.horonomos.com">Website</a>
 </p>
 
 <p align="center">
