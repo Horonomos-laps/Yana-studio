@@ -81,6 +81,12 @@ done
 
 node "$IDE_DIR/scripts/merge-product.mjs" "$VSCODE_DIR/product.json" "$IDE_DIR/product.overrides.json"
 
+# App phụ đọc chính tả (macOS): build vào extension trước khi chép, vì bin/ không nằm trong git.
+if [[ "$(uname -s)" == "Darwin" ]]; then
+	bash "$IDE_DIR/dictate/build.sh" "$IDE_DIR/extensions/yana-agent/bin" >/dev/null
+	echo "[yana-ide] built dictation helper"
+fi
+
 for ext in "$IDE_DIR"/extensions/*/; do
 	name="$(basename "$ext")"
 	mkdir -p "$VSCODE_DIR/extensions/$name"
