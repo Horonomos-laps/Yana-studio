@@ -15,3 +15,6 @@ npm dependencies keep the licenses declared in their own packages.
 
 Copyright (C) 2026 RMvdesi, https://github.com/RMvdesi/obsidian-prism. GPL-3.0-only with the conditions in its NOTICE.
 Files: `extensions/yana-agent/media/vendor/obsidian-prism/` (see UPSTREAM.md there).
+
+The colours of the themes Yana Obsidian, Yana Charcoal, Yana Crystal and Yana Alabaster are adapted from Obsidian Prism
+(`scripts/build-prism-themes.mjs`, 2026-12-05).

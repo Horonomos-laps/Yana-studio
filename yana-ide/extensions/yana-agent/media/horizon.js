@@ -1,0 +1,110 @@
+// SPDX-License-Identifier: GPL-3.0-only
+// The character field with ripples, and the blue horizon glow, behind an empty chat. Both renderers are Obsidian Prism's (c) 2026 RMvdesi, GPL-3.0, unmodified
+// (vendor/obsidian-prism/ripple-core.js). This file only decides when it runs, to keep the machine cool:
+// empty chat only, 30 frames a second, stopped when hidden, a single still frame when motion is reduced.
+(function () {
+	'use strict';
+
+	const FRAME_MS = 1000 / 30;
+	const HEIGHT_SHARE = 0.55;
+
+	function create({ host, isEmpty, enabled = () => true }) {
+		const core = window.__agCsRippleCore;
+		if (!core) return { sync() {} };
+		const canvas = document.createElement('canvas');
+		canvas.className = 'horizon-glow';
+		canvas.setAttribute('aria-hidden', 'true');
+		let glow, timer;
+		const letters = document.createElement('canvas');
+		letters.className = 'glyph-field';
+		letters.setAttribute('aria-hidden', 'true');
+		let field, waves, grid = '', last = 0;
+
+		// Their cell size; the grid is rebuilt only when it changes.
+		function drawLetters() {
+			const { cellWidth, cellHeight } = core.RIPPLE;
+			const columns = Math.ceil(host.clientWidth / cellWidth);
+			const rows = Math.ceil(host.clientHeight / cellHeight);
+			if (!columns || !rows) return;
+			if (grid !== columns + 'x' + rows) {
+				grid = columns + 'x' + rows;
+				letters.width = columns * cellWidth;
+				letters.height = rows * cellHeight;
+				letters.style.width = letters.width + 'px';
+				letters.style.height = letters.height + 'px';
+				waves = core.createWaveField(columns, rows);
+				if (field) field.resize(columns, rows, waves, 1);
+				else field = core.createGlyphField(letters, columns, rows, waves, {});
+			}
+			const now = performance.now();
+			waves.advance(Math.min(0.1, (now - (last || now)) / 1000));
+			last = now;
+			field.draw(now, dark() ? { dark: true, ink: [146, 148, 156], wave: [214, 218, 228], fontFamily: 'monospace' } : { dark: false, ink: [100, 110, 130], wave: [37, 99, 235], fontFamily: 'monospace' }, still());
+		}
+
+		host.addEventListener('pointermove', event => {
+			if (!waves || still() || !letters.isConnected) return;
+			const box = letters.getBoundingClientRect();
+			waves.disturb((event.clientX - box.left) / core.RIPPLE.cellWidth, (event.clientY - box.top) / core.RIPPLE.cellHeight, { wake: true });
+		}, { passive: true });
+
+		const dark = () => !document.body.classList.contains('vscode-light') && !document.body.classList.contains('vscode-high-contrast');
+		const still = () => matchMedia('(prefers-reduced-motion: reduce)').matches || document.body.classList.contains('vscode-reduce-motion');
+
+		function size() {
+			const width = host.clientWidth;
+			const height = Math.round(host.clientHeight * HEIGHT_SHARE);
+			canvas.style.height = height + 'px';
+			glow.resize(width, height, 1);
+		}
+
+		function frame() {
+			drawLetters();
+			size();
+			if (still()) glow.drawStaticSnapshot(performance.now(), { dark: dark(), strength: 1 });
+			else glow.draw(performance.now(), { dark: dark(), strength: 1 });
+		}
+
+		function stop() {
+			clearInterval(timer);
+			timer = undefined;
+		}
+
+		function sync() {
+			const show = enabled() && isEmpty() && !document.body.classList.contains('vscode-high-contrast');
+			if (!show) {
+				stop();
+				glow?.dispose();
+				glow = undefined;
+				canvas.remove();
+				field?.dispose();
+				field = waves = undefined;
+				grid = '';
+				last = 0;
+				letters.remove();
+				return;
+			}
+			try {
+				if (!glow) {
+					host.prepend(letters, canvas);
+					glow = core.mountBrandHorizonGlow(canvas, { width: host.clientWidth, height: 1, dpr: 1 });
+				}
+				stop();
+				if (document.hidden) return;
+				frame();
+				if (!still()) timer = setInterval(frame, FRAME_MS);
+			} catch (error) {
+				console.warn('horizon glow unavailable:', error.message);
+				stop();
+				canvas.remove();
+				letters.remove();
+			}
+		}
+
+		document.addEventListener('visibilitychange', sync);
+		new ResizeObserver(() => { if (glow) frame(); }).observe(host);
+		return { sync };
+	}
+
+	window.YanaHorizon = { create };
+}());

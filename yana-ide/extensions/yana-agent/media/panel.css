@@ -998,3 +998,9 @@ html body[class] .card.trace { background: transparent; border: 0; box-shadow: n
 .effort-menu { min-width: 260px; }
 .effort-value { padding: 0 10px 6px; font-size: 12px; font-weight: 600; }
 .effort-slider-box { padding: 4px 10px 10px; }
+
+/* Quầng sáng sau màn chat trống */
+#app { position: relative; isolation: isolate; }
+.horizon-glow { position: absolute; left: 0; bottom: 0; width: 100%; z-index: -1; pointer-events: none; }
+.glyph-field { position: absolute; left: 0; top: 0; z-index: -2; pointer-events: none; max-width: none; }
+#app { overflow: hidden; }

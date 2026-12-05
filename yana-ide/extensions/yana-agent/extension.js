@@ -12,6 +12,7 @@ const composerActions = require('./features/composer-actions');
 const skills = require('./features/skills');
 const checkpoints = require('./features/checkpoints');
 const worktrees = require('./features/worktrees');
+const prompts = require('./features/enhance');
 const EFFORT_MODEL = /^claude-(opus-4-[5-8]|opus-5|sonnet-5|sonnet-4-6|haiku-5|fable-5)/;
 const XHIGH_MODEL = /^claude-(opus-4-[78]|opus-5|sonnet-5|haiku-5|fable-5)/;
 const takesEffort = (provider, model) => provider === 'anthropic' && EFFORT_MODEL.test(model || models.info(provider)?.defaultModel || '');
@@ -60,6 +61,7 @@ class YanaPanel {
 		const size = /^([\d.]+)\s*([KM])$/i.exec(String(entry?.context || ''));
 		this.post({
 			type: 'state',
+			effects: vscode.workspace.getConfiguration('yana').get('effects', true),
 			dictation: dictate.available(),
 			effort: Boolean(this.effortReady) && takesEffort(provider, model),
 			effortXhigh: XHIGH_MODEL.test(model || models.info(provider)?.defaultModel || ''),
@@ -171,7 +173,7 @@ class YanaPanel {
 		const historyJs = webview.asWebviewUri(vscode.Uri.joinPath(media, 'history-view.js'));
 		const historyCss = webview.asWebviewUri(vscode.Uri.joinPath(media, 'history-view.css'));
 		const js = webview.asWebviewUri(vscode.Uri.joinPath(media, 'panel.js'));
-		const usageScripts = ['effort-slider-setup.js', 'vendor/obsidian-prism/effort-slider-effort-i18n.js', 'vendor/obsidian-prism/effort-slider-upstream-client.js', 'vendor/obsidian-prism/capsule-skin.js', 'vendor/obsidian-prism/vial-core.js', 'usage-vial.js']
+		const usageScripts = ['effort-slider-setup.js', 'vendor/obsidian-prism/effort-slider-effort-i18n.js', 'vendor/obsidian-prism/effort-slider-upstream-client.js', 'vendor/obsidian-prism/ripple-core.js', 'horizon.js', 'vendor/obsidian-prism/capsule-skin.js', 'vendor/obsidian-prism/vial-core.js', 'usage-vial.js']
 			.map(file => `<script nonce="${nonce}" src="${webview.asWebviewUri(vscode.Uri.joinPath(media, file))}"></script>`).join('');
 		const slashJs = webview.asWebviewUri(vscode.Uri.joinPath(media, 'slash.js'));
 		const checkpointJs = webview.asWebviewUri(vscode.Uri.joinPath(media, 'checkpoint-card.js'));
@@ -269,6 +271,7 @@ class YanaPanel {
 			case 'checkpoint.restore': return this.restoreCheckpoint(String(message.id || ''), message.redoOf ? String(message.redoOf) : undefined);
 			case 'checkpoint.diff': return this.diffCheckpoint(String(message.id || ''), String(message.path || ''));
 			case 'worktree.new': return this.newWorktreeAgent();
+			case 'enhance': return this.enhancePrompt(String(message.text || ''));
 			case 'skills.list': return this.post({
 				type: 'skills',
 				items: skills.list(vscode.workspace.workspaceFolders?.[0]?.uri.fsPath).map(({ id, description }) => ({ id, description }))
@@ -768,6 +771,21 @@ class YanaPanel {
 		if (!task) return;
 		await this.context.globalState.update(WORKTREE_TASKS, rest);
 		this.post({ type: 'prefill', text: task });
+	}
+
+	// Rewrites the draft in the composer. Runs away from the project, in Plan Mode.
+	async enhancePrompt(text) {
+		try {
+			const ready = await this.preflight();
+			if (ready.error) throw new Error(ready.error);
+			if (!(await supportsTurnControls(this.binary))) throw new Error('This yana-rt is too old to run it read-only. Install a newer one.');
+			const empty = require('node:path').join(this.context.globalStorageUri.fsPath, 'enhance-sandbox');
+			require('node:fs').mkdirSync(empty, { recursive: true, mode: 0o700 });
+			const result = await prompts.enhance(startTurn, { binary: this.binary, ...ready, cwd: empty }, text);
+			this.post({ type: 'enhanced', original: text, text: result });
+		} catch (error) {
+			this.post({ type: 'enhanced', original: text, error: error.message });
+		}
 	}
 
 	get checkpointDir() { return this.context.globalStorageUri.fsPath; }

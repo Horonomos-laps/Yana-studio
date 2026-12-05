@@ -3,7 +3,7 @@
 (function () {
 	const { el, button, badge, card, notice, number, bytes, request, t } = window.YanaUI;
 	const tabs = window.YanaSettingsTabs = window.YanaSettingsTabs || {};
-	const YANA_THEMES = ['Yana Dark', 'Yana Light', 'Yana High Contrast', 'Yana High Contrast Light'];
+	const YANA_THEMES = ['Yana Dark', 'Yana Light', 'Yana High Contrast', 'Yana High Contrast Light', 'Yana Obsidian', 'Yana Charcoal', 'Yana Crystal', 'Yana Alabaster'];
 
 	const TAB_I18N = {
 		vi: {
@@ -491,6 +491,10 @@
 			item('Yana Dark (Cockpit)', tr('yanaDarkSub'), button(data.colorTheme === 'Yana Dark' ? tr('active') : tr('useYanaDark'), data.colorTheme === 'Yana Dark' ? '' : 'primary', () => request('useYanaTheme', {}))),
 			item('Yana Light', tr('yanaLightSub'), button(data.colorTheme === 'Yana Light' ? tr('active') : tr('useYanaLight'), '', () => request('useYanaLightTheme', {}))),
 			item('Yana High Contrast', tr('yanaHcSub'), button(data.colorTheme === 'Yana High Contrast' ? tr('active') : tr('useYanaHc'), '', () => request('useYanaHcTheme', {}))),
+			item('Yana Obsidian', 'Cool dark slate', button(data.colorTheme === 'Yana Obsidian' ? tr('active') : 'Use', '', () => request('useYanaObsidianTheme', {}))),
+			item('Yana Charcoal', 'Warm charcoal dark', button(data.colorTheme === 'Yana Charcoal' ? tr('active') : 'Use', '', () => request('useYanaCharcoalTheme', {}))),
+			item('Yana Crystal', 'Cool daylight', button(data.colorTheme === 'Yana Crystal' ? tr('active') : 'Use', '', () => request('useYanaCrystalTheme', {}))),
+			item('Yana Alabaster', 'Warm paper daylight', button(data.colorTheme === 'Yana Alabaster' ? tr('active') : 'Use', '', () => request('useYanaAlabasterTheme', {}))),
 			item(tr('chooseTheme'), tr('yanaOtherSub'), button(tr('chooseTheme'), '', () => request('pickTheme', {}))),
 		]));
 		return node;

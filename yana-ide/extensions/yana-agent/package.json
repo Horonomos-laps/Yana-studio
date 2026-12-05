@@ -204,6 +204,11 @@
 					"default": false,
 					"description": "Dictation never sends audio to Apple. Languages without an on-device model on this Mac (often Korean) then cannot be dictated."
 				},
+				"yana.effects": {
+					"type": "boolean",
+					"default": true,
+					"description": "Animated glow and character ripples behind an empty chat. Turn off on a slow machine."
+				},
 				"yana.checkpoints": {
 					"type": "boolean",
 					"default": true,

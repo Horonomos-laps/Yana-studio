@@ -36,6 +36,30 @@
 				"label": "Yana High Contrast Light",
 				"uiTheme": "hc-light",
 				"path": "./themes/yana-hc-light-color-theme.json"
+			},
+			{
+				"id": "Yana Obsidian",
+				"label": "Yana Obsidian",
+				"uiTheme": "vs-dark",
+				"path": "./themes/yana-obsidian-color-theme.json"
+			},
+			{
+				"id": "Yana Charcoal",
+				"label": "Yana Charcoal",
+				"uiTheme": "vs-dark",
+				"path": "./themes/yana-charcoal-color-theme.json"
+			},
+			{
+				"id": "Yana Crystal",
+				"label": "Yana Crystal",
+				"uiTheme": "vs",
+				"path": "./themes/yana-crystal-color-theme.json"
+			},
+			{
+				"id": "Yana Alabaster",
+				"label": "Yana Alabaster",
+				"uiTheme": "vs",
+				"path": "./themes/yana-alabaster-color-theme.json"
 			}
 		]
 	}

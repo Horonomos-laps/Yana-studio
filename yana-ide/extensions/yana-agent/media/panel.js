@@ -235,6 +235,7 @@
 				updateModeBadge();
 				closeMenu();
 			}),
+			createPopoverItem('💡', 'Improve Prompt', 'Let the model rewrite your draft; you can undo', () => { closeMenu(); improvePrompt(); }),
 			ask('🤖', 'New Agent in Worktree', 'Runs beside this one, on its own branch', 'worktree.new'),
 			ask('💻', 'Terminal', 'Open a new terminal', 'openTerminal'),
 			ask('🌐', 'Browser', 'Open the built-in browser', 'openBrowser')
@@ -548,7 +549,10 @@
 	contextMeter.append(contextTrack, contextText);
 	contextMeter.hidden = true;
 	let usage; // created once the meter is in the page, see below
+	let horizon; // the glow behind an empty chat, created below once the feed exists
 	composer.append(approvalDock, queueBar, contextRow, composerBox, contextMeter, policyNote);
+	horizon = window.YanaHorizon?.create({ host: document.getElementById('app'), isEmpty: () => empty.isConnected, enabled: () => ui.effects !== false });
+	new MutationObserver(() => { if (!empty.isConnected) horizon?.sync(); }).observe(feed, { childList: true });
 	usage = window.YanaUsage?.create({ el, button, anchor: contextMeter, fill: contextFill, text: contextText, post: message => vscode.postMessage(message) });
 
 	app.append(header, feed, composer);
@@ -946,7 +950,30 @@
 		);
 		append(bar);
 	}
+	let enhancing = false;
+	const enhanceBar = el('div', 'plan-run enhance-bar');
+	function showEnhance(text, ...actions) {
+		enhanceBar.replaceChildren(el('span', 'plan-run-text', text), ...actions);
+		composerBox.before(enhanceBar);
+	}
+	function improvePrompt() {
+		if (enhancing) return;
+		if (!input.value.trim()) return showEnhance('Write a draft first, then choose Improve Prompt.');
+		enhancing = true;
+		showEnhance('Improving your prompt...');
+		vscode.postMessage({ type: 'enhance', text: input.value });
+	}
+	function applyEnhanced(data) {
+		enhancing = false;
+		if (data.error) return showEnhance(data.error);
+		// The person may have kept typing: never overwrite that.
+		if (input.value !== data.original) return showEnhance('Your draft changed, so it was left as it is.');
+		const set = text => { input.value = text; input.focus(); input.dispatchEvent(new Event('input')); };
+		set(data.text);
+		showEnhance('Prompt improved.', button('plan-run-edit', 'Undo', () => { set(data.original); enhanceBar.remove(); }, 'Bring your draft back'));
+	}
 	function submit() {
+		enhanceBar.remove();
 		const payload = collectPayload();
 		if (ui.busy) {
 			// Đang chạy: có nội dung thì xếp hàng, không có thì là lệnh Dừng. Trước đây Enter ở đây huỷ cả lượt.
@@ -1044,6 +1071,7 @@
 
 	function resetFeed() {
 		feed.replaceChildren(empty);
+		queueMicrotask(() => horizon?.sync());
 		approvalDock.replaceChildren();
 		usage?.reset();
 		ui.trace = ui.reply = ui.approval = ui.pendingCall = null;
@@ -1069,6 +1097,8 @@
 		}
 		ui.contextLimit = state.contextLimit || 0;
 		ui.provider = state.provider;
+		ui.effects = state.effects !== false;
+		horizon?.sync();
 		if (!dictation) micBtn.hidden = languageBtn.hidden = !state.dictation;
 		renderMeter();
 		versionBadge.textContent = state.runtime.found ? `v${state.runtime.version || '?'}` : '—';
@@ -1607,6 +1637,7 @@
 		else if (data?.type === 'event') renderEvent(data.event);
 		else if (data?.type === 'conversation') { historyView?.close(); renderConversation(data); }
 		else if (data?.type === 'history') { renderRecent(data.items); historyView?.update(data.items, data.open === true); }
+		else if (data?.type === 'enhanced') { applyEnhanced(data); }
 		else if (data?.type === 'prefill') { input.value = data.text || ''; input.focus(); }
 		else if (data?.type === 'attachImage') { attachImageObj(data.image); }
 		else if (data?.type === 'attachFile') { attachFileObj(data.file); }
@@ -1616,7 +1647,6 @@
 		else if (data?.type === 'mentions') { window.YanaMentions?.setSuggestions(data); }
 		else if (data?.type === 'voice.state') { window.YanaVoice?.updateVoiceState(data); }
 		else if (data?.type === 'voice.transcript') { window.YanaVoice?.handleTranscript(data.text); }
-		else if (data?.type === 'prefill') { input.value = String(data.text || ''); input.focus(); input.dispatchEvent(new Event('input')); }
 		else if (data?.type === 'checkpoint') { checkpointCards?.render(data); }
 		else if (data?.type === 'checkpoint.restored') { checkpointCards?.restored(data); }
 		else if (data?.type === 'checkpoint.redone') { checkpointCards?.redone(data); }
