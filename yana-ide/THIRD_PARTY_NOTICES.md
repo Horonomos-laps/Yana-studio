@@ -10,3 +10,8 @@ These parts keep their own licenses.
 | Code - OSS (fetched at build time, not stored here) | microsoft/vscode | MIT | upstream repository |
 
 npm dependencies keep the licenses declared in their own packages.
+
+## Obsidian Prism
+
+Copyright (C) 2026 RMvdesi, https://github.com/RMvdesi/obsidian-prism. GPL-3.0-only with the conditions in its NOTICE.
+Files: `extensions/yana-agent/media/vendor/obsidian-prism/` (see UPSTREAM.md there).

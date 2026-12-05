@@ -978,3 +978,18 @@ html body[class] .card.trace { background: transparent; border: 0; box-shadow: n
 .plan-run-text, .edit-batch-text { flex: 1; opacity: 0.8; }
 .plan-run button, .edit-batch button { border: 0; border-radius: 999px; padding: 4px 12px; cursor: pointer; color: inherit; background: color-mix(in srgb, var(--vscode-foreground, #e2e8f0) 10%, transparent); }
 .plan-run .plan-run-go, .edit-batch .approve { background: #1470f0; color: #fff; }
+
+.composer { position: relative; }
+
+/* Chi tiết lượng dùng và cảnh báo ngữ cảnh đầy */
+.context-meter { cursor: pointer; }
+.usage-popup { position: absolute; right: 10px; bottom: 56px; z-index: 1001; display: grid; grid-template-columns: auto 1fr; gap: 8px 12px; width: min(340px, calc(100% - 20px)); padding: 12px; border-radius: 14px; background: var(--y-base); border: 1px solid var(--y-border-strong); box-shadow: 0 12px 32px rgba(0,0,0,0.25); font-size: 11.5px; }
+.usage-vial { width: 96px; height: 220px; align-self: center; }
+.usage-rows { display: flex; flex-direction: column; justify-content: center; gap: 6px; min-width: 0; }
+.usage-row { display: flex; justify-content: space-between; gap: 8px; }
+.usage-name { opacity: 0.65; }
+.usage-value { text-align: right; font-variant-numeric: tabular-nums; }
+.usage-credit { grid-column: 1 / -1; opacity: 0.5; font-size: 10px; }
+.usage-guard { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 6px 10px 0; padding: 6px 10px; border-radius: 10px; font-size: 11.5px; background: color-mix(in srgb, var(--y-warn) 18%, transparent); }
+.usage-guard[hidden] { display: none; }
+.usage-guard-new { border: 0; border-radius: 999px; padding: 3px 10px; cursor: pointer; color: inherit; background: color-mix(in srgb, var(--y-text) 12%, transparent); }

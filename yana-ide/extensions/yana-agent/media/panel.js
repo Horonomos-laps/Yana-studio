@@ -517,7 +517,9 @@
 	contextTrack.append(contextFill);
 	contextMeter.append(contextTrack, contextText);
 	contextMeter.hidden = true;
+	let usage; // created once the meter is in the page, see below
 	composer.append(approvalDock, queueBar, contextRow, composerBox, contextMeter, policyNote);
+	usage = window.YanaUsage?.create({ el, button, anchor: contextMeter, fill: contextFill, text: contextText, post: message => vscode.postMessage(message) });
 
 	app.append(header, feed, composer);
 
@@ -1013,8 +1015,7 @@
 	function resetFeed() {
 		feed.replaceChildren(empty);
 		approvalDock.replaceChildren();
-		ui.contextUsed = 0;
-		renderMeter();
+		usage?.reset();
 		ui.trace = ui.reply = ui.approval = ui.pendingCall = null;
 		ui.replyText = '';
 		ui.tokens = { input: 0, output: 0 };
@@ -1037,6 +1038,7 @@
 			window.YanaMentions?.updateCapabilities(state.capabilities);
 		}
 		ui.contextLimit = state.contextLimit || 0;
+		ui.provider = state.provider;
 		if (!dictation) micBtn.hidden = languageBtn.hidden = !state.dictation;
 		renderMeter();
 		versionBadge.textContent = state.runtime.found ? `v${state.runtime.version || '?'}` : '—';
@@ -1072,16 +1074,7 @@
 	}
 
 	function renderMeter() {
-		const limit = ui.contextLimit || 0;
-		const used = ui.contextUsed || 0;
-		contextMeter.hidden = !limit || !used;
-		if (contextMeter.hidden) return;
-		const percent = Math.min(100, (used / limit) * 100);
-		const short = value => value >= 1e6 ? `${+(value / 1e6).toFixed(1)}M` : value >= 1e3 ? `${+(value / 1e3).toFixed(1)}K` : String(value);
-		contextFill.style.width = `${Math.max(1, percent)}%`;
-		contextFill.classList.toggle('high', percent >= 75);
-		contextText.textContent = `${short(used)} / ${short(limit)}`;
-		contextMeter.title = `Last request as reported by the provider: ${used} tokens of a ${short(limit)} context window`;
+		usage?.configure(ui.contextLimit, ui.provider);
 	}
 
 	function renderIntent(text, at, images, files) {
@@ -1504,13 +1497,13 @@
 
 	function renderEvent(event) {
 		if (event.type === 'text_delta') {
+			usage?.textDelta();
 			appendReply(event.text || '');
 		} else if (event.type === 'metrics') {
 			ui.tokens.input += event.input_tokens || 0;
 			ui.tokens.output += event.output_tokens || 0;
 			footerTokens.textContent = `${ui.tokens.input} in · ${ui.tokens.output} out`;
-			if (event.input_tokens) ui.contextUsed = event.input_tokens + (event.output_tokens || 0);
-			renderMeter();
+			usage?.metrics(event);
 		} else if (event.type === 'runtime_event') {
 			renderRuntimeEvent(event);
 		} else if (event.type === 'authority_denied') {
