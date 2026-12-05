@@ -303,6 +303,38 @@
 		vscode.postMessage({ type: 'listModels' });
 	}, 'Change provider and model');
 
+	// Nút mức suy luận: luôn hiện; model không nhận thì các mức bị khoá và có lý do.
+	const EFFORTS = [['', 'Default'], ['low', 'Low'], ['medium', 'Medium'], ['high', 'High']];
+	const effortMenu = el('div', 'composer-popover model-menu effort-menu');
+	const effortBtn = button('model-chip effort-chip', '', event => {
+		event.stopPropagation();
+		if (effortMenu.isConnected) return effortMenu.remove();
+		effortMenu.replaceChildren(el('div', 'model-menu-title', 'Effort'));
+		for (const [value, label] of EFFORTS) {
+			const item = button('model-menu-item', '', () => { effortMenu.remove(); setEffort(value); });
+			item.disabled = !ui.effortAvailable;
+			item.append(el('span', '', label), el('span', 'model-menu-check', ui.effort === value ? '✓' : ''));
+			effortMenu.append(item);
+		}
+		if (!ui.effortAvailable && ui.effortNote) effortMenu.append(el('div', 'effort-note', ui.effortNote));
+		composerBox.append(effortMenu);
+	}, 'Reasoning effort');
+	document.addEventListener('click', event => { if (!effortMenu.contains(event.target)) effortMenu.remove(); });
+	window.addEventListener('keydown', event => { if (event.key === 'Escape') effortMenu.remove(); });
+	function showEffort() {
+		const label = (EFFORTS.find(([value]) => value === ui.effort) || EFFORTS[0])[1];
+		effortBtn.textContent = ui.effortAvailable && ui.effort ? label + ' ⌄' : 'Effort ⌄';
+		effortBtn.classList.toggle('off', !ui.effortAvailable);
+	}
+	function setEffort(value) {
+		ui.effort = value;
+		try { localStorage.setItem('yana.effort', value); } catch (_) {}
+		vscode.postMessage({ type: 'effort', value });
+		showEffort();
+	}
+	try { ui.effort = localStorage.getItem('yana.effort') || ''; } catch (_) { ui.effort = ''; }
+	vscode.postMessage({ type: 'effort', value: ui.effort });
+
 	// ----- Bảng chọn model nổi trên ô nhập -----
 	const modelMenu = el('div', 'composer-popover model-menu');
 	document.addEventListener('click', event => { if (!modelMenu.contains(event.target)) modelMenu.remove(); });
@@ -435,7 +467,8 @@
 	const sendBtn = button('send-btn primary', '→', submit, 'Send (Enter)');
 	sendBtn.title = 'Send (Enter), Shift+Enter for new line';
 
-	toolsLeft.append(plusBtn, modelPickerBtn, keyBtn, modeBadge); // Act/Plan và trợ lý đổi trong menu +
+	showEffort();
+	toolsLeft.append(plusBtn, modelPickerBtn, effortBtn, keyBtn, modeBadge); // Act/Plan và trợ lý đổi trong menu +
 	toolsRight.append(footerTokens, micBtn, languageBtn, cancelBtn, doneBtn, sendBtn);
 	showDictating(false);
 	micBtn.hidden = languageBtn.hidden = true; // hiện khi state báo đọc chính tả dùng được
@@ -972,6 +1005,9 @@
 		const cleanModel = rawModel.includes('/') ? rawModel.split('/').pop() : rawModel;
 		const pName = el('span', 'font-semibold model-provider', state.provider || 'ollama');
 		const mName = el('span', 'model-tag', cleanModel);
+		ui.effortAvailable = Boolean(state.effort);
+		ui.effortNote = state.effortNote || '';
+		showEffort();
 		modelPickerBtn.append(pName, el('span', 'sep', '·'), mName, el('span', 'caret', '▾'));
 		modelPickerBtn.title = `${state.provider || 'ollama'} · ${rawModel} (Click to change model)`;
 		keyBtn.style.display = (state.provider === 'ollama' || !state.provider) ? 'none' : '';
@@ -1228,11 +1264,18 @@
 		const card = el('div', 'card trace');
 		const head = el('div', 'card-head mono');
 		const title = el('span', 'running', '● Agent running…');
-		head.append(title);
+		const count = el('span', 'trace-count muted');
+		head.append(title, count);
 		const rows = el('div', 'trace-rows');
 		card.append(head, rows);
+		// Bấm vào đầu thẻ để gập hoặc mở danh sách bước.
+		head.tabIndex = 0;
+		head.setAttribute('role', 'button');
+		const toggle = () => card.classList.toggle('collapsed');
+		head.addEventListener('click', toggle);
+		head.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggle(); } });
 		append(card);
-		ui.trace = { card, title, rows, byCall: new Map() };
+		ui.trace = { card, title, count, rows, byCall: new Map() };
 		return ui.trace;
 	}
 	function traceRow(callId, icon, text, badge, badgeClass) {
@@ -1256,6 +1299,7 @@
 		}
 		row.badge.textContent = badge || '';
 		row.badge.className = badge ? `chip ${badgeClass}` : 'chip';
+		trace.count.textContent = `${trace.rows.childElementCount} step${trace.rows.childElementCount === 1 ? '' : 's'}`;
 		feed.scrollTop = feed.scrollHeight;
 	}
 
@@ -1399,6 +1443,8 @@
 		if (!ui.trace) return;
 		ui.trace.title.textContent = label;
 		ui.trace.title.className = cls;
+		// Chạy xong suôn sẻ thì gập lại; có bước bị từ chối hoặc lỗi thì để mở cho thấy.
+		if (cls === 'ok' && !ui.trace.rows.querySelector('.chip.bad')) ui.trace.card.classList.add('collapsed');
 	}
 
 	function renderEvent(event) {

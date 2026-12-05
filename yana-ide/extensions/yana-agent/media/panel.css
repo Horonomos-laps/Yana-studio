@@ -906,3 +906,23 @@ html body[class] .dictate-mic[hidden], .dictate-lang[hidden], .dictate-action[hi
 .composer-box.dictating .input { font-style: italic; }
 .audio-menu { left: auto; right: 8px; width: 260px; }
 .audio-menu .model-menu-list { max-height: 320px; border-bottom: 0; }
+.effort-rows { display: flex; flex-direction: column; border-bottom: 1px solid var(--y-border); padding-bottom: 4px; }
+.effort-rows:empty, .effort-tag:empty { display: none; }
+.effort-tag { color: var(--y-muted); flex: none; }
+
+/* Nút mức suy luận */
+html body[class] .composer-tools .effort-chip { flex: none; }
+.effort-chip.off { opacity: .65; }
+.effort-menu { width: 230px; left: 40px; }
+.effort-menu .model-menu-item:disabled { opacity: .4; }
+.effort-note { padding: 6px 10px; font-size: 11px; color: var(--y-muted); border-top: 1px solid var(--y-border); }
+
+/* Thẻ các bước chạy công cụ: gọn, gập được */
+html body[class] .card.trace { background: transparent; border: 0; box-shadow: none; padding: 2px 0; }
+.trace .card-head { justify-content: flex-start; gap: 8px; cursor: pointer; margin-bottom: 0; }
+.trace .card-head::after { content: '⌄'; color: var(--y-muted); }
+.trace.collapsed .card-head::after { content: '›'; }
+.trace-count { font-size: 11px; }
+.trace.collapsed .trace-rows { display: none; }
+.trace .trace-rows { border-left: 1px solid var(--y-border); margin: 6px 0 0 4px; padding-left: 10px; }
+.reply-action-btn { border-color: transparent; }

@@ -5,9 +5,11 @@
 const vscode = require('vscode');
 const crypto = require('node:crypto');
 const path = require('node:path');
-const { resolveBinary, runtimeVersion, startTurn, supportsTurnControls } = require('./runtime');
+const { resolveBinary, runtimeVersion, startTurn, supportsTurnControls, supportsEffort } = require('./runtime');
 const models = require('./features/models');
 const dictate = require('./features/dictate');
+const EFFORT_MODEL = /^claude-(opus-4-[5-8]|opus-5|sonnet-5|sonnet-4-6|haiku-5|fable-5)/;
+const takesEffort = (provider, model) => provider === 'anthropic' && EFFORT_MODEL.test(model || models.info(provider)?.defaultModel || '');
 const { memorySystem } = require('./features/project');
 const { instructionsOf, composeSystem } = require('./features/assistant-system');
 const usage = require('./features/usage');
@@ -40,6 +42,7 @@ class YanaPanel {
 	async refreshRuntime() {
 		this.binary = resolveBinary(this.config().runtimePath);
 		this.version = await runtimeVersion(this.binary);
+		this.effortReady = await supportsEffort(this.binary);
 		this.postState();
 	}
 
@@ -52,6 +55,9 @@ class YanaPanel {
 		this.post({
 			type: 'state',
 			dictation: dictate.available(),
+			effort: Boolean(this.effortReady) && takesEffort(provider, model),
+			effortNote: !takesEffort(provider, model) ? 'This model does not take an effort level. Choose a Claude model that does.'
+				: !this.effortReady ? 'This yana-rt is too old for effort levels. Update the runtime.' : '',
 			contextLimit: size ? Math.round(Number(size[1]) * (size[2].toUpperCase() === 'M' ? 1e6 : 1e3)) : 0,
 			runtime: { found: Boolean(this.binary), version: this.version, path: this.binary },
 			provider,
@@ -224,6 +230,10 @@ class YanaPanel {
 				return this.post({ type: 'speech', phase: 'done' });
 			}
 			case 'dictate.stop': return dictate.stop();
+			case 'effort': {
+				this.effort = ['low', 'medium', 'high'].includes(message.value) ? message.value : '';
+				return undefined;
+			}
 			case 'openUsage': return vscode.commands.executeCommand('yana.settings.open', 'usage');
 			case 'pickModel': return vscode.commands.executeCommand('yana.pickModel');
 			case 'setKey': return vscode.commands.executeCommand('yana.setApiKey');
@@ -665,6 +675,8 @@ class YanaPanel {
 		}
 
 		const payload = { task: task || 'Analyze the attached image(s)', history: conversations.contextMessages(conversation).slice(-MAX_HISTORY_MESSAGES), session_id: conversation.id };
+		const { provider: turnProvider, model: turnModel } = this.config();
+		if (this.effortReady && this.effort && takesEffort(turnProvider, turnModel)) payload.effort = this.effort;
 		if (ready.key) {
 			payload.api_key = ready.key;
 		}

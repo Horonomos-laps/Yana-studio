@@ -187,6 +187,12 @@
 		modelInput.value = active.provider === current.id ? active.model : '';
 		const suggestions = el('div', 'chips');
 		const status = el('div');
+		// Chọn là dùng ngay, để màn này và ô chat không lệch nhau. Custom cần endpoint nên vẫn chờ nút Save.
+		const apply = async () => {
+			if (select.value === 'custom') return;
+			const result = await request('setActive', { provider: select.value, model: modelInput.value });
+			status.replaceChildren(result.ok ? notice(tm('savedNotice')) : notice(result.error, true));
+		};
 		const fill = () => {
 			const p = providers.find(entry => entry.id === select.value);
 			endpoint.value = p.id === 'custom' ? active.baseUrl : p.baseUrl || '(fixed provider endpoint)';
@@ -196,12 +202,13 @@
 				const chip = el('button', 'chip', `${m.label} · ${m.context}`);
 				chip.type = 'button';
 				chip.title = m.id;
-				chip.addEventListener('click', () => { modelInput.value = m.id; });
+				chip.addEventListener('click', () => { modelInput.value = m.id; apply(); });
 				return chip;
 			}));
 			status.replaceChildren(p.requiresKey && !p.keyed ? notice(tm('needsKeyNotice', p.label)) : el('span'));
 		};
-		select.addEventListener('change', () => { modelInput.value = ''; fill(); });
+		select.addEventListener('change', () => { modelInput.value = ''; fill(); apply(); });
+		modelInput.addEventListener('change', apply);
 		fill();
 		const field = (label, input, hint) => {
 			const wrap = el('label', 'field', label);
@@ -226,7 +233,7 @@
 				synced.replaceChildren(...(result.result || []).map(id => {
 					const chip = el('button', 'chip', id);
 					chip.type = 'button';
-					chip.addEventListener('click', () => { modelInput.value = id; });
+					chip.addEventListener('click', () => { modelInput.value = id; apply(); });
 					return chip;
 				}));
 			}),
