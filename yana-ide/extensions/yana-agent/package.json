@@ -4,7 +4,7 @@
 	"description": "Yana runtime panel: chat, agent trace and human approval backed by yana-rt.",
 	"version": "0.1.0",
 	"publisher": "yana",
-	"license": "MIT",
+	"license": "GPL-3.0-only",
 	"engines": {
 		"vscode": "^1.100.0"
 	},

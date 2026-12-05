@@ -3,7 +3,7 @@
 	"private": true,
 	"version": "0.0.0",
 	"description": "Build-time dependencies for the Yana IDE React screens (Tailwind v4 for the Cline-derived UI). react, vite and lucide-react still come from tools/yana-studio/node_modules.",
-	"license": "Apache-2.0",
+	"license": "GPL-3.0-only",
 	"devDependencies": {
 		"@base-ui/react": "1.9.0",
 		"@pierre/diffs": "1.7.1",

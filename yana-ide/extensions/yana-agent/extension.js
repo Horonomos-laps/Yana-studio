@@ -45,8 +45,12 @@ class YanaPanel {
 	postState() {
 		const { provider, model } = this.config();
 		const folder = vscode.workspace.workspaceFolders?.[0];
+		const known = models.info(provider);
+		const entry = known?.modelCatalog?.find(item => item.id === (model || known.defaultModel));
+		const size = /^([\d.]+)\s*([KM])$/i.exec(String(entry?.context || ''));
 		this.post({
 			type: 'state',
+			contextLimit: size ? Math.round(Number(size[1]) * (size[2].toUpperCase() === 'M' ? 1e6 : 1e3)) : 0,
 			runtime: { found: Boolean(this.binary), version: this.version, path: this.binary },
 			provider,
 			model,
@@ -202,6 +206,12 @@ class YanaPanel {
 				return;
 			}
 			case 'reset': return this.newConversation();
+			case 'listModels': return this.post({ type: 'modelMenu', ...models.modelMenu() });
+			case 'selectModel': {
+				await models.selectFromMenu(String(message.provider), String(message.model));
+				return this.postState();
+			}
+			case 'openUsage': return vscode.commands.executeCommand('yana.settings.open', 'usage');
 			case 'pickModel': return vscode.commands.executeCommand('yana.pickModel');
 			case 'setKey': return vscode.commands.executeCommand('yana.setApiKey');
 			case 'manageTrust': return vscode.commands.executeCommand('workbench.trust.manage');

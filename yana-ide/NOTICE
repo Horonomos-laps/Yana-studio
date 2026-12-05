@@ -1,0 +1,12 @@
+Yana IDE
+Copyright 2026 Vũ Văn Tâm.
+
+The contents of yana-ide/ are licensed under the GNU General Public License,
+version 3 only (GPL-3.0-only). See LICENSE in this directory.
+
+Versions released before this change remain available under the licenses they
+were released with (Apache-2.0, or MIT where a package declared it).
+
+Third-party code keeps its own license. See THIRD_PARTY_NOTICES.md.
+
+Everything outside yana-ide/ stays under the license at the repository root.

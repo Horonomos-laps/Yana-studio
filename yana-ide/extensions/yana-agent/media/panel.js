@@ -77,8 +77,32 @@
 	const emptyIcon = el('img', 'empty-emblem');
 	emptyIcon.src = document.body.dataset.emblem || '';
 	emptyIcon.alt = '';
-	empty.append(emptyIcon, el('div', 'empty-title', 'Ask Yana'), el('div', 'empty-desc', 'Describe a task. Yana can read the project; any command it wants to run stops here for your approval first.'));
+	empty.append(emptyIcon, el('div', 'empty-title', 'What should we work on?'));
+	const recentList = el('div', 'recent');
+	const suggestions = el('div', 'suggestions');
+	for (const [title, prompt] of [
+		['Explain this project', 'Read this folder and explain what the project does, how it is organized and where to start reading.'],
+		['Look for a likely bug', 'Find the most fragile places in the code, explain why and propose fixes. Change nothing until I agree.'],
+		['Add the missing tests', 'See which parts of the code have no tests, then write tests for the most important one and run them.'],
+		['Check for safety problems', 'Review the code for leaked secrets, unchecked input or dangerous commands, and list them by severity.']
+	]) {
+		suggestions.append(button('suggestion', title, () => { input.value = prompt; input.focus(); input.dispatchEvent(new Event('input')); }));
+	}
+	empty.append(suggestions, recentList);
 	feed.append(empty);
+
+	function renderRecent(items) {
+		const recent = (items || []).filter(item => item.turns > 0).sort((a, b) => b.updatedAt - a.updatedAt).slice(0, 3);
+		recentList.replaceChildren();
+		if (recent.length === 0) return;
+		recentList.append(el('div', 'recent-label', 'Recent'));
+		for (const item of recent) {
+			const row = button('recent-item', '', () => vscode.postMessage({ type: 'history.open', id: item.id }), item.title);
+			row.append(el('span', 'ellipsis', item.title), el('span', 'recent-date', new Date(item.updatedAt).toLocaleDateString([], { day: 'numeric', month: 'short' })));
+			recentList.append(row);
+		}
+		recentList.append(button('recent-all', 'All conversations', () => vscode.postMessage({ type: 'history' })));
+	}
 
 	const composer = el('div', 'composer');
 	const composerBox = el('div', 'composer-box');
@@ -89,7 +113,7 @@
 
 	const input = el('textarea', 'input');
 	input.rows = 2;
-	input.placeholder = 'Ask Yana or give it a task';
+	input.placeholder = 'Work with Yana';
 
 	const fileInput = el('input');
 	fileInput.type = 'file';
@@ -129,17 +153,49 @@
 
 	function createPopoverItem(icon, label, desc, onClick) {
 		const row = el('div', 'popover-item');
-		const iconSpan = el('span', 'popover-item-icon', icon);
+		const iconSpan = el('span', 'popover-item-icon');
+		iconSpan.append(menuIcon(icon));
 		const textCol = el('div', 'popover-item-text');
 		const labelSpan = el('div', 'popover-item-label', label);
 		const descSpan = el('div', 'popover-item-desc', desc);
 		textCol.append(labelSpan, descSpan);
 		row.append(iconSpan, textCol);
+		row.title = desc; // mô tả dài chuyển sang tooltip
+		row.tabIndex = 0;
+		row.setAttribute('role', 'button');
+		row.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); row.click(); } });
 		row.addEventListener('click', e => {
 			e.stopPropagation();
 			onClick();
 		});
 		return row;
+	}
+
+	const MENU_ICONS = {
+		'🚀': 'M12 3l2.5 6.5L21 12l-6.5 2.5L12 21l-2.5-6.5L3 12l6.5-2.5z',
+		'🏠': 'M4 11l8-7 8 7M6 10v10h12V10',
+		'📎': 'M8 12l6-6a3 3 0 014 4l-8 8a5 5 0 01-7-7l8-8',
+		'🎬': 'M3 5h18v12H3zM12 17v4M8 21h8',
+		'📊': 'M5 20V11M12 20V4M19 20v-6',
+		'🎨': 'M4 20l4-1L19 8l-3-3L5 16zM14 7l3 3',
+		'⚡': 'M13 3L5 14h6l-1 7 8-11h-6z',
+		'💡': 'M13 3L5 14h6l-1 7 8-11h-6z',
+		'🤖': 'M12 12a4 4 0 100-8 4 4 0 000 8zM4 21a8 8 0 0116 0',
+		'🎯': 'M9 6h11M9 12h11M9 18h11M4 6h1M4 12h1M4 18h1',
+		'🧠': 'M6 4h12v16H6zM9 8h6M9 12h6M9 16h3',
+		'🛡️': 'M12 3l8 3v6c0 5-3.5 8-8 9-4.500-1-8-4-8-9V6z',
+		'📋': 'M12 21a9 9 0 100-18 9 9 0 000 18zM12 7v5l3 2',
+		'🩺': 'M3 12h4l3-7 4 14 3-7h4',
+		'📖': 'M4 5c3-1 6-1 8 1 2-2 5-2 8-1v14c-3-1-6-1-8 1-2-2-5-2-8-1zM12 6v14'
+	};
+	function menuIcon(name) {
+		const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+		svg.setAttribute('viewBox', '0 0 24 24');
+		svg.setAttribute('aria-hidden', 'true');
+		const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+		path.setAttribute('d', MENU_ICONS[name] || '');
+		svg.append(path);
+		return svg;
 	}
 
 	function buildPopover() {
@@ -189,7 +245,7 @@
 		sec2.append(el('div', 'popover-section-label', 'PROJECT & GOVERNANCE'));
 
 		sec2.append(
-			createPopoverItem('🤖', 'Assistant Profiles', 'Manage custom assistant personas and prompts', () => {
+			createPopoverItem('🤖', 'Assistant Profiles', 'In use: ' + (window.YanaAssistants?.getSelectedAssistant()?.name || 'Default Assistant'), () => {
 				closeMenu();
 				window.YanaAssistants?.openAssistantManager();
 			}),
@@ -236,11 +292,39 @@
 		const label = el('span', 'mode-badge-text', isPlanMode ? 'Plan' : 'Act');
 		modeBadge.append(icon, label);
 		modeBadge.className = isPlanMode ? 'mode-badge plan' : 'mode-badge act';
+		modeBadge.hidden = !isPlanMode;
 	}
 	updateModeBadge();
 
 	const assistantChip = window.YanaAssistants ? window.YanaAssistants.createSelectorElement() : el('span');
-	const modelPickerBtn = button('model-chip', '', () => vscode.postMessage({ type: 'pickModel' }), 'Change provider and model');
+	const modelPickerBtn = button('model-chip', '', event => {
+		event.stopPropagation();
+		if (modelMenu.isConnected) return modelMenu.remove();
+		vscode.postMessage({ type: 'listModels' });
+	}, 'Change provider and model');
+
+	// ----- Bảng chọn model nổi trên ô nhập -----
+	const modelMenu = el('div', 'composer-popover model-menu');
+	document.addEventListener('click', event => { if (!modelMenu.contains(event.target)) modelMenu.remove(); });
+	window.addEventListener('keydown', event => { if (event.key === 'Escape') modelMenu.remove(); });
+	window.addEventListener('message', event => {
+		const data = event.data || {};
+		if (data.type !== 'modelMenu') return;
+		const row = (label, checked, onClick) => {
+			const item = button('model-menu-item', '', () => { modelMenu.remove(); onClick(); });
+			item.append(el('span', 'ellipsis', label), el('span', 'model-menu-check', checked ? '✓' : ''));
+			return item;
+		};
+		const choose = model => () => vscode.postMessage({ type: 'selectModel', provider: data.provider, model });
+		const list = el('div', 'model-menu-list');
+		list.append(row('Provider default', !data.current, choose('')));
+		for (const id of data.models) list.append(row(id, id === data.current, choose(id)));
+		modelMenu.replaceChildren(el('div', 'model-menu-title', data.label), list,
+			row('Change provider or enter a model…', false, () => vscode.postMessage({ type: 'pickModel' })),
+			row('View usage', false, () => vscode.postMessage({ type: 'openUsage' })));
+		composerBox.append(modelMenu);
+		list.querySelector('button')?.focus();
+	});
 	const keyBtn = button('ghost-chip', 'Key', () => vscode.postMessage({ type: 'setKey' }), 'Save an API key for this provider');
 
 	const toolsRight = el('div', 'composer-tools-right');
@@ -297,10 +381,10 @@
 		});
 	});
 
-	const sendBtn = button('send-btn primary', '↑', submit, 'Send (Enter)');
+	const sendBtn = button('send-btn primary', '→', submit, 'Send (Enter)');
 	sendBtn.title = 'Send (Enter), Shift+Enter for new line';
 
-	toolsLeft.append(plusBtn, modeBadge, assistantChip, modelPickerBtn, keyBtn);
+	toolsLeft.append(plusBtn, modelPickerBtn, keyBtn, modeBadge); // Act/Plan và trợ lý đổi trong menu +
 	toolsRight.append(footerTokens, sendBtn);
 	placeMicButton();
 
@@ -310,9 +394,18 @@
 	window.YanaMentions?.init(input);
 
 	composerBox.append(popover, window.YanaVoice ? window.YanaVoice.getIndicatorElement() : el('div'), attachmentsBar, input, composerTools, fileInput);
-	composer.append(queueBar, composerBox);
+	// Dòng ngữ cảnh và chính sách nằm liền ô nhập, như một thẻ phía trên nó.
+	const approvalDock = el('div', 'approval-dock');
+	const contextMeter = el('div', 'context-meter');
+	const contextFill = el('span', 'context-meter-fill');
+	const contextText = el('span', 'context-meter-text');
+	const contextTrack = el('span', 'context-meter-track');
+	contextTrack.append(contextFill);
+	contextMeter.append(contextTrack, contextText);
+	contextMeter.hidden = true;
+	composer.append(approvalDock, queueBar, contextRow, composerBox, contextMeter, policyNote);
 
-	app.append(header, contextRow, policyNote, feed, composer);
+	app.append(header, feed, composer);
 
 	// ----- hành vi đính kèm ảnh & file đa định dạng (ảnh, PDF, PPT, DOC, code) -----
 	let attachedItems = [];
@@ -780,6 +873,9 @@
 
 	function resetFeed() {
 		feed.replaceChildren(empty);
+		approvalDock.replaceChildren();
+		ui.contextUsed = 0;
+		renderMeter();
 		ui.trace = ui.reply = ui.approval = ui.pendingCall = null;
 		ui.replyText = '';
 		ui.tokens = { input: 0, output: 0 };
@@ -801,6 +897,8 @@
 			window.YanaVoice?.updateCapabilities(state.capabilities);
 			window.YanaMentions?.updateCapabilities(state.capabilities);
 		}
+		ui.contextLimit = state.contextLimit || 0;
+		renderMeter();
 		versionBadge.textContent = state.runtime.found ? `v${state.runtime.version || '?'}` : '—';
 		statusDot.className = state.runtime.found ? 'status-dot ok' : 'status-dot bad';
 		statusText.textContent = state.runtime.found ? 'Ready' : 'No runtime';
@@ -824,12 +922,26 @@
 		modelPickerBtn.append(pName, el('span', 'sep', '·'), mName, el('span', 'caret', '▾'));
 		modelPickerBtn.title = `${state.provider || 'ollama'} · ${rawModel} (Click to change model)`;
 		keyBtn.style.display = (state.provider === 'ollama' || !state.provider) ? 'none' : '';
-		sendBtn.textContent = state.busy ? '■' : '↑';
+		sendBtn.textContent = state.busy ? '■' : '→';
 		sendBtn.className = state.busy ? 'send-btn danger' : 'send-btn primary';
 		if (wasBusy && !state.busy) onTurnEnded();
 	}
 
+	function renderMeter() {
+		const limit = ui.contextLimit || 0;
+		const used = ui.contextUsed || 0;
+		contextMeter.hidden = !limit || !used;
+		if (contextMeter.hidden) return;
+		const percent = Math.min(100, (used / limit) * 100);
+		const short = value => value >= 1e6 ? `${+(value / 1e6).toFixed(1)}M` : value >= 1e3 ? `${+(value / 1e3).toFixed(1)}K` : String(value);
+		contextFill.style.width = `${Math.max(1, percent)}%`;
+		contextFill.classList.toggle('high', percent >= 75);
+		contextText.textContent = `${short(used)} / ${short(limit)}`;
+		contextMeter.title = `Last request as reported by the provider: ${used} tokens of a ${short(limit)} context window`;
+	}
+
 	function renderIntent(text, at, images, files) {
+		for (const waiting of [...approvalDock.children]) feed.append(waiting); // lượt mới: thẻ cũ không che ô nhập
 		const card = el('div', 'card intent');
 		const head = el('div', 'card-head mono');
 		head.append(el('span', 'label', 'OPERATOR INTENT'), el('span', 'muted', at ? new Date(at).toLocaleTimeString() : ''));
@@ -963,12 +1075,12 @@
 		block.replaceChildren(window.YanaMarkdown.render(ui.replyText));
 		const actionToolbar = el('div', 'reply-action-bar');
 		const textToCopy = ui.replyText;
-		const copyBtn = button('reply-action-btn mono', '📋 Copy', () => {
+		const copyBtn = button('reply-action-btn mono', 'Copy', () => {
 			navigator.clipboard.writeText(textToCopy).then(() => {
 				copyBtn.textContent = '✓ Copied';
 				copyBtn.classList.add('copied');
 				setTimeout(() => {
-					copyBtn.textContent = '📋 Copy';
+					copyBtn.textContent = 'Copy';
 					copyBtn.classList.remove('copied');
 				}, 2000);
 			}).catch(() => {
@@ -982,13 +1094,13 @@
 					copyBtn.textContent = '✓ Copied';
 					copyBtn.classList.add('copied');
 					setTimeout(() => {
-						copyBtn.textContent = '📋 Copy';
+						copyBtn.textContent = 'Copy';
 						copyBtn.classList.remove('copied');
 					}, 2000);
 				} catch (_) {}
 			});
 		}, 'Copy response to clipboard');
-		const speakBtn = button('reply-action-btn mono', '🔊 Speak', () => {
+		const speakBtn = button('reply-action-btn mono', 'Speak', () => {
 			window.YanaVoice?.speakText('', textToCopy);
 		}, 'Read this response aloud');
 		actionToolbar.append(copyBtn, speakBtn);
@@ -1164,7 +1276,7 @@
 	function renderApproval(event) {
 		const card = el('div', 'card approval');
 		const head = el('div', 'approval-head');
-		head.append(el('div', 'approval-title mono', '⚠ Approval needed'));
+		head.append(el('div', 'approval-title mono', 'Approval needed'));
 
 		// 30-minute countdown expiration timer
 		let remainingSec = 30 * 60;
@@ -1217,12 +1329,13 @@
 			ui.reply = null;
 			ui.replyText = '';
 			vscode.postMessage({ type: 'decide', approvalId: event.approval_id, decision });
+			append(card); // đã quyết thì thẻ trở về dòng chảy hội thoại
 		};
 		const approveBtn = button('approve mono', 'Approve', () => decide(true));
 		const denyBtn = button('deny mono', 'Deny', () => decide(false));
 		actions.append(approveBtn, denyBtn);
 		card.append(actions);
-		append(card);
+		approvalDock.append(card);
 	}
 
 	function finishTrace(label, cls) {
@@ -1238,6 +1351,8 @@
 			ui.tokens.input += event.input_tokens || 0;
 			ui.tokens.output += event.output_tokens || 0;
 			footerTokens.textContent = `${ui.tokens.input} in · ${ui.tokens.output} out`;
+			if (event.input_tokens) ui.contextUsed = event.input_tokens + (event.output_tokens || 0);
+			renderMeter();
 		} else if (event.type === 'runtime_event') {
 			renderRuntimeEvent(event);
 		} else if (event.type === 'authority_denied') {
@@ -1264,7 +1379,7 @@
 			errCard.append(msgDiv);
 			if (/restricted mode|trust it|trust this folder/i.test(msg)) {
 				const actionRow = el('div', 'restricted-actions');
-				const trustBtn = button('btn-trust primary mono', '🛡️ Trust Workspace (Tin cậy thư mục)', () => {
+				const trustBtn = button('btn-trust primary mono', 'Trust Workspace', () => {
 					vscode.postMessage({ type: 'manageTrust' });
 				}, 'Open Workspace Trust dialog to allow running commands and editing files');
 				actionRow.append(trustBtn);
@@ -1309,7 +1424,7 @@
 		else if (data?.type === 'intent') renderIntent(data.text, data.at, data.images, data.files);
 		else if (data?.type === 'event') renderEvent(data.event);
 		else if (data?.type === 'conversation') { historyView?.close(); renderConversation(data); }
-		else if (data?.type === 'history') historyView?.update(data.items, data.open === true);
+		else if (data?.type === 'history') { renderRecent(data.items); historyView?.update(data.items, data.open === true); }
 		else if (data?.type === 'prefill') { input.value = data.text || ''; input.focus(); }
 		else if (data?.type === 'attachImage') { attachImageObj(data.image); }
 		else if (data?.type === 'attachFile') { attachFileObj(data.file); }
@@ -1322,4 +1437,5 @@
 		else if (data?.type === 'editResult') { editManager?.status(data); }
 	});
 	vscode.postMessage({ type: 'ready' });
+	vscode.postMessage({ type: 'history.list' });
 })();
