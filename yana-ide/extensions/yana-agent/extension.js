@@ -11,6 +11,7 @@ const dictate = require('./features/dictate');
 const composerActions = require('./features/composer-actions');
 const skills = require('./features/skills');
 const checkpoints = require('./features/checkpoints');
+const worktrees = require('./features/worktrees');
 const EFFORT_MODEL = /^claude-(opus-4-[5-8]|opus-5|sonnet-5|sonnet-4-6|haiku-5|fable-5)/;
 const XHIGH_MODEL = /^claude-(opus-4-[78]|opus-5|sonnet-5|haiku-5|fable-5)/;
 const takesEffort = (provider, model) => provider === 'anthropic' && EFFORT_MODEL.test(model || models.info(provider)?.defaultModel || '');
@@ -26,6 +27,7 @@ const { EDIT_INSTRUCTIONS } = require('./features/edit-protocol');
 const MAX_RAW_EVENTS_PER_TURN = 2000; // trần số sự kiện giữ trong bộ nhớ trong một lượt (lưu bền chỉ giữ 200 đầu)
 const MAX_HISTORY_MESSAGES = 40; // 20 lượt hỏi đáp gần nhất gửi kèm làm ngữ cảnh
 // Chỉ dùng khi yana-rt quá cũ để chặn ghi thật: lúc đó Plan chỉ là lời nhờ model.
+const WORKTREE_TASKS = 'yana.worktree.tasks'; // task text waiting for the window of a new worktree
 const PLAN_HINT = '[Plan Mode - Do not edit any files or execute write commands. Only analyze and provide a step-by-step plan]';
 
 class YanaPanel {
@@ -185,6 +187,7 @@ class YanaPanel {
 			case 'ready': {
 				this.showConversation(true);
 				this.postAssistants();
+				await this.offerWorktreeTask();
 				return this.refreshRuntime();
 			}
 			case 'home': return vscode.commands.executeCommand('yana.welcome.open');
@@ -263,6 +266,7 @@ class YanaPanel {
 			case 'droppedUri': return this.handleDroppedUri(String(message.uri || ''));
 			case 'checkpoint.restore': return this.restoreCheckpoint(String(message.id || ''), message.redoOf ? String(message.redoOf) : undefined);
 			case 'checkpoint.diff': return this.diffCheckpoint(String(message.id || ''), String(message.path || ''));
+			case 'worktree.new': return this.newWorktreeAgent();
 			case 'skills.list': return this.post({
 				type: 'skills',
 				items: skills.list(vscode.workspace.workspaceFolders?.[0]?.uri.fsPath).map(({ id, description }) => ({ id, description }))
@@ -738,6 +742,30 @@ class YanaPanel {
 		}
 		this.pendingTurn = undefined;
 		this.run({ ...ready, provider, model: pending.model || ready.model, key, resume: true, retry: pending, payload, conversationId: pending.conversationId, checkpoint: pending.checkpoint, priorReply: pending.reply, priorEvents: pending.events }, pending.task || '');
+	}
+
+	async newWorktreeAgent() {
+		const cwd = vscode.workspace.workspaceFolders?.[0]?.uri.fsPath;
+		if (!cwd || !vscode.workspace.isTrusted) return vscode.window.showErrorMessage('Yana: open and trust a project folder first.');
+		const task = (await vscode.window.showInputBox({ title: 'New agent in its own worktree', prompt: 'What should this agent do? A new branch and folder are made beside this project.', ignoreFocusOut: true }))?.trim();
+		if (!task) return;
+		try {
+			const made = await worktrees.create(cwd, task);
+			await this.context.globalState.update(WORKTREE_TASKS, { ...this.context.globalState.get(WORKTREE_TASKS, {}), [made.folder]: task });
+			if (made.dirty) vscode.window.showWarningMessage(`Yana: uncommitted changes stay here. The new worktree (${made.branch}) starts from the last commit.`);
+			await vscode.commands.executeCommand('vscode.openFolder', vscode.Uri.file(made.folder), { forceNewWindow: true });
+		} catch (error) {
+			vscode.window.showErrorMessage(`Yana: could not create the worktree. ${error.message}`);
+		}
+	}
+
+	// In the new window: put the task in the composer once. It is not sent; the person presses Send.
+	async offerWorktreeTask() {
+		const cwd = vscode.workspace.workspaceFolders?.[0]?.uri.fsPath;
+		const { [cwd]: task, ...rest } = this.context.globalState.get(WORKTREE_TASKS, {});
+		if (!task) return;
+		await this.context.globalState.update(WORKTREE_TASKS, rest);
+		this.post({ type: 'prefill', text: task });
 	}
 
 	get checkpointDir() { return this.context.globalStorageUri.fsPath; }

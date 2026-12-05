@@ -235,6 +235,7 @@
 				updateModeBadge();
 				closeMenu();
 			}),
+			ask('🤖', 'New Agent in Worktree', 'Runs beside this one, on its own branch', 'worktree.new'),
 			ask('💻', 'Terminal', 'Open a new terminal', 'openTerminal'),
 			ask('🌐', 'Browser', 'Open the built-in browser', 'openBrowser')
 		);
@@ -1592,6 +1593,7 @@
 		else if (data?.type === 'mentions') { window.YanaMentions?.setSuggestions(data); }
 		else if (data?.type === 'voice.state') { window.YanaVoice?.updateVoiceState(data); }
 		else if (data?.type === 'voice.transcript') { window.YanaVoice?.handleTranscript(data.text); }
+		else if (data?.type === 'prefill') { input.value = String(data.text || ''); input.focus(); input.dispatchEvent(new Event('input')); }
 		else if (data?.type === 'checkpoint') { checkpointCards?.render(data); }
 		else if (data?.type === 'checkpoint.restored') { checkpointCards?.restored(data); }
 		else if (data?.type === 'checkpoint.redone') { checkpointCards?.redone(data); }
