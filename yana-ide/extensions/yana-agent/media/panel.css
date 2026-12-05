@@ -896,3 +896,13 @@ html body[class] .card.intent { background: var(--y-brand-subtle); border-radius
 .suggestion { min-height: 64px; padding: 12px; text-align: left; align-self: stretch; border-radius: 14px; font-size: 12.5px; font-weight: 500; color: var(--y-text); background: color-mix(in srgb, var(--y-text) 5%, transparent); border: 1px solid color-mix(in srgb, var(--y-text) 8%, transparent); }
 .suggestion:hover { border-color: var(--y-brand); }
 .empty-emblem { width: 80px; height: 80px; margin-bottom: 18px; }
+
+/* Đọc chính tả */
+html body[class] .dictate-mic { width: 28px; height: 28px; align-items: center; justify-content: center; border-radius: 8px; display: flex; background: transparent; border-color: transparent; color: var(--y-muted); }
+html body[class] .dictate-mic[hidden], .dictate-lang[hidden], .dictate-action[hidden], .send-btn[hidden] { display: none; }
+.dictate-mic svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; }
+.dictate-lang { background: transparent; color: var(--y-muted); font-size: 11px; padding: 4px 6px; border-radius: 6px; }
+.dictate-action { width: 30px; height: 30px; border-radius: 10px; color: var(--y-text); background: color-mix(in srgb, var(--y-text) 9%, transparent); }
+.composer-box.dictating .input { font-style: italic; }
+.audio-menu { left: auto; right: 8px; width: 260px; }
+.audio-menu .model-menu-list { max-height: 320px; border-bottom: 0; }

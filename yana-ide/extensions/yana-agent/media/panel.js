@@ -331,62 +331,114 @@
 	const footerTokens = el('span', 'muted mono ellipsis tokens-label', '0 in · 0 out');
 	footerTokens.title = 'Tokens reported by the provider for this conversation';
 
-	// Movable microphone button (drag & drop or right-click to reposition left vs right)
-	let micPosition = (typeof localStorage !== 'undefined' && localStorage.getItem('yana.mic.position')) || 'right';
-	const micBtn = button('mic-btn', '🎙️', () => window.YanaVoice?.toggleRecording(), 'Voice input (Whisper / Cloud) · Right-click to move position');
-	micBtn.style.display = 'none'; // hiện lại khi capabilities.voice.input là true (voice.js)
-	micBtn.draggable = true;
-	micBtn.addEventListener('dragstart', e => {
-		e.dataTransfer.setData('text/plain', 'mic');
-		micBtn.classList.add('dragging');
-	});
-	micBtn.addEventListener('dragend', () => {
-		micBtn.classList.remove('dragging');
-	});
-	micBtn.addEventListener('contextmenu', e => {
-		e.preventDefault();
-		micPosition = micPosition === 'right' ? 'left' : 'right';
-		try { localStorage.setItem('yana.mic.position', micPosition); } catch (_) {}
-		placeMicButton();
-	});
+	const micBtn = button('dictate-mic', '', () => startDictation(), 'Dictate on this Mac');
+	// ----- Đọc chính tả (features/dictate.js): mic, ngôn ngữ, huỷ và xong -----
+	const SVG = 'http://www.w3.org/2000/svg';
+	const micIcon = document.createElementNS(SVG, 'svg');
+	micIcon.setAttribute('viewBox', '0 0 24 24');
+	const micPath = document.createElementNS(SVG, 'path');
+	micPath.setAttribute('d', 'M12 3a3 3 0 00-3 3v5a3 3 0 006 0V6a3 3 0 00-3-3zM6 11a6 6 0 0012 0M12 17v4');
+	micIcon.append(micPath);
+	micBtn.append(micIcon);
 
-	function placeMicButton() {
-		micBtn.remove();
-		if (micPosition === 'left') {
-			plusBtn.after(micBtn);
-			micBtn.title = 'Voice input (Whisper / Cloud) · Left position · Right-click to move right';
-		} else {
-			sendBtn.before(micBtn);
-			micBtn.title = 'Voice input (Whisper / Cloud) · Right position · Right-click to move left';
-		}
+	const LANGUAGES = [['vi-VN', 'Tiếng Việt'], ['en-US', 'English'], ['ko-KR', '한국어']];
+	const remember = (key, value) => { try { localStorage.setItem(key, value); } catch (_) {} };
+	const recall = key => { try { return localStorage.getItem(key) || ''; } catch (_) { return ''; } };
+	const audio = {
+		locale: LANGUAGES.some(([id]) => id === recall('yana.dictation.locale')) ? recall('yana.dictation.locale') : 'vi-VN',
+		microphone: recall('yana.dictation.microphone'),
+		speaker: recall('yana.speech.speaker')
+	};
+
+	// ----- Cài đặt âm thanh: micro, ngôn ngữ, loa -----
+	const audioMenu = el('div', 'composer-popover model-menu audio-menu');
+	let devices = { microphones: [], speakers: [] };
+	function renderAudioMenu() {
+		const list = el('div', 'model-menu-list');
+		const section = (title, key, storage, options) => {
+			list.append(el('div', 'model-menu-title', title));
+			for (const [value, label] of options) {
+				const item = button('model-menu-item', '', event => {
+					event.stopPropagation();
+					audio[key] = value;
+					remember(storage, value);
+					renderAudioMenu();
+				});
+				item.append(el('span', 'ellipsis', label), el('span', 'model-menu-check', audio[key] === value ? '✓' : ''));
+				list.append(item);
+			}
+		};
+		section('Microphone', 'microphone', 'yana.dictation.microphone', [['', 'System default'], ...devices.microphones.map(d => [d.id, d.name])]);
+		section('Language', 'locale', 'yana.dictation.locale', LANGUAGES);
+		section('Speaker (Speak button)', 'speaker', 'yana.speech.speaker', [['', 'System default'], ...devices.speakers.map(name => [name, name])]);
+		audioMenu.replaceChildren(list);
 	}
-
-	[toolsLeft, toolsRight].forEach(container => {
-		const isFileDrag = e => Array.from(e.dataTransfer?.types || []).some(t => t === 'Files' || t === 'text/uri-list');
-		container.addEventListener('dragover', e => {
-			if (isFileDrag(e)) return; // file drops are handled by the composer
-			e.preventDefault();
-			container.classList.add('drop-target');
-		});
-		container.addEventListener('dragleave', () => {
-			container.classList.remove('drop-target');
-		});
-		container.addEventListener('drop', e => {
-			if (isFileDrag(e)) return;
-			e.preventDefault();
-			container.classList.remove('drop-target');
-			micPosition = container === toolsLeft ? 'left' : 'right';
-			try { localStorage.setItem('yana.mic.position', micPosition); } catch (_) {}
-			placeMicButton();
-		});
+	const languageBtn = button('dictate-lang', '⌄', event => {
+		event.stopPropagation();
+		if (audioMenu.isConnected) return audioMenu.remove();
+		renderAudioMenu();
+		composerBox.append(audioMenu);
+		vscode.postMessage({ type: 'audio.devices' });
+	}, 'Audio settings: microphone, language, speaker');
+	document.addEventListener('click', event => { if (!audioMenu.contains(event.target)) audioMenu.remove(); });
+	window.addEventListener('keydown', event => { if (event.key === 'Escape') audioMenu.remove(); });
+	window.addEventListener('message', ({ data }) => {
+		if (data?.type !== 'audioDevices') return;
+		devices = data;
+		if (audioMenu.isConnected) renderAudioMenu();
 	});
+	const cancelBtn = button('dictate-action', '✕', () => endDictation(true), 'Cancel dictation');
+	const doneBtn = button('dictate-action', '✓', () => endDictation(false), 'Finish dictation');
+	let dictation = null; // { base, cancelled }
+	function showDictating(active) {
+		cancelBtn.hidden = doneBtn.hidden = !active;
+		micBtn.hidden = languageBtn.hidden = sendBtn.hidden = active;
+		composerBox.classList.toggle('dictating', active);
+	}
+	function startDictation() {
+		if (dictation) return;
+		dictation = { base: input.value, cancelled: false };
+		input.placeholder = 'Starting the microphone...';
+		input.readOnly = true; // chữ đang về không được đè lên chữ gõ tay
+		showDictating(true);
+		vscode.postMessage({ type: 'dictate.start', locale: audio.locale, device: audio.microphone });
+	}
+	function endDictation(cancel) {
+		if (!dictation) return;
+		dictation.cancelled = cancel;
+		if (cancel) input.value = dictation.base;
+		vscode.postMessage({ type: 'dictate.stop' });
+	}
+	function closeDictation(notice) {
+		dictation = null;
+		input.readOnly = false;
+		input.placeholder = notice || 'Work with Yana';
+		showDictating(false);
+		input.dispatchEvent(new Event('input'));
+		input.focus();
+	}
+	window.addEventListener('message', ({ data }) => {
+		if (data?.type !== 'speech' || data.phase !== 'done') return;
+		for (const node of document.querySelectorAll('.speak-active')) { node.textContent = 'Speak'; node.classList.remove('speak-active'); }
+	});
+	window.addEventListener('message', ({ data }) => {
+		if (data?.type !== 'dictation' || !dictation) return;
+		if (data.phase === 'listening') input.placeholder = 'Listening...';
+		else if (data.phase === 'text' && !dictation.cancelled) {
+			const gap = dictation.base && !/\s$/.test(dictation.base) ? ' ' : '';
+			input.value = dictation.base + gap + data.text;
+		} else if (data.phase === 'done') closeDictation();
+		else if (data.phase === 'error') closeDictation('Dictation failed: ' + data.reason);
+	});
+	window.addEventListener('keydown', event => { if (event.key === 'Escape' && dictation) endDictation(true); });
 
 	const sendBtn = button('send-btn primary', '→', submit, 'Send (Enter)');
 	sendBtn.title = 'Send (Enter), Shift+Enter for new line';
 
 	toolsLeft.append(plusBtn, modelPickerBtn, keyBtn, modeBadge); // Act/Plan và trợ lý đổi trong menu +
-	toolsRight.append(footerTokens, sendBtn);
-	placeMicButton();
+	toolsRight.append(footerTokens, micBtn, languageBtn, cancelBtn, doneBtn, sendBtn);
+	showDictating(false);
+	micBtn.hidden = languageBtn.hidden = true; // hiện khi state báo đọc chính tả dùng được
 
 	composerTools.append(toolsLeft, toolsRight);
 
@@ -898,6 +950,7 @@
 			window.YanaMentions?.updateCapabilities(state.capabilities);
 		}
 		ui.contextLimit = state.contextLimit || 0;
+		if (!dictation) micBtn.hidden = languageBtn.hidden = !state.dictation;
 		renderMeter();
 		versionBadge.textContent = state.runtime.found ? `v${state.runtime.version || '?'}` : '—';
 		statusDot.className = state.runtime.found ? 'status-dot ok' : 'status-dot bad';
@@ -1101,7 +1154,11 @@
 			});
 		}, 'Copy response to clipboard');
 		const speakBtn = button('reply-action-btn mono', 'Speak', () => {
-			window.YanaVoice?.speakText('', textToCopy);
+			if (speakBtn.textContent === 'Stop') return vscode.postMessage({ type: 'speak.stop' });
+			for (const other of document.querySelectorAll('.speak-active')) { other.textContent = 'Speak'; other.classList.remove('speak-active'); }
+			speakBtn.textContent = 'Stop';
+			speakBtn.classList.add('speak-active');
+			vscode.postMessage({ type: 'speak', text: textToCopy, locale: audio.locale, speaker: audio.speaker });
 		}, 'Read this response aloud');
 		actionToolbar.append(copyBtn, speakBtn);
 		block.append(actionToolbar);

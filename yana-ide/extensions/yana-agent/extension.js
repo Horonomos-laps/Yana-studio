@@ -7,6 +7,7 @@ const crypto = require('node:crypto');
 const path = require('node:path');
 const { resolveBinary, runtimeVersion, startTurn, supportsTurnControls } = require('./runtime');
 const models = require('./features/models');
+const dictate = require('./features/dictate');
 const { memorySystem } = require('./features/project');
 const { instructionsOf, composeSystem } = require('./features/assistant-system');
 const usage = require('./features/usage');
@@ -50,6 +51,7 @@ class YanaPanel {
 		const size = /^([\d.]+)\s*([KM])$/i.exec(String(entry?.context || ''));
 		this.post({
 			type: 'state',
+			dictation: dictate.available(),
 			contextLimit: size ? Math.round(Number(size[1]) * (size[2].toUpperCase() === 'M' ? 1e6 : 1e3)) : 0,
 			runtime: { found: Boolean(this.binary), version: this.version, path: this.binary },
 			provider,
@@ -211,6 +213,17 @@ class YanaPanel {
 				await models.selectFromMenu(String(message.provider), String(message.model));
 				return this.postState();
 			}
+			case 'dictate.start': return dictate.start(String(message.locale), event => this.post(event), message.device);
+			case 'audio.devices': {
+				const [microphones, speakers] = await Promise.all([dictate.microphones(), dictate.speakers()]);
+				return this.post({ type: 'audioDevices', microphones, speakers });
+			}
+			case 'speak': return dictate.speak(String(message.text || ''), String(message.locale), String(message.speaker || ''), event => this.post(event));
+			case 'speak.stop': {
+				dictate.hush();
+				return this.post({ type: 'speech', phase: 'done' });
+			}
+			case 'dictate.stop': return dictate.stop();
 			case 'openUsage': return vscode.commands.executeCommand('yana.settings.open', 'usage');
 			case 'pickModel': return vscode.commands.executeCommand('yana.pickModel');
 			case 'setKey': return vscode.commands.executeCommand('yana.setApiKey');
