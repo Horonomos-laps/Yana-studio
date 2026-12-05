@@ -172,6 +172,11 @@
 	}
 
 	const MENU_ICONS = {
+		'🗂': 'M6 3h8l4 4v14H6zM14 3v4h4M9 13h6M9 17h6',
+		'📷': 'M4 8h4l2-3h4l2 3h4v11H4zM12 17a3.500 3.500 0 100-7 3.500 3.500 0 000 7z',
+		'📁': 'M3 6h6l2 3h10v10H3z',
+		'💻': 'M4 5h16v14H4zM8 10l3 2-3 2M13 15h3',
+		'🌐': 'M12 21a9 9 0 100-18 9 9 0 000 18zM3 12h18M12 3c3 3 3 15 0 18-3-3-3-15 0-18z',
 		'🚀': 'M12 3l2.5 6.5L21 12l-6.5 2.5L12 21l-2.5-6.5L3 12l6.5-2.5z',
 		'🏠': 'M4 11l8-7 8 7M6 10v10h12V10',
 		'📎': 'M8 12l6-6a3 3 0 014 4l-8 8a5 5 0 01-7-7l8-8',
@@ -206,10 +211,33 @@
 		popover.append(head);
 
 		const sec1 = el('div', 'popover-section');
-		sec1.append(el('div', 'popover-section-label', 'ATTACH & CREATE'));
+		sec1.append(el('div', 'popover-section-label', 'ADD TO THIS CHAT'));
+		const ask = (icon, label, desc, type) => createPopoverItem(icon, label, desc, () => {
+			closeMenu();
+			vscode.postMessage({ type });
+		});
 
 		sec1.append(
-			createPopoverItem('🚀', 'Getting Started Walkthrough', 'Step-by-step introduction and setup wizard', () => {
+			createPopoverItem('📎', 'Files & Images', 'PDF, Word, PowerPoint, Excel, text, code, images', () => {
+				closeMenu();
+				fileInput.click();
+			}),
+			ask('🗂', 'Project Files', 'Pick files from this project', 'addProjectFiles'),
+			ask('📷', 'Screenshot', 'Drag over part of the screen (macOS)', 'screenshot'),
+			ask('📁', 'Change Project Folder', 'Open another folder', 'openFolder'),
+			createPopoverItem(isPlanMode ? '💡' : '⚡', isPlanMode ? 'Exit Plan Mode (Act Mode)' : 'Plan Mode (Read-Only)', 'Plan only; commands and file writes blocked', () => {
+				isPlanMode = !isPlanMode;
+				updateModeBadge();
+				closeMenu();
+			}),
+			ask('💻', 'Terminal', 'Open a new terminal', 'openTerminal'),
+			ask('🌐', 'Browser', 'Open the built-in browser', 'openBrowser')
+		);
+
+		const secCreate = el('div', 'popover-section');
+		secCreate.append(el('div', 'popover-section-label', 'CREATE & LEARN'));
+		secCreate.append(
+			createPopoverItem('🚀','Getting Started Walkthrough', 'Step-by-step introduction and setup wizard', () => {
 				closeMenu();
 				vscode.postMessage({ type: 'openOnboarding' });
 			}),
@@ -217,11 +245,7 @@
 				closeMenu();
 				vscode.postMessage({ type: 'home' });
 			}),
-			createPopoverItem('📎', 'Files & Documents', 'Attach documents (PDF, PPT, Word), code, or images', () => {
-				closeMenu();
-				fileInput.click();
-			}),
-			createPopoverItem('🎬', 'Interactive Slide Deck', 'Generate 16:9 presentation slides (/deck)', () => {
+			createPopoverItem('🎬','Interactive Slide Deck', 'Generate 16:9 presentation slides (/deck)', () => {
 				closeMenu();
 				input.value = '/deck ';
 				input.focus();
@@ -233,11 +257,6 @@
 			createPopoverItem('🎨', 'Design Canvas', 'Open visual UI design canvas sandbox', () => {
 				closeMenu();
 				vscode.postMessage({ type: 'newCanvas' });
-			}),
-			createPopoverItem(isPlanMode ? '💡' : '⚡', isPlanMode ? 'Exit Plan Mode (Act Mode)' : 'Plan Mode (Read-Only)', 'Plan only; commands and file writes blocked', () => {
-				isPlanMode = !isPlanMode;
-				updateModeBadge();
-				closeMenu();
 			})
 		);
 
@@ -275,7 +294,7 @@
 			})
 		);
 
-		popover.append(sec1, sec2);
+		popover.append(sec1, secCreate, sec2);
 	}
 
 	const composerTools = el('div', 'composer-tools');
@@ -746,18 +765,25 @@
 		}
 	});
 
+	const dropZone = el('div', 'drop-zone');
+	dropZone.append(el('div', 'drop-zone-label', 'Drop files here to add them to the chat'));
+	document.body.append(dropZone);
 	let dragCounter = 0;
+	function showDropZone(on) {
+		dropZone.classList.toggle('on', on);
+		composerBox.classList.toggle('drag-over', on);
+	}
 	function handleDragDrop(event) {
 		// The mic button drags with text/plain 'mic'; leave that to the toolbar's own drop handler.
 		if (event.dataTransfer?.getData('text/plain') === 'mic') {
 			dragCounter = 0;
-			composerBox.classList.remove('drag-over');
+			showDropZone(false);
 			return;
 		}
 		event.preventDefault();
 		event.stopPropagation();
 		dragCounter = 0;
-		composerBox.classList.remove('drag-over');
+		showDropZone(false);
 
 		const dt = event.dataTransfer;
 		if (!dt) return;
@@ -799,18 +825,18 @@
 	window.addEventListener('dragenter', event => {
 		event.preventDefault();
 		dragCounter++;
-		composerBox.classList.add('drag-over');
+		showDropZone(true);
 	}, true);
 	window.addEventListener('dragover', event => {
 		event.preventDefault();
 		if (event.dataTransfer) event.dataTransfer.dropEffect = 'copy';
-		composerBox.classList.add('drag-over');
+		showDropZone(true);
 	}, true);
 	window.addEventListener('dragleave', () => {
 		dragCounter--;
 		if (dragCounter <= 0) {
 			dragCounter = 0;
-			composerBox.classList.remove('drag-over');
+			showDropZone(false);
 		}
 	}, true);
 	window.addEventListener('drop', handleDragDrop, true);

@@ -942,3 +942,8 @@ html body[class] .card.trace { background: transparent; border: 0; box-shadow: n
 .audit-entry { border-color: transparent; border-radius: 10px; background: color-mix(in srgb, var(--y-text) 5%, transparent); }
 .assistants-modal button, .audit-modal button { border-radius: 10px; }
 .close-btn { border-radius: 8px; }
+
+/* Vùng thả file; pointer-events none để không nuốt sự kiện kéo */
+.drop-zone { display: none; position: fixed; inset: 6px; z-index: 100000; pointer-events: none; align-items: center; justify-content: center; border: 2px dashed var(--y-primary); border-radius: 16px; background: color-mix(in srgb, var(--y-base) 88%, var(--y-primary)); }
+.drop-zone.on { display: flex; }
+.drop-zone-label { padding: 0 24px; text-align: center; font-size: 14px; font-weight: 600; }

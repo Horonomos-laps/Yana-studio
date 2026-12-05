@@ -8,6 +8,7 @@ const path = require('node:path');
 const { resolveBinary, runtimeVersion, startTurn, supportsTurnControls, supportsEffort } = require('./runtime');
 const models = require('./features/models');
 const dictate = require('./features/dictate');
+const composerActions = require('./features/composer-actions');
 const EFFORT_MODEL = /^claude-(opus-4-[5-8]|opus-5|sonnet-5|sonnet-4-6|haiku-5|fable-5)/;
 const XHIGH_MODEL = /^claude-(opus-4-[78]|opus-5|sonnet-5|haiku-5|fable-5)/;
 const takesEffort = (provider, model) => provider === 'anthropic' && EFFORT_MODEL.test(model || models.info(provider)?.defaultModel || '');
@@ -256,6 +257,11 @@ class YanaPanel {
 			}
 			case 'openSettings': return vscode.commands.executeCommand('yana.modelsRuntime.open');
 			case 'droppedUri': return this.handleDroppedUri(String(message.uri || ''));
+			case 'addProjectFiles':
+			case 'screenshot':
+			case 'openFolder':
+			case 'openTerminal':
+			case 'openBrowser': return composerActions.handle(message.type, uri => this.handleDroppedUri(uri));
 			case 'exportPresentation':
 			case 'exportPresentationHtml': return this.exportPresentation(message.deck);
 			case 'openOffice': return vscode.commands.executeCommand('yana.office.open');
