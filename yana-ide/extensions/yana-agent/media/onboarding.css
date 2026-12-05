@@ -528,3 +528,10 @@ body.vscode-light .next-btn:hover { background: #1d4ed8; }
 @container style(--vscode-yana-wallpaper-body: 0%) {
 	html body[class] .wizard-footer { background: transparent; }
 }
+
+/* Cùng phong cách bảng chat mới: phẳng, bo góc lớn, ít viền, nút chính xanh Yana */
+.option-card, .action-card, .highlight-item { border-color: transparent; border-radius: 16px; background: color-mix(in srgb, var(--vscode-foreground, #e2e8f0) 5%, transparent); box-shadow: none; }
+.option-card:hover, .action-card:hover { background: color-mix(in srgb, var(--vscode-foreground, #e2e8f0) 9%, transparent); transform: none; }
+.option-card.selected { border-color: #1470f0; }
+.lang-btn, .skip-btn { border-radius: 999px; border-color: transparent; background: color-mix(in srgb, var(--vscode-foreground, #e2e8f0) 9%, transparent); box-shadow: none; transform: none; }
+.lang-btn.active { background: #1470f0; color: #fff; }

@@ -220,7 +220,7 @@ function supportsEffort(binary) {
 			const timer = setTimeout(() => { child.kill(); resolve(false); }, PROBE_TIMEOUT_MS);
 			child.stdout.on('data', chunk => { out = (out + chunk).slice(-2000); });
 			child.on('error', () => { clearTimeout(timer); resolve(false); });
-			child.on('close', () => { clearTimeout(timer); resolve(out.includes('effort must be')); });
+			child.on('close', () => { clearTimeout(timer); resolve(out.includes('high or xhigh')); });
 			child.stdin.on('error', () => {});
 			child.stdin.end(JSON.stringify({ task: 'probe', mode: '__probe__', effort: '__probe__' }));
 		}));

@@ -304,7 +304,7 @@
 	}, 'Change provider and model');
 
 	// Nút mức suy luận: luôn hiện; model không nhận thì các mức bị khoá và có lý do.
-	const EFFORTS = [['', 'Default'], ['low', 'Low'], ['medium', 'Medium'], ['high', 'High']];
+	const EFFORTS = [['', 'Default'], ['low', 'Low'], ['medium', 'Medium'], ['high', 'High'], ['xhigh', 'Extra High']];
 	const effortMenu = el('div', 'composer-popover model-menu effort-menu');
 	const effortBtn = button('model-chip effort-chip', '', event => {
 		event.stopPropagation();
@@ -312,7 +312,8 @@
 		effortMenu.replaceChildren(el('div', 'model-menu-title', 'Effort'));
 		for (const [value, label] of EFFORTS) {
 			const item = button('model-menu-item', '', () => { effortMenu.remove(); setEffort(value); });
-			item.disabled = !ui.effortAvailable;
+			item.disabled = !ui.effortAvailable || (value === 'xhigh' && !ui.effortXhigh);
+			if (value === 'xhigh' && !ui.effortXhigh) item.title = 'This model does not take Extra High';
 			item.append(el('span', '', label), el('span', 'model-menu-check', ui.effort === value ? '✓' : ''));
 			effortMenu.append(item);
 		}
@@ -1006,6 +1007,7 @@
 		const pName = el('span', 'font-semibold model-provider', state.provider || 'ollama');
 		const mName = el('span', 'model-tag', cleanModel);
 		ui.effortAvailable = Boolean(state.effort);
+		ui.effortXhigh = Boolean(state.effortXhigh);
 		ui.effortNote = state.effortNote || '';
 		showEffort();
 		modelPickerBtn.append(pName, el('span', 'sep', '·'), mName, el('span', 'caret', '▾'));

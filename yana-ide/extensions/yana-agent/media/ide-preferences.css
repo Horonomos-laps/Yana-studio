@@ -44,3 +44,8 @@ input[type=checkbox] { width: 18px; height: 18px; accent-color: var(--accent); c
 
 /* Hình nền Yana: workbench đặt biến này về 0% khi hình nền bật, nên nền trang trong suốt; tắt thì giữ như cũ. */
 body { background-color: color-mix(in srgb, var(--bg) var(--vscode-yana-wallpaper-body, 100%), transparent); }
+
+/* Cùng phong cách bảng chat mới: phẳng, bo góc lớn, ít viền, nút chính xanh Yana */
+.btn { border-radius: 999px; border-color: transparent; background: color-mix(in srgb, var(--vscode-foreground, #e2e8f0) 9%, transparent); box-shadow: none; transform: none; }
+.badge { border-color: transparent; background: color-mix(in srgb, var(--vscode-foreground, #e2e8f0) 9%, transparent); }
+.card { border-color: transparent; border-radius: 16px; background: color-mix(in srgb, var(--vscode-foreground, #e2e8f0) 5%, transparent); box-shadow: none; }

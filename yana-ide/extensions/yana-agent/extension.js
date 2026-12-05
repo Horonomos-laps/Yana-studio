@@ -9,6 +9,7 @@ const { resolveBinary, runtimeVersion, startTurn, supportsTurnControls, supports
 const models = require('./features/models');
 const dictate = require('./features/dictate');
 const EFFORT_MODEL = /^claude-(opus-4-[5-8]|opus-5|sonnet-5|sonnet-4-6|haiku-5|fable-5)/;
+const XHIGH_MODEL = /^claude-(opus-4-[78]|opus-5|sonnet-5|haiku-5|fable-5)/;
 const takesEffort = (provider, model) => provider === 'anthropic' && EFFORT_MODEL.test(model || models.info(provider)?.defaultModel || '');
 const { memorySystem } = require('./features/project');
 const { instructionsOf, composeSystem } = require('./features/assistant-system');
@@ -56,6 +57,7 @@ class YanaPanel {
 			type: 'state',
 			dictation: dictate.available(),
 			effort: Boolean(this.effortReady) && takesEffort(provider, model),
+			effortXhigh: XHIGH_MODEL.test(model || models.info(provider)?.defaultModel || ''),
 			effortNote: !takesEffort(provider, model) ? 'This model does not take an effort level. Choose a Claude model that does.'
 				: !this.effortReady ? 'This yana-rt is too old for effort levels. Update the runtime.' : '',
 			contextLimit: size ? Math.round(Number(size[1]) * (size[2].toUpperCase() === 'M' ? 1e6 : 1e3)) : 0,
@@ -231,7 +233,7 @@ class YanaPanel {
 			}
 			case 'dictate.stop': return dictate.stop();
 			case 'effort': {
-				this.effort = ['low', 'medium', 'high'].includes(message.value) ? message.value : '';
+				this.effort = ['low', 'medium', 'high', 'xhigh'].includes(message.value) ? message.value : '';
 				return undefined;
 			}
 			case 'openUsage': return vscode.commands.executeCommand('yana.settings.open', 'usage');

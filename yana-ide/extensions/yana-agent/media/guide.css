@@ -53,3 +53,9 @@ td:first-child { min-width: 150px; }
 
 /* Hình nền Yana: workbench đặt biến này về 0% khi hình nền bật, nên nền trang trong suốt; tắt thì giữ như cũ. */
 body { background-color: color-mix(in srgb, var(--bg) var(--vscode-yana-wallpaper-body, 100%), transparent); }
+
+/* Cùng phong cách bảng chat mới: phẳng, bo góc lớn, ít viền, nút chính xanh Yana */
+.toc { border-color: transparent; border-radius: 16px; background: color-mix(in srgb, var(--vscode-foreground, #e2e8f0) 5%, transparent); box-shadow: none; }
+.toc-link { border-radius: 10px; }
+.toc-list { border-top-color: color-mix(in srgb, var(--vscode-foreground, #e2e8f0) 12%, transparent); }
+h2 { border-top-color: color-mix(in srgb, var(--vscode-foreground, #e2e8f0) 12%, transparent); }
