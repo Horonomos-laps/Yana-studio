@@ -199,6 +199,16 @@
 					"maximum": 2,
 					"description": "Sampling temperature, 0 to 2 (Claude caps it at 1). Empty: the provider's default. Needs a yana-rt that supports it."
 				},
+				"yana.dictation.onDeviceOnly": {
+					"type": "boolean",
+					"default": false,
+					"description": "Dictation never sends audio to Apple. Languages without an on-device model on this Mac (often Korean) then cannot be dictated."
+				},
+				"yana.checkpoints": {
+					"type": "boolean",
+					"default": true,
+					"description": "Record the project folder before each chat turn so the agent's changes can be reviewed and undone. Stored outside the project; .env and key files are never recorded."
+				},
 				"yana.runtimePath": {
 					"type": "string",
 					"scope": "machine",

@@ -947,3 +947,28 @@ html body[class] .card.trace { background: transparent; border: 0; box-shadow: n
 .drop-zone { display: none; position: fixed; inset: 6px; z-index: 100000; pointer-events: none; align-items: center; justify-content: center; border: 2px dashed var(--y-primary); border-radius: 16px; background: color-mix(in srgb, var(--y-base) 88%, var(--y-primary)); }
 .drop-zone.on { display: flex; }
 .drop-zone-label { padding: 0 24px; text-align: center; font-size: 14px; font-weight: 600; }
+
+/* Danh sách kỹ năng khi gõ / */
+.slash-popup { position: absolute; bottom: calc(100% + 8px); left: 0; right: 0; max-height: 260px; overflow-y: auto; z-index: 1000; padding: 6px; background: var(--y-base); border: 1px solid var(--y-border-strong); border-radius: 12px; box-shadow: 0 12px 32px rgba(0,0,0,0.25); font-size: 12px; }
+.slash-popup[hidden] { display: none; }
+.slash-item { display: flex; gap: 10px; align-items: baseline; padding: 6px 8px; border-radius: 8px; cursor: pointer; white-space: nowrap; }
+.slash-item.on, .slash-item:hover { background: color-mix(in srgb, var(--y-primary) 16%, transparent); }
+.slash-name { font-weight: 600; }
+.slash-about { opacity: 0.65; overflow: hidden; text-overflow: ellipsis; }
+
+/* Thẻ thay đổi của một lượt (checkpoint) */
+.checkpoint-card { margin: 8px 0; padding: 10px 12px; border-radius: 12px; background: color-mix(in srgb, var(--vscode-foreground, #e2e8f0) 5%, transparent); font-size: 12px; }
+.checkpoint-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.checkpoint-title { font-weight: 600; }
+.checkpoint-undo { border: 0; border-radius: 999px; padding: 4px 12px; cursor: pointer; color: inherit; background: color-mix(in srgb, var(--vscode-foreground, #e2e8f0) 10%, transparent); }
+.checkpoint-undo:hover { background: color-mix(in srgb, var(--vscode-foreground, #e2e8f0) 16%, transparent); }
+.checkpoint-files { display: flex; flex-direction: column; margin-top: 6px; max-height: 180px; overflow-y: auto; }
+.checkpoint-file { display: flex; gap: 8px; align-items: center; padding: 3px 6px; border: 0; border-radius: 6px; background: none; color: inherit; text-align: left; cursor: pointer; }
+.checkpoint-file:hover { background: color-mix(in srgb, var(--vscode-foreground, #e2e8f0) 8%, transparent); }
+.checkpoint-status { width: 14px; font-weight: 700; }
+.checkpoint-status.added { color: var(--vscode-gitDecoration-addedResourceForeground, #4ade80); }
+.checkpoint-status.modified { color: var(--vscode-gitDecoration-modifiedResourceForeground, #fbbf24); }
+.checkpoint-status.deleted { color: var(--vscode-gitDecoration-deletedResourceForeground, #f87171); }
+.checkpoint-path { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.checkpoint-note:empty { display: none; }
+.checkpoint-note { margin-top: 6px; opacity: 0.75; }

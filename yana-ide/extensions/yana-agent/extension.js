@@ -9,6 +9,8 @@ const { resolveBinary, runtimeVersion, startTurn, supportsTurnControls, supports
 const models = require('./features/models');
 const dictate = require('./features/dictate');
 const composerActions = require('./features/composer-actions');
+const skills = require('./features/skills');
+const checkpoints = require('./features/checkpoints');
 const EFFORT_MODEL = /^claude-(opus-4-[5-8]|opus-5|sonnet-5|sonnet-4-6|haiku-5|fable-5)/;
 const XHIGH_MODEL = /^claude-(opus-4-[78]|opus-5|sonnet-5|haiku-5|fable-5)/;
 const takesEffort = (provider, model) => provider === 'anthropic' && EFFORT_MODEL.test(model || models.info(provider)?.defaultModel || '');
@@ -167,13 +169,15 @@ class YanaPanel {
 		const historyJs = webview.asWebviewUri(vscode.Uri.joinPath(media, 'history-view.js'));
 		const historyCss = webview.asWebviewUri(vscode.Uri.joinPath(media, 'history-view.css'));
 		const js = webview.asWebviewUri(vscode.Uri.joinPath(media, 'panel.js'));
+		const slashJs = webview.asWebviewUri(vscode.Uri.joinPath(media, 'slash.js'));
+		const checkpointJs = webview.asWebviewUri(vscode.Uri.joinPath(media, 'checkpoint-card.js'));
 		const emblem = webview.asWebviewUri(vscode.Uri.joinPath(media, 'yana-emblem.svg'));
 		const csp = `default-src 'none'; style-src ${webview.cspSource} 'unsafe-inline'; img-src ${webview.cspSource} data: blob: https:; script-src 'nonce-${nonce}'; font-src ${webview.cspSource};`;
 		return `<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8">
 <meta http-equiv="Content-Security-Policy" content="${csp}">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <link rel="stylesheet" href="${css}"><link rel="stylesheet" href="${historyCss}"></head>
-<body data-emblem="${emblem}"><div id="app"></div><script nonce="${nonce}" src="${markdown}"></script><script nonce="${nonce}" src="${assistantsJs}"></script><script nonce="${nonce}" src="${voiceJs}"></script><script nonce="${nonce}" src="${mentionsJs}"></script><script nonce="${nonce}" src="${auditViewJs}"></script><script nonce="${nonce}" src="${editsJs}"></script><script nonce="${nonce}" src="${promptQueueJs}"></script><script nonce="${nonce}" src="${historyJs}"></script><script nonce="${nonce}" src="${js}"></script></body></html>`;
+<body data-emblem="${emblem}"><div id="app"></div><script nonce="${nonce}" src="${markdown}"></script><script nonce="${nonce}" src="${assistantsJs}"></script><script nonce="${nonce}" src="${voiceJs}"></script><script nonce="${nonce}" src="${mentionsJs}"></script><script nonce="${nonce}" src="${slashJs}"></script><script nonce="${nonce}" src="${auditViewJs}"></script><script nonce="${nonce}" src="${editsJs}"></script><script nonce="${nonce}" src="${checkpointJs}"></script><script nonce="${nonce}" src="${promptQueueJs}"></script><script nonce="${nonce}" src="${historyJs}"></script><script nonce="${nonce}" src="${js}"></script></body></html>`;
 	}
 
 	async onMessage(message) {
@@ -222,7 +226,7 @@ class YanaPanel {
 				await models.selectFromMenu(String(message.provider), String(message.model));
 				return this.postState();
 			}
-			case 'dictate.start': return dictate.start(String(message.locale), event => this.post(event), message.device);
+			case 'dictate.start': return dictate.start(String(message.locale), event => this.post(event), message.device, vscode.workspace.getConfiguration('yana').get('dictation.onDeviceOnly', false));
 			case 'audio.devices': {
 				const [microphones, speakers] = await Promise.all([dictate.microphones(), dictate.speakers()]);
 				return this.post({ type: 'audioDevices', microphones, speakers });
@@ -257,6 +261,12 @@ class YanaPanel {
 			}
 			case 'openSettings': return vscode.commands.executeCommand('yana.modelsRuntime.open');
 			case 'droppedUri': return this.handleDroppedUri(String(message.uri || ''));
+			case 'checkpoint.restore': return this.restoreCheckpoint(String(message.id || ''), message.redoOf ? String(message.redoOf) : undefined);
+			case 'checkpoint.diff': return this.diffCheckpoint(String(message.id || ''), String(message.path || ''));
+			case 'skills.list': return this.post({
+				type: 'skills',
+				items: skills.list(vscode.workspace.workspaceFolders?.[0]?.uri.fsPath).map(({ id, description }) => ({ id, description }))
+			});
 			case 'addProjectFiles':
 			case 'screenshot':
 			case 'openFolder':
@@ -696,13 +706,16 @@ class YanaPanel {
 		if (conversation.system) {
 			payload.system = conversation.system;
 		}
+		const skill = skills.instructionsFor(text.trim(), ready.cwd);
+		if (skill) payload.system = [payload.system, skill].filter(Boolean).join('\n\n');
 		if (ready.provider === 'custom') {
 			payload.base_url = ready.baseUrl;
 			payload.custom_keyless = !ready.key;
 		}
 		await this.applyTurnControls(payload, mode);
 		const summaryLabel = text.trim() || (files.length > 0 ? `[${files.length} Attached File(s)]` : images.length === 1 ? '[Attached Image]' : `[${images.length} Images]`);
-		this.run({ ...ready, resume: false, payload, conversationId: conversation.id }, summaryLabel);
+		const checkpoint = await this.takeCheckpoint(ready.cwd, summaryLabel);
+		this.run({ ...ready, resume: false, payload, conversationId: conversation.id, checkpoint }, summaryLabel);
 	}
 
 	async decideNow(approvalId, decision) {
@@ -724,7 +737,50 @@ class YanaPanel {
 			payload.api_key = key;
 		}
 		this.pendingTurn = undefined;
-		this.run({ ...ready, provider, model: pending.model || ready.model, key, resume: true, retry: pending, payload, conversationId: pending.conversationId, priorReply: pending.reply, priorEvents: pending.events }, pending.task || '');
+		this.run({ ...ready, provider, model: pending.model || ready.model, key, resume: true, retry: pending, payload, conversationId: pending.conversationId, checkpoint: pending.checkpoint, priorReply: pending.reply, priorEvents: pending.events }, pending.task || '');
+	}
+
+	get checkpointDir() { return this.context.globalStorageUri.fsPath; }
+
+	// A failed checkpoint never stops the turn; the turn just has no Undo.
+	async takeCheckpoint(cwd, label) {
+		if (!vscode.workspace.getConfiguration('yana').get('checkpoints', true)) return undefined;
+		return checkpoints.snapshot(this.checkpointDir, cwd, `before: ${label}`).catch(error => {
+			console.warn('Yana checkpoint skipped:', error.message);
+			return undefined;
+		});
+	}
+
+	reportChanges(cwd, id) {
+		checkpoints.changes(this.checkpointDir, cwd, id)
+			.then(files => { if (files.length) this.post({ type: 'checkpoint', id, files }); })
+			.catch(error => console.warn('Yana checkpoint changes:', error.message));
+	}
+
+	async restoreCheckpoint(id, redoOf) {
+		const cwd = vscode.workspace.workspaceFolders?.[0]?.uri.fsPath;
+		const reply = redoOf ? { type: 'checkpoint.redone', redoOf } : { type: 'checkpoint.restored', id };
+		if (this.active) return this.post({ ...reply, error: 'Wait for the current turn to finish first.' });
+		const files = await checkpoints.changes(this.checkpointDir, cwd, id).catch(() => []);
+		if (!files.length) return this.post({ ...reply, error: 'Nothing to change: the files already match.' });
+		const verb = redoOf ? 'Bring back' : 'Undo';
+		const ok = await vscode.window.showWarningMessage(`${verb} changes in ${files.length} file(s)? Unsaved edits in open editors may be overwritten.`, { modal: true }, verb);
+		if (ok !== verb) return;
+		try {
+			await vscode.workspace.saveAll(false);
+			const redo = await checkpoints.restore(this.checkpointDir, cwd, id);
+			this.post({ ...reply, redo });
+		} catch (error) {
+			this.post({ ...reply, error: `Could not restore: ${error.message}` });
+		}
+	}
+
+	async diffCheckpoint(id, relative) {
+		const folder = vscode.workspace.workspaceFolders?.[0];
+		if (!folder || !relative) return;
+		const before = vscode.Uri.from({ scheme: 'yana-checkpoint', path: '/' + relative, query: new URLSearchParams({ id, root: folder.uri.fsPath }).toString() });
+		const now = vscode.Uri.joinPath(folder.uri, relative);
+		await vscode.commands.executeCommand('vscode.diff', before, now, `${relative} (before this turn ↔ now)`);
 	}
 
 	run(options, task) {
@@ -766,8 +822,11 @@ class YanaPanel {
 				if (stillWaiting && options.retry) {
 					this.pendingTurn = options.retry;
 				} else if (paused) {
-					this.pendingTurn = { conversationId: options.conversationId, task, reply, events, provider: options.provider, model: options.model };
-				} else if (task && options.conversationId && (reply || events.length > 0)) {
+					this.pendingTurn = { conversationId: options.conversationId, task, reply, events, provider: options.provider, model: options.model, checkpoint: options.checkpoint };
+				} else if (options.checkpoint) {
+					this.reportChanges(options.cwd, options.checkpoint);
+				}
+				if (!paused && !(stillWaiting && options.retry) && task && options.conversationId && (reply || events.length > 0)) {
 					// Lưu cả lượt chỉ dùng công cụ, bị huỷ hoặc báo lỗi (không có chữ trả lời) để mở lại phiên thấy đủ.
 					conversations.appendTurn(options.conversationId, task, reply, { events, status, tokens })
 						.catch(error => vscode.window.showErrorMessage(`Yana: could not save the conversation: ${error.message}`));
@@ -796,6 +855,12 @@ function activate(context) {
 	conversations.setHistoryOpener(() => panel.openHistory());
 	context.subscriptions.push(
 		vscode.window.registerWebviewViewProvider('yana.panel', panel, { webviewOptions: { retainContextWhenHidden: true } }),
+		vscode.workspace.registerTextDocumentContentProvider('yana-checkpoint', {
+			provideTextDocumentContent: uri => {
+				const query = new URLSearchParams(uri.query);
+				return checkpoints.fileAt(panel.checkpointDir, query.get('root') || '', query.get('id') || '', uri.path.slice(1));
+			}
+		}),
 		vscode.commands.registerCommand('yana.focus', () => vscode.commands.executeCommand('yana.panel.focus')),
 		vscode.commands.registerCommand('yana.assistants.get', () => ({
 			items: context.globalState.get('yana.assistants.v1', panel.defaultAssistants()),

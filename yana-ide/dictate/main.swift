@@ -69,11 +69,14 @@ func stats() -> [String: String] {
 
 func listen() {
     guard let recognizer = SFSpeechRecognizer(locale: locale), recognizer.isAvailable else { fail("unavailable") }
-    // Âm thanh không rời máy: ngôn ngữ chưa có mô hình tại chỗ thì báo lỗi, không gửi lên máy chủ.
-    guard recognizer.supportsOnDeviceRecognition else { fail("no-on-device-model") }
+    // Ngôn ngữ có mô hình trên máy thì âm thanh không rời máy. Chưa có (thường là tiếng Hàn) thì dùng nhận dạng
+    // trực tuyến của Apple, và báo "online" để khung chat nói rõ. --on-device-only giữ cách cũ: không gửi đi.
+    let onDevice = recognizer.supportsOnDeviceRecognition
+    if !onDevice && CommandLine.arguments.contains("--on-device-only") { fail("no-on-device-model") }
     let request = SFSpeechAudioBufferRecognitionRequest()
     request.shouldReportPartialResults = true
-    request.requiresOnDeviceRecognition = true
+    request.requiresOnDeviceRecognition = onDevice
+    emit(["type": "mode", "mode": onDevice ? "on-device" : "online"])
 
     let engine = AVAudioEngine()
     let input = engine.inputNode

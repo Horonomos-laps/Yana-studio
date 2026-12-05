@@ -14,6 +14,7 @@
 	};
 	let queue = promptQueue.create();
 	let queueSeq = 0;
+	const checkpointCards = window.YanaCheckpoints ? window.YanaCheckpoints.create({ el, button, append, post: msg => vscode.postMessage(msg) }) : null;
 	const editManager = window.yanaEdits ? window.yanaEdits.create({ el, button, append, post: msg => vscode.postMessage(msg) }) : null;
 
 	function el(tag, className, text) {
@@ -225,6 +226,10 @@
 			ask('🗂', 'Project Files', 'Pick files from this project', 'addProjectFiles'),
 			ask('📷', 'Screenshot', 'Drag over part of the screen (macOS)', 'screenshot'),
 			ask('📁', 'Change Project Folder', 'Open another folder', 'openFolder'),
+			createPopoverItem('⚡', 'Yana Skills', 'Type / to filter', () => {
+				closeMenu();
+				window.YanaSlash?.open();
+			}),
 			createPopoverItem(isPlanMode ? '💡' : '⚡', isPlanMode ? 'Exit Plan Mode (Act Mode)' : 'Plan Mode (Read-Only)', 'Plan only; commands and file writes blocked', () => {
 				isPlanMode = !isPlanMode;
 				updateModeBadge();
@@ -475,12 +480,14 @@
 	});
 	window.addEventListener('message', ({ data }) => {
 		if (data?.type !== 'dictation' || !dictation) return;
-		if (data.phase === 'listening') input.placeholder = 'Listening...';
+		if (data.phase === 'listening') input.placeholder = data.online ? 'Listening (Apple online recognition)...' : 'Listening...';
 		else if (data.phase === 'text' && !dictation.cancelled) {
 			const gap = dictation.base && !/\s$/.test(dictation.base) ? ' ' : '';
 			input.value = dictation.base + gap + data.text;
 		} else if (data.phase === 'done') closeDictation();
-		else if (data.phase === 'error') closeDictation('Dictation failed: ' + data.reason);
+		else if (data.phase === 'error') closeDictation(data.reason === 'no-on-device-model'
+			? 'This language has no on-device model. Turn off yana.dictation.onDeviceOnly or add it in System Settings > Keyboard > Dictation.'
+			: 'Dictation failed: ' + data.reason);
 	});
 	window.addEventListener('keydown', event => { if (event.key === 'Escape' && dictation) endDictation(true); });
 
@@ -497,6 +504,7 @@
 
 	window.YanaVoice?.init(input);
 	window.YanaMentions?.init(input);
+	window.YanaSlash?.init(input, composerBox, message => vscode.postMessage(message));
 
 	composerBox.append(popover, window.YanaVoice ? window.YanaVoice.getIndicatorElement() : el('div'), attachmentsBar, input, composerTools, fileInput);
 	// Dòng ngữ cảnh và chính sách nằm liền ô nhập, như một thẻ phía trên nó.
@@ -1561,9 +1569,13 @@
 		else if (data?.type === 'attachFile') { attachFileObj(data.file); }
 		else if (data?.type === 'insertText') { insertTextAtCursor(data.text); }
 		else if (data?.type === 'assistants') { window.YanaAssistants?.setAssistantsData(data.items, data.selectedId); }
+		else if (data?.type === 'skills') { window.YanaSlash?.set(data.items); }
 		else if (data?.type === 'mentions') { window.YanaMentions?.setSuggestions(data); }
 		else if (data?.type === 'voice.state') { window.YanaVoice?.updateVoiceState(data); }
 		else if (data?.type === 'voice.transcript') { window.YanaVoice?.handleTranscript(data.text); }
+		else if (data?.type === 'checkpoint') { checkpointCards?.render(data); }
+		else if (data?.type === 'checkpoint.restored') { checkpointCards?.restored(data); }
+		else if (data?.type === 'checkpoint.redone') { checkpointCards?.redone(data); }
 		else if (data?.type === 'editProposals') { editManager?.render(data.items); }
 		else if (data?.type === 'editResult') { editManager?.status(data); }
 	});

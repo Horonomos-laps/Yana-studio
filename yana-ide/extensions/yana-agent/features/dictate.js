@@ -44,7 +44,8 @@ function poll(post) {
 			return; // dòng đang ghi dở: đọc lại ở nhịp sau
 		}
 		run.seen += 1;
-		if (event.type === 'listening') post({ type: 'dictation', phase: 'listening' });
+		if (event.type === 'mode') run.online = event.mode === 'online';
+		if (event.type === 'listening') post({ type: 'dictation', phase: 'listening', online: Boolean(run.online) });
 		if (event.type === 'text') post({ type: 'dictation', phase: 'text', text: String(event.text || '') });
 		if (event.type === 'error') return finish(post, { type: 'dictation', phase: 'error', reason: String(event.reason) });
 		if (event.type === 'done') return finish(post, { type: 'dictation', phase: 'done' });
@@ -106,12 +107,13 @@ async function speak(text, locale, speaker, post) {
 	post({ type: 'speech', phase: 'speaking' });
 }
 
-function start(locale, post, device) {
+function start(locale, post, device, onDeviceOnly = false) {
 	if (!available() || run) return;
 	const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'yana-dictate-'));
 	run = { dir, out: path.join(dir, 'out.jsonl'), stop: path.join(dir, 'stop'), seen: 0, started: Date.now() };
 	const args = ['-n', APP, '--args', '--locale', LOCALES.has(locale) ? locale : 'en-US', '--out', run.out, '--stop', run.stop];
 	if (device) args.push('--device', String(device));
+	if (onDeviceOnly) args.push('--on-device-only');
 	execFile('/usr/bin/open', args, error => {
 		if (error) finish(post, { type: 'dictation', phase: 'error', reason: error.message });
 	});
