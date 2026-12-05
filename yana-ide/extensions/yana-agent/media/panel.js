@@ -335,6 +335,13 @@
 		event.stopPropagation();
 		if (effortMenu.isConnected) return effortMenu.remove();
 		effortMenu.replaceChildren(el('div', 'model-menu-title', 'Effort'));
+		const slider = ui.effortAvailable ? window.AntigravityCodexEffortSlider : undefined;
+		if (!slider) listEfforts();
+		if (!ui.effortAvailable && ui.effortNote) effortMenu.append(el('div', 'effort-note', ui.effortNote));
+		composerBox.append(effortMenu);
+		if (slider) mountEffortSlider(slider);
+	}, 'Reasoning effort');
+	function listEfforts() {
 		for (const [value, label] of EFFORTS) {
 			const item = button('model-menu-item', '', () => { effortMenu.remove(); setEffort(value); });
 			item.disabled = !ui.effortAvailable || (value === 'xhigh' && !ui.effortXhigh);
@@ -342,9 +349,32 @@
 			item.append(el('span', '', label), el('span', 'model-menu-check', ui.effort === value ? '✓' : ''));
 			effortMenu.append(item);
 		}
-		if (!ui.effortAvailable && ui.effortNote) effortMenu.append(el('div', 'effort-note', ui.effortNote));
-		composerBox.append(effortMenu);
-	}, 'Reasoning effort');
+	}
+	// Obsidian Prism's slider (vendor/obsidian-prism). It needs to be in the page before it can measure itself.
+	function mountEffortSlider(slider) {
+		const reset = button('model-menu-item', '', () => { effortMenu.remove(); setEffort(''); });
+		reset.append(el('span', '', 'Default'), el('span', 'model-menu-check', ui.effort ? '' : '✓'));
+		const value = el('div', 'effort-value');
+		const seatBox = el('div', 'effort-slider-box');
+		const levels = EFFORTS.filter(([id]) => id && (id !== 'xhigh' || ui.effortXhigh));
+		const label = id => (levels.find(([level]) => level === id) || ['', 'Default'])[1];
+		value.textContent = label(ui.effort);
+		effortMenu.append(value, seatBox, reset);
+		try {
+			slider.mountCodexEffortSlider({
+				container: seatBox,
+				seat: { effortLevels: levels.map(([effort, name]) => ({ effort, label: name })), currentEffort: ui.effort || 'medium', baseName: ui.provider === 'anthropic' ? 'claude' : '', isClaude: ui.provider === 'anthropic' },
+				onCommit: item => { value.textContent = item.label; setEffort(item.effort); }
+			});
+			seatBox.querySelector('[role="slider"]')?.focus();
+		} catch (error) {
+			console.warn('effort slider unavailable:', error.message);
+			value.remove();
+			seatBox.remove();
+			reset.remove();
+			listEfforts();
+		}
+	}
 	document.addEventListener('click', event => { if (!effortMenu.contains(event.target)) effortMenu.remove(); });
 	window.addEventListener('keydown', event => { if (event.key === 'Escape') effortMenu.remove(); });
 	function showEffort() {

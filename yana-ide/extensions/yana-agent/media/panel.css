@@ -993,3 +993,8 @@ html body[class] .card.trace { background: transparent; border: 0; box-shadow: n
 .usage-guard { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 6px 10px 0; padding: 6px 10px; border-radius: 10px; font-size: 11.5px; background: color-mix(in srgb, var(--y-warn) 18%, transparent); }
 .usage-guard[hidden] { display: none; }
 .usage-guard-new { border: 0; border-radius: 999px; padding: 3px 10px; cursor: pointer; color: inherit; background: color-mix(in srgb, var(--y-text) 12%, transparent); }
+
+/* Thanh trượt Effort */
+.effort-menu { min-width: 260px; }
+.effort-value { padding: 0 10px 6px; font-size: 12px; font-weight: 600; }
+.effort-slider-box { padding: 4px 10px 10px; }
