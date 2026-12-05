@@ -972,3 +972,9 @@ html body[class] .card.trace { background: transparent; border: 0; box-shadow: n
 .checkpoint-path { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .checkpoint-note:empty { display: none; }
 .checkpoint-note { margin-top: 6px; opacity: 0.75; }
+
+/* Chạy kế hoạch sau Plan Mode; duyệt nhiều đề xuất một lần */
+.plan-run, .edit-batch { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin: 8px 0; padding: 8px 12px; border-radius: 12px; background: color-mix(in srgb, var(--vscode-foreground, #e2e8f0) 5%, transparent); font-size: 12px; }
+.plan-run-text, .edit-batch-text { flex: 1; opacity: 0.8; }
+.plan-run button, .edit-batch button { border: 0; border-radius: 999px; padding: 4px 12px; cursor: pointer; color: inherit; background: color-mix(in srgb, var(--vscode-foreground, #e2e8f0) 10%, transparent); }
+.plan-run .plan-run-go, .edit-batch .approve { background: #1470f0; color: #fff; }

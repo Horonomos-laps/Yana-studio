@@ -893,7 +893,25 @@
 	}
 	function sendPayload(payload) {
 		ui.lastEnd = null;
+		ui.turnMode = payload.mode;
 		vscode.postMessage({ type: 'send', text: payload.text, images: payload.images, files: payload.files, mode: payload.mode });
+	}
+	// After a Plan Mode reply: one button leaves Plan Mode and asks Yana to carry the plan out.
+	function offerPlanRun() {
+		ui.turnMode = null;
+		const bar = el('div', 'plan-run');
+		bar.append(
+			el('span', 'plan-run-text', 'Happy with this plan?'),
+			button('plan-run-go', 'Run this plan', () => {
+				if (ui.busy) return;
+				bar.remove();
+				isPlanMode = false;
+				updateModeBadge();
+				sendPayload({ text: 'Carry out the plan above, step by step.', images: [], files: [], mode: 'act' });
+			}, 'Leave Plan Mode and let Yana make the changes; each command and file write still asks you first'),
+			button('plan-run-edit', 'Keep planning', () => { bar.remove(); input.focus(); }, 'Stay in Plan Mode')
+		);
+		append(bar);
 	}
 	function submit() {
 		const payload = collectPayload();
@@ -1502,6 +1520,7 @@
 			renderApproval(event);
 		} else if (event.type === 'completed') {
 			ui.lastEnd = 'completed';
+			if (ui.turnMode === 'plan') offerPlanRun();
 			finishTrace('● Done', 'ok');
 			if (renderPending) { renderPending = false; renderReply(); }
 			if (!ui.replyText && event.message) appendReply(event.message);
