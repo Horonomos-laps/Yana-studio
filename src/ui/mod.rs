@@ -1,5 +1,5 @@
 // SPDX-FileCopyrightText: 2026 Vũ Văn Tâm
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: GPL-3.0-only
 
 use ratatui::{
     layout::{Alignment, Constraint, Direction, Layout, Rect},
