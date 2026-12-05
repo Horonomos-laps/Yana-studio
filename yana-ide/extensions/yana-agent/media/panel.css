@@ -926,3 +926,19 @@ html body[class] .card.trace { background: transparent; border: 0; box-shadow: n
 .trace.collapsed .trace-rows { display: none; }
 .trace .trace-rows { border-left: 1px solid var(--y-border); margin: 6px 0 0 4px; padding-left: 10px; }
 .reply-action-btn { border-color: transparent; }
+
+/* Assistant Profiles và Audit Log cùng phong cách bảng chat */
+.assistants-overlay, .audit-overlay { padding: 10px; background: rgba(0, 0, 0, .45); }
+.assistants-modal, .audit-modal { border-radius: 20px; border-color: color-mix(in srgb, var(--y-text) 10%, transparent); }
+.assistants-header, .audit-header { background: transparent; border-bottom: 0; padding: 16px 18px 6px; }
+.assistants-title { font-size: 15px; font-weight: 600; }
+.assistant-card { border-radius: 14px; border-color: transparent; background: color-mix(in srgb, var(--y-text) 5%, transparent); }
+.assistant-card.active { border-color: #1470f0; background: color-mix(in srgb, #1470f0 8%, transparent); }
+.assistant-card-name { font-weight: 600; }
+.assistant-instr-preview { border-top: 0; padding-top: 0; }
+.form-input, .form-select, .form-textarea { border-radius: 10px; border-color: color-mix(in srgb, var(--y-text) 12%, transparent); }
+.audit-tab { border-radius: 999px; }
+.audit-tab.active { background: color-mix(in srgb, var(--y-text) 10%, transparent); border-color: transparent; }
+.audit-entry { border-color: transparent; border-radius: 10px; background: color-mix(in srgb, var(--y-text) 5%, transparent); }
+.assistants-modal button, .audit-modal button { border-radius: 10px; }
+.close-btn { border-radius: 8px; }
