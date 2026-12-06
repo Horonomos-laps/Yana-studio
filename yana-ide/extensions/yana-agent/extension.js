@@ -174,7 +174,7 @@ class YanaPanel {
 		const historyJs = webview.asWebviewUri(vscode.Uri.joinPath(media, 'history-view.js'));
 		const historyCss = webview.asWebviewUri(vscode.Uri.joinPath(media, 'history-view.css'));
 		const js = webview.asWebviewUri(vscode.Uri.joinPath(media, 'panel.js'));
-		const usageScripts = ['effort-slider-setup.js', 'vendor/obsidian-prism/effort-slider-effort-i18n.js', 'vendor/obsidian-prism/effort-slider-upstream-client.js', 'vendor/obsidian-prism/ripple-core.js', 'horizon.js', 'companion.js', 'vendor/obsidian-prism/capsule-skin.js', 'vendor/obsidian-prism/vial-core.js', 'usage-vial.js']
+		const usageScripts = ['effort-slider-setup.js', 'vendor/obsidian-prism/effort-slider-effort-i18n.js', 'vendor/obsidian-prism/effort-slider-upstream-client.js', 'vendor/obsidian-prism/ripple-core.js', 'horizon.js', 'companion.js', 'model-grid.js', 'vendor/obsidian-prism/capsule-skin.js', 'vendor/obsidian-prism/vial-core.js', 'usage-vial.js']
 			.map(file => `<script nonce="${nonce}" src="${webview.asWebviewUri(vscode.Uri.joinPath(media, file))}"></script>`).join('');
 		const slashJs = webview.asWebviewUri(vscode.Uri.joinPath(media, 'slash.js'));
 		const checkpointJs = webview.asWebviewUri(vscode.Uri.joinPath(media, 'checkpoint-card.js'));

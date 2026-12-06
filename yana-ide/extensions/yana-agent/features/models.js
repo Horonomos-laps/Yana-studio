@@ -257,7 +257,8 @@ function modelMenu() {
 	const provider = info(id);
 	const live = getCachedModels(id);
 	const ids = live.length ? live : (provider?.modelCatalog || []).map(item => item.id);
-	return { provider: id, label: provider?.label || id, current: model, models: ids };
+	const details = (provider?.modelCatalog || []).map(item => ({ id: item.id, context: item.context || '', tags: item.tags || [] }));
+	return { provider: id, label: provider?.label || id, current: model, models: ids, details };
 }
 
 // Chỉ nhận model có trong bảng vừa gửi cho webview.

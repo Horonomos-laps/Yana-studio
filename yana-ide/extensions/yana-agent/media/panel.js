@@ -408,12 +408,14 @@
 		const choose = model => () => vscode.postMessage({ type: 'selectModel', provider: data.provider, model });
 		const list = el('div', 'model-menu-list');
 		list.append(row('Provider default', !data.current, choose('')));
-		for (const id of data.models) list.append(row(id, id === data.current, choose(id)));
-		modelMenu.replaceChildren(el('div', 'model-menu-title', data.label), list,
+		const grid = window.YanaModelGrid?.create({ el, button, onPick: id => { modelMenu.remove(); choose(id)(); } }).render({ models: data.models, details: data.details, current: data.current });
+		if (!grid) for (const id of data.models) list.append(row(id, id === data.current, choose(id)));
+		modelMenu.classList.toggle('as-grid', Boolean(grid));
+		modelMenu.replaceChildren(el('div', 'model-menu-title', data.label), list, ...(grid ? [grid.root] : []),
 			row('Change provider or enter a model…', false, () => vscode.postMessage({ type: 'pickModel' })),
 			row('View usage', false, () => vscode.postMessage({ type: 'openUsage' })));
 		composerBox.append(modelMenu);
-		list.querySelector('button')?.focus();
+		(grid ? grid.focus() : list.querySelector('button')?.focus());
 	});
 	const keyBtn = button('ghost-chip', 'Key', () => vscode.postMessage({ type: 'setKey' }), 'Save an API key for this provider');
 
