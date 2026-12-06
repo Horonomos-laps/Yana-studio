@@ -137,7 +137,7 @@
 
 			usageTitle: 'Mức dùng Token',
 			usageSub: 'Thống kê lượng token do nhà cung cấp báo về qua yana-rt sau mỗi lượt trao đổi trong IDE.',
-			quotaTitle: 'Hạn mức 5 giờ & 7 ngày', quotaSub: 'Token Yana đã dùng trên máy này trong 5 giờ và 7 ngày gần nhất.', quota5h: '5 giờ gần nhất', quota7d: '7 ngày gần nhất', quotaResets: 'Lượt cũ nhất rơi khỏi khung lúc {0}', quotaNoLimit: 'Chưa đặt hạn mức', quotaNote: 'Đây là số đếm cục bộ của Yana, không phải mức của nhà cung cấp. Đặt hạn mức bằng yana.usage.limit5h và yana.usage.limit7d trong Cài đặt VS Code.',
+			statsTitle: 'Thống kê mức sử dụng', statsSub: 'Token Yana đã dùng trên máy này, tính theo ngày dương lịch.', statsToday: 'Hôm nay', stats7: '7 ngày', stats30: '30 ngày', statsTurns: '{0} lượt · {1} vào / {2} ra', statsChart: '14 ngày gần nhất', statsBusiest: 'Ngày dùng nhiều nhất: {0} ({1} token)', statsNone: 'Chưa có dữ liệu trong 14 ngày qua.', statsNote: 'Số đếm cục bộ từ báo cáo của yana-rt sau mỗi lượt, không phải hóa đơn hay hạn mức của nhà cung cấp.',
 			usageOverviewTitle: 'Tổng quan mức sử dụng Token',
 			usageOverviewSub: 'Số lượng token được ghi nhận cục bộ theo từng phiên làm việc của trợ lý AI.',
 			thisWorkspace: 'Thư mục dự án này',
@@ -285,7 +285,7 @@
 
 			usageTitle: '토큰 사용량',
 			usageSub: 'IDE에서 각 채팅 턴 후 yana-rt를 통해 제공자가 보고한 토큰 통계입니다.',
-			quotaTitle: '5시간 및 7일 한도', quotaSub: '이 컴퓨터에서 최근 5시간과 7일 동안 사용한 Yana 토큰입니다.', quota5h: '최근 5시간', quota7d: '최근 7일', quotaResets: '가장 오래된 턴이 {0}에 창에서 빠집니다', quotaNoLimit: '한도 미설정', quotaNote: 'Yana의 로컬 집계이며 제공자의 한도가 아닙니다. VS Code 설정의 yana.usage.limit5h, yana.usage.limit7d로 한도를 정하세요.',
+			statsTitle: '사용 통계', statsSub: '이 컴퓨터에서 사용한 Yana 토큰(달력 기준 일자)입니다.', statsToday: '오늘', stats7: '7일', stats30: '30일', statsTurns: '{0}턴 · 입력 {1} / 출력 {2}', statsChart: '최근 14일', statsBusiest: '가장 많이 사용한 날: {0} ({1} 토큰)', statsNone: '최근 14일간 데이터가 없습니다.', statsNote: '각 턴 후 yana-rt가 보고한 로컬 집계이며 청구서나 제공자 한도가 아닙니다.',
 			usageOverviewTitle: '토큰 사용량 개요',
 			usageOverviewSub: 'AI 어시스턴트의 각 작업 세션별로 로컬에 기록된 토큰 수입니다.',
 			thisWorkspace: '현재 작업 영역',
@@ -435,7 +435,7 @@
 
 			usageTitle: 'Token Usage',
 			usageSub: 'Tokens reported by the provider through yana-rt, recorded after each chat turn in the IDE.',
-			quotaTitle: '5-hour & 7-day limits', quotaSub: 'Yana tokens used on this machine in the last 5 hours and 7 days.', quota5h: 'Last 5 hours', quota7d: 'Last 7 days', quotaResets: 'Oldest turn leaves the window at {0}', quotaNoLimit: 'No limit set', quotaNote: 'This is Yana\'s own local count, not the provider\'s meter. Set limits with yana.usage.limit5h and yana.usage.limit7d in VS Code settings.',
+			statsTitle: 'Usage statistics', statsSub: 'Yana tokens used on this machine, by calendar day.', statsToday: 'Today', stats7: '7 days', stats30: '30 days', statsTurns: '{0} turns · {1} in / {2} out', statsChart: 'Last 14 days', statsBusiest: 'Busiest day: {0} ({1} tokens)', statsNone: 'No data in the last 14 days.', statsNote: 'A local count of what yana-rt reported after each turn, not a bill or a provider limit.',
 			usageOverviewTitle: 'Token Usage Overview',
 			usageOverviewSub: 'Number of tokens recorded locally for each AI assistant session.',
 			thisWorkspace: 'This workspace',
@@ -548,17 +548,35 @@
 		return row;
 	}
 
-	// Rolling 5-hour and 7-day windows (local count); shown even before the first chat turn is recorded.
-	function quotaCard(data) {
-		const node = card(tr('quotaTitle'), tr('quotaSub'));
-		for (const [id, label] of [['h5', tr('quota5h')], ['d7', tr('quota7d')]]) {
-			const windowData = (data.windows || {})[id] || { total: 0, limit: 0, resetsAt: '' };
-			node.append(windowData.limit
-				? barRow(`${label} · ${number(windowData.total)} / ${number(windowData.limit)}`, Math.min(windowData.total, windowData.limit), windowData.limit)
-				: item(label, tr('quotaNoLimit'), el('span', 'badge ok mono', `${number(windowData.total)} tokens`)));
-			if (windowData.resetsAt) node.append(el('div', 'muted', tr('quotaResets', new Date(windowData.resetsAt).toLocaleString())));
+	// Usage statistics: totals per period and a 14-day bar chart. Shown even before the first chat turn is recorded.
+	function statsCard(data) {
+		const node = card(tr('statsTitle'), tr('statsSub'));
+		const stats = data.stats || { periods: {}, daily: [], busiest: null };
+		const grid = el('div', 'grid3');
+		for (const [id, label] of [['today', tr('statsToday')], ['d7', tr('stats7')], ['d30', tr('stats30')]]) {
+			const period = stats.periods[id] || { total: 0, input: 0, output: 0, rounds: 0 };
+			const box = el('div', 'box');
+			box.append(el('div', 'muted', label), el('div', 'stat', number(period.total)), el('div', 'muted', tr('statsTurns', number(period.rounds), number(period.input), number(period.output))));
+			grid.append(box);
 		}
-		node.append(notice(tr('quotaNote')));
+		node.append(grid, el('div', 'muted chart-title', tr('statsChart')));
+		const peak = Math.max(0, ...stats.daily.map(day => day.total));
+		if (!peak) {
+			node.append(el('div', 'empty', tr('statsNone')));
+		} else {
+			const chart = el('div', 'chart');
+			for (const day of stats.daily) {
+				const column = el('div', 'chart-col');
+				const bar = el('div', 'chart-bar');
+				bar.style.height = `${day.total ? Math.max(3, Math.round((day.total / peak) * 100)) : 0}%`;
+				column.title = `${day.date}: ${number(day.total)} tokens`;
+				column.append(bar, el('div', 'chart-day', day.date.slice(8)));
+				chart.append(column);
+			}
+			node.append(chart);
+		}
+		if (stats.busiest) node.append(el('div', 'muted', tr('statsBusiest', stats.busiest.date, number(stats.busiest.total))));
+		node.append(notice(tr('statsNote')));
 		return node;
 	}
 
@@ -572,7 +590,7 @@
 				button(tr('backToModels'), '', () => window.YanaUI.select('models'))
 			);
 			node.append(emptyBox, actions);
-			return [node, quotaCard(data || {})];
+			return [node, statsCard(data || {})];
 		}
 
 		// Card 1: Overview
@@ -609,7 +627,7 @@
 		)));
 		modelsCard.append(modelsList);
 
-		return [overviewCard, quotaCard(data), ratioCard, modelsCard];
+		return [overviewCard, statsCard(data), ratioCard, modelsCard];
 	};
 
 	tabs.connections = data => {
