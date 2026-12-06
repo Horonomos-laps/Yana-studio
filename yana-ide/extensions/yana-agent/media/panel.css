@@ -1124,3 +1124,32 @@ html[data-motion="calm"] .composer-box::after { animation-duration: 16s; }
 @keyframes companion-step-l { 0%, 100% { translate: 0 0; } 50% { translate: -12px 0; } }
 @keyframes companion-step-r { 0%, 100% { translate: 0 0; } 50% { translate: 12px 0; } }
 html[data-motion="off"] .companion { --lean: 0deg !important; }
+
+/* Each prop has its own idle motion. They use the separate translate/rotate/scale properties, so the click wiggle (transform) never fights them. */
+.companion-prop svg { animation-delay: var(--prop-delay, 0s); animation-iteration-count: infinite; animation-timing-function: ease-in-out; transform-origin: 50% 100%; }
+.companion-prop[data-name="sun"] svg { animation: prop-spin 14s linear infinite; transform-origin: 50% 50%; animation-delay: var(--prop-delay, 0s); }
+.companion-prop[data-name="cloud"] svg { animation: prop-drift 6s ease-in-out infinite alternate; animation-delay: var(--prop-delay, 0s); }
+.companion-prop[data-name="flower"] svg, .companion-prop[data-name="tree"] svg { animation: prop-sway 4s ease-in-out infinite alternate; animation-delay: var(--prop-delay, 0s); }
+.companion-prop[data-name="kite"] svg { animation: prop-kite 3s ease-in-out infinite alternate; animation-delay: var(--prop-delay, 0s); }
+.companion-prop[data-name="balloon"] svg { animation: prop-float 3.4s ease-in-out infinite alternate; animation-delay: var(--prop-delay, 0s); }
+.companion-prop[data-name="mushroom"] svg { animation: prop-squash 3.2s ease-in-out infinite; animation-delay: var(--prop-delay, 0s); }
+.companion-prop[data-name="moon"] svg { animation: prop-glow 4.5s ease-in-out infinite alternate; animation-delay: var(--prop-delay, 0s); }
+.companion-prop[data-name="star"] svg { animation: prop-twinkle 2.2s ease-in-out infinite; animation-delay: var(--prop-delay, 0s); transform-origin: 50% 50%; }
+.companion-prop[data-name="lantern"] svg, .companion-prop[data-name="candle"] svg { animation: prop-flicker 1.4s steps(5, end) infinite; animation-delay: var(--prop-delay, 0s); }
+.companion-prop[data-name="mug"] svg { animation: prop-steam 2.6s ease-in-out infinite; animation-delay: var(--prop-delay, 0s); }
+.companion-prop[data-name="rocket"] svg { animation: prop-hover 2.4s ease-in-out infinite alternate; animation-delay: var(--prop-delay, 0s); }
+.companion-prop[data-name="ufo"] svg { animation: prop-ufo 3.6s ease-in-out infinite alternate; animation-delay: var(--prop-delay, 0s); transform-origin: 50% 50%; }
+@keyframes prop-spin { to { rotate: 360deg; } }
+@keyframes prop-drift { from { translate: -3px 0; } to { translate: 3px 0; } }
+@keyframes prop-sway { from { rotate: -5deg; } to { rotate: 5deg; } }
+@keyframes prop-kite { from { rotate: -9deg; translate: 0 1px; } to { rotate: 9deg; translate: 0 -2px; } }
+@keyframes prop-float { from { translate: 0 1px; rotate: -3deg; } to { translate: 0 -4px; rotate: 3deg; } }
+@keyframes prop-squash { 0%, 70%, 100% { scale: 1 1; } 80% { scale: 1.08 0.9; } 90% { scale: 0.96 1.06; } }
+@keyframes prop-glow { from { filter: brightness(0.85); } to { filter: brightness(1.25) drop-shadow(0 0 3px rgba(255, 244, 190, 0.7)); } }
+@keyframes prop-twinkle { 0%, 100% { scale: 1; filter: brightness(1); } 50% { scale: 0.8; filter: brightness(1.4); } }
+@keyframes prop-flicker { 0% { filter: brightness(1); } 25% { filter: brightness(1.3); } 50% { filter: brightness(0.85); } 75% { filter: brightness(1.2); } 100% { filter: brightness(1); } }
+@keyframes prop-steam { 0%, 100% { translate: 0 0; } 50% { translate: 0 -1.5px; } }
+@keyframes prop-hover { from { translate: 0 1px; rotate: -2deg; } to { translate: 0 -4px; rotate: 2deg; } }
+@keyframes prop-ufo { from { translate: -3px 0; rotate: -6deg; } to { translate: 3px -2px; rotate: 6deg; } }
+html[data-motion="calm"] .companion-prop svg { animation-play-state: paused; }
+@media (prefers-reduced-motion: reduce) { .companion-prop svg { animation: none !important; } }

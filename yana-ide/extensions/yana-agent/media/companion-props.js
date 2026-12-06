@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-only
-// Eleven small pixel props that sit beside the Yana rabbit: five for day (light themes), six for night (dark themes).
+// Fourteen small pixel props that sit beside the Yana rabbit: seven for day (light themes), seven for night (dark themes).
 // Drawn for Yana on 2026-12-06 as 7x7 grids; no art taken from any other project. The DOM is built with createElementNS, never innerHTML.
 (function (root, factory) {
 	if (typeof module === 'object' && module.exports) module.exports = factory();
@@ -19,7 +19,10 @@
 		lantern: { colors: { r: '#e0523f', y: '#ffd54a', d: '#6b4423' }, rows: ['...d...', '..ddd..', '.rrrrr.', '.ryyyr.', '.ryyyr.', '.rrrrr.', '..ddd..'] },
 		candle: { colors: { w: '#f4ecd8', f: '#ffb300', y: '#ffe27a' }, rows: ['...y...', '..fyf..', '...f...', '..www..', '..www..', '..www..', '.wwwww.'] },
 		mug: { colors: { w: '#f4ecd8', s: '#cdbfa3', c: '#7b4a2d', h: '#f4ecd8' }, rows: ['...s..s....', '....s..s...', '...s..s....', '.wwwwwwww..', '.wccccccwhh', '.wwwwwwww.h', '.wwwwwwwwhh', '.wwwwwwww..', '..swwwwws..', '...sssss...', '...........'] },
-		rocket: { colors: { w: '#f2f5fb', s: '#c3cad8', r: '#e0523f', b: '#4aa3ff', o: '#ffb300', y: '#ffe27a' }, rows: ['.....r.....', '....rrr....', '...wwwws...', '...wwbws...', '...wwbws...', '...wwwws...', '..rwwwwsr..', '.rrwwwwsrr.', '.rr.ooo.rr.', '....ooo....', '.....y.....'] }
+		rocket: { colors: { w: '#f2f5fb', s: '#c3cad8', r: '#e0523f', b: '#4aa3ff', o: '#ffb300', y: '#ffe27a' }, rows: ['.....r.....', '....rrr....', '...wwwws...', '...wwbws...', '...wwbws...', '...wwwws...', '..rwwwwsr..', '.rrwwwwsrr.', '.rr.ooo.rr.', '....ooo....', '.....y.....'] },
+		mushroom: { colors: { r: '#e0523f', w: '#ffffff', d: '#b83a2e', s: '#f4ecd8' }, rows: ['...........', '...rrrrr...', '..rrwrrrr..', '.rwrrrrwrr.', 'rrrrrrrrrrr', 'ddddddddddd', '....sss....', '....sss....', '....sss....', '...sssss...', '...........'] },
+		tree: { colors: { g: '#4caf50', l: '#7ed957', t: '#8a5a2f' }, rows: ['....ggg....', '...ggggg...', '..gglgggg..', '.ggglggggg.', 'ggggggggggg', '.ggggggggg.', '..ggggggg..', '....ttt....', '....ttt....', '....ttt....', '...ttttt...'] },
+		ufo: { colors: { b: '#9ad7ff', s: '#aab4c4', d: '#6b7686', y: '#ffe27a' }, rows: ['....bbb....', '...bbbbb...', '..bbbbbbb..', '.sssssssss.', 'sssyssysyss', '.ddddddddd.', '...y...y...', '..y.....y..', '.y.......y.', '...........', '...........'] }
 	};
 	// Larger companions, drawn for Yana: they stand where the rabbit stands. The crab is a blocky orange creature with two eye slits.
 	const CREATURES = {
@@ -28,8 +31,8 @@
 			rows: ['..cccccccccc..', '..cccccccccc..', '..ckcccccckc..', '..ckcccccckc..', '..cccccccccc..', 'cccccccccccccc', 'cccccccccccccc', '..dddddddddd..', '...c.c..c.c...']
 		}
 	};
-	const DAY = ['sun', 'cloud', 'flower', 'kite', 'balloon'];
-	const NIGHT = ['moon', 'star', 'lantern', 'candle', 'mug', 'rocket'];
+	const DAY = ['sun', 'cloud', 'flower', 'kite', 'balloon', 'tree', 'mushroom'];
+	const NIGHT = ['moon', 'star', 'lantern', 'candle', 'mug', 'rocket', 'ufo'];
 	const SIZE = 7;
 
 	/** Picks `count` different props for the day or the night set; `random` is injectable for tests. */

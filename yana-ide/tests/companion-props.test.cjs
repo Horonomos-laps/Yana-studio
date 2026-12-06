@@ -4,9 +4,9 @@ const assert = require('node:assert');
 const path = require('node:path');
 const props = require(path.join(__dirname, '../extensions/yana-agent/media/companion-props.js'));
 
-assert.strictEqual(Object.keys(props.SPRITES).length, 11, 'eleven props');
-assert.strictEqual(props.DAY.length, 5);
-assert.strictEqual(props.NIGHT.length, 6);
+assert.strictEqual(Object.keys(props.SPRITES).length, 14, 'fourteen props');
+assert.strictEqual(props.DAY.length, 7);
+assert.strictEqual(props.NIGHT.length, 7);
 assert.deepStrictEqual([...props.DAY, ...props.NIGHT].sort(), Object.keys(props.SPRITES).sort(), 'every prop belongs to day or night');
 for (const [name, sprite] of Object.entries(props.SPRITES)) {
 	assert.ok([7, 11].includes(sprite.rows.length), `${name}: a 7x7 or 11x11 grid`);
@@ -27,7 +27,7 @@ for (const dark of [true, false]) {
 	assert.strictEqual(new Set(chosen).size, 3, 'no prop twice');
 	assert.ok(chosen.every(name => (dark ? props.NIGHT : props.DAY).includes(name)), 'from the right set');
 }
-assert.strictEqual(props.pick(false, 99).length, 5, 'never more than the set holds');
+assert.strictEqual(props.pick(false, 99).length, props.DAY.length, 'never more than the set holds');
 assert.deepStrictEqual(props.pick(true, 0), []);
 console.log('companion-props: PASS');
 
@@ -40,5 +40,5 @@ for (const row of crab.rows) {
 	for (const letter of row) assert.ok(letter === '.' || crab.colors[letter], 'crab: letter ' + letter + ' has a colour');
 }
 assert.ok(props.cells('crab').length > 60, 'crab draws a body');
-assert.ok(!Object.keys(props.SPRITES).includes('crab'), 'the crab is a companion, not one of the eleven props');
+assert.ok(!Object.keys(props.SPRITES).includes('crab'), 'the crab is a companion, not one of the props');
 console.log('companion-props: crab PASS');

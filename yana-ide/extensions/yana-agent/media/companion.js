@@ -81,6 +81,8 @@
 				const prop = document.createElement('span');
 				prop.className = 'companion-prop';
 				prop.title = name;
+				prop.dataset.name = name;
+				prop.style.setProperty('--prop-delay', `${-Math.round(Math.random() * 40) / 10}s`);
 				prop.append(window.YanaProps.svg(name, document));
 				prop.addEventListener('click', event => {
 					event.stopPropagation();
