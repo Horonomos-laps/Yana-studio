@@ -5,7 +5,7 @@
 (function () {
 	'use strict';
 
-	const FRAME_MS = 1000 / 30;
+	const FRAME_MS = 1000 / 24;
 	const HEIGHT_SHARE = 0.55;
 
 	function create({ host, isEmpty, options = () => ({}), listen = host }) {
@@ -34,7 +34,7 @@
 				letters.style.height = letters.height + 'px';
 				waves = core.createWaveField(columns, rows);
 				if (field) field.resize(columns, rows, waves, 1);
-				else field = core.createGlyphField(letters, columns, rows, waves, {});
+				else field = core.createGlyphField(letters, columns, rows, waves, { force2D: true });
 			}
 			const now = performance.now();
 			waves.advance(Math.min(0.1, (now - (last || now)) / 1000));
@@ -47,6 +47,11 @@
 			const box = letters.getBoundingClientRect();
 			waves.disturb((event.clientX - box.left) / core.RIPPLE.cellWidth, (event.clientY - box.top) / core.RIPPLE.cellHeight, { wake: true });
 		}, { passive: true });
+
+		// The background is drawn for dark themes. A Yana wallpaper already paints its own scene (and makes the page
+		// transparent), so the two would stack; both cases step aside instead of drawing a solid block.
+		const wallpaperOn = () => getComputedStyle(document.documentElement).getPropertyValue('--vscode-yana-wallpaper-body').trim() !== '';
+		const suitable = () => !document.body.classList.contains('vscode-light') && !document.body.classList.contains('vscode-high-contrast') && !wallpaperOn();
 
 		const dark = () => !document.body.classList.contains('vscode-light') && !document.body.classList.contains('vscode-high-contrast');
 		const still = () => matchMedia('(prefers-reduced-motion: reduce)').matches || document.body.classList.contains('vscode-reduce-motion');
@@ -76,7 +81,7 @@
 
 		function sync() {
 			const fx = options();
-			const show = (fx.glow !== false || fx.characters !== false) && isEmpty() && !document.body.classList.contains('vscode-high-contrast');
+			const show = (fx.glow !== false || fx.characters !== false) && isEmpty() && suitable();
 			if (!show) {
 				stop();
 				glow?.dispose();
@@ -92,7 +97,7 @@
 			try {
 				if (!glow) {
 					host.prepend(letters, canvas);
-					glow = core.mountBrandHorizonGlow(canvas, { width: host.clientWidth, height: 1, dpr: 1 });
+					glow = core.mountBrandHorizonGlow(canvas, { width: host.clientWidth, height: 1, dpr: 1, force2D: true });
 				}
 				stop();
 				if (document.hidden) return;
@@ -107,6 +112,10 @@
 		}
 
 		document.addEventListener('visibilitychange', sync);
+		// Theme and wallpaper changes arrive as a class or style change on the page.
+		const themeWatch = new MutationObserver(() => sync());
+		themeWatch.observe(document.documentElement, { attributes: true, attributeFilter: ['style', 'class'] });
+		themeWatch.observe(document.body, { attributes: true, attributeFilter: ['class'] });
 		new ResizeObserver(() => { if (glow) frame(); }).observe(host);
 		return { sync };
 	}

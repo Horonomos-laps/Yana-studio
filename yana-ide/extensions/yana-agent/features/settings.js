@@ -120,7 +120,7 @@ const ACTIONS = {
 async function onMessage(context, msg) {
 	if (msg?.type === 'ready') {
 		const lang = getActiveLanguage();
-		panel?.webview.postMessage({ type: 'init', language: lang, tab: pendingTab });
+		panel?.webview.postMessage({ type: 'init', language: lang, tab: pendingTab, fx: require('./effects').options() });
 		return;
 	}
 	if (msg?.type === 'load' && TABS.concat('local').includes(msg.tab)) {
@@ -142,7 +142,8 @@ async function onMessage(context, msg) {
 function html(webview, media) {
 	const nonce = crypto.randomBytes(16).toString('base64');
 	const css = webview.asWebviewUri(vscode.Uri.joinPath(media, 'settings.css'));
-	const scripts = ['settings.js', 'settings-models.js', 'settings-tabs.js', 'wallpaper-scenes.js', 'settings-wallpaper.js']
+	const fxCss = webview.asWebviewUri(vscode.Uri.joinPath(media, 'fx.css'));
+	const scripts = ['vendor/obsidian-prism/ripple-core.js', 'horizon.js', 'fx-backdrop.js', 'settings.js', 'settings-models.js', 'settings-tabs.js', 'wallpaper-scenes.js', 'settings-wallpaper.js']
 		.map(name => `<script nonce="${nonce}" src="${webview.asWebviewUri(vscode.Uri.joinPath(media, name))}"></script>`).join('');
 	const csp = `default-src 'none'; style-src ${webview.cspSource}; script-src 'nonce-${nonce}'; font-src ${webview.cspSource}; img-src ${webview.cspSource};`;
 	const lang = getActiveLanguage();
@@ -150,7 +151,7 @@ function html(webview, media) {
 	return `<!DOCTYPE html><html lang="${lang}"><head><meta charset="UTF-8">
 <meta http-equiv="Content-Security-Policy" content="${csp}">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<link rel="stylesheet" href="${css}"><title>${title}</title></head>
+<link rel="stylesheet" href="${css}"><link rel="stylesheet" href="${fxCss}"><title>${title}</title></head>
 <body><div id="app"></div>${scripts}</body></html>`;
 }
 
@@ -188,6 +189,7 @@ function activate(context) {
 					panel.webview.postMessage({ type: 'languageChanged', language: lang });
 				}
 			}
+			if (panel && event.affectsConfiguration('yana')) panel.webview.postMessage({ type: 'fx', fx: require('./effects').options() });
 			if (event.affectsConfiguration('yana') || event.affectsConfiguration('workbench.colorTheme')) {
 				refresh();
 			}

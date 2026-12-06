@@ -2,9 +2,9 @@
 // The animated background behind the Welcome and Onboarding pages: a fixed layer that survives their re-renders.
 (function () {
 	'use strict';
-	function start() {
+	function start({ quiet = false } = {}) {
 		const layer = document.createElement('div');
-		layer.className = 'fx-backdrop';
+		layer.className = quiet ? 'fx-backdrop fx-quiet' : 'fx-backdrop';
 		document.body.prepend(layer);
 		let fx = {};
 		const horizon = window.YanaHorizon?.create({ host: layer, listen: window, isEmpty: () => true, options: () => fx });

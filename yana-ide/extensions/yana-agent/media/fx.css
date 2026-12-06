@@ -18,3 +18,5 @@ body.fx-no-flow .wordmark { animation: none; }
 body > #app { position: relative; z-index: 1; }
 .fx-backdrop .glyph-field { z-index: auto; }
 .fx-backdrop .horizon-glow { z-index: auto; }
+.fx-backdrop.fx-quiet { opacity: 0.45; }
+.wordmark.small { margin: 0 0 6px 8px; font-size: 34px; line-height: 1.15; }
