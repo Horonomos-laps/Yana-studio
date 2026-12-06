@@ -274,6 +274,9 @@ class YanaPanel {
 			case 'openSettings': return vscode.commands.executeCommand('yana.modelsRuntime.open');
 			case 'droppedUri': return this.handleDroppedUri(String(message.uri || ''));
 			case 'checkpoint.restore': return this.restoreCheckpoint(String(message.id || ''), message.redoOf ? String(message.redoOf) : undefined);
+			case 'checkpoint.patch': return checkpoints.patch(this.checkpointDir, vscode.workspace.workspaceFolders?.[0]?.uri.fsPath, String(message.id || ''), String(message.path || ''))
+				.then(lines => this.post({ type: 'checkpoint.patch', id: message.id, path: message.path, lines }))
+				.catch(error => this.post({ type: 'checkpoint.patch', id: message.id, path: message.path, lines: [], error: error.message }));
 			case 'checkpoint.diff': return this.diffCheckpoint(String(message.id || ''), String(message.path || ''));
 			case 'worktree.new': return this.newWorktreeAgent();
 			case 'side.ask': return this.askSide(String(message.id || ''), String(message.quote || ''), String(message.question || ''));

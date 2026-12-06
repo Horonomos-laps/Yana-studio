@@ -1729,6 +1729,7 @@
 		else if (data?.type === 'voice.state') { window.YanaVoice?.updateVoiceState(data); }
 		else if (data?.type === 'voice.transcript') { window.YanaVoice?.handleTranscript(data.text); }
 		else if (data?.type === 'checkpoint') { checkpointCards?.render(data); }
+		else if (data?.type === 'checkpoint.patch') { checkpointCards?.patched(data); }
 		else if (data?.type === 'checkpoint.restored') { checkpointCards?.restored(data); }
 		else if (data?.type === 'checkpoint.redone') { checkpointCards?.redone(data); }
 		else if (data?.type === 'editProposals') { editManager?.render(data.items); }
