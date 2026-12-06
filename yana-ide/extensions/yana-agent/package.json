@@ -74,6 +74,7 @@
 			{ "command": "yana.controlCenter.open", "title": "Yana Control Center", "category": "Yana", "icon": "$(dashboard)" },
 			{ "command": "yana.office.open", "title": "Open Office Tools", "category": "Yana", "icon": "$(file-pdf)" },
 			{ "command": "yana.settings.open", "title": "Yana Settings", "category": "Yana", "icon": "$(settings-gear)" },
+			{ "command": "yana.viewer.open", "title": "Open in Yana Viewer", "category": "Yana", "icon": "$(preview)" },
 			{ "command": "yana.settings.export", "title": "Back Up Yana Settings…", "category": "Yana" },
 			{ "command": "yana.settings.import", "title": "Restore Yana Settings…", "category": "Yana" },
 			{ "command": "yana.updates.check", "title": "Check for Updates…", "category": "Yana", "icon": "$(cloud-download)" },
@@ -123,6 +124,9 @@
 			{ "command": "yana.tool.cost", "title": "Cost", "category": "Yana" }
 		],
 		"menus": {
+			"explorer/context": [
+				{ "command": "yana.viewer.open", "when": "resourceExtname =~ /^\\.(png|jpe?g|gif|webp|avif|svg|bmp|ico|mp4|webm|mov|m4v|ogv|mp3|wav|ogg|m4a|flac|aac|csv|tsv|jsonl|ndjson|ttf|otf|woff2?)$/i", "group": "navigation@50" }
+			],
 			"view/title": [
 				{ "command": "yana.settings.open", "when": "view == yana.home", "group": "navigation@0" },
 				{ "command": "yana.chat.new", "when": "view == yana.conversations", "group": "navigation@1" },

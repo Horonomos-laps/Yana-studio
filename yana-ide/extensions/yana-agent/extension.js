@@ -296,6 +296,7 @@ class YanaPanel {
 						fullPath = path.join(folder.uri.fsPath, fullPath);
 					}
 					const uri = vscode.Uri.file(fullPath);
+					if (require('./features/viewer').canView(fullPath)) return vscode.commands.executeCommand('yana.viewer.open', uri);
 					return vscode.window.showTextDocument(uri).then(undefined, () => {
 						vscode.commands.executeCommand('vscode.open', uri);
 					});
