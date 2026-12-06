@@ -210,6 +210,11 @@ async function checkStudioUpdate(silent, t) {
 	if (!current) return false;
 
 	if (compareSemver(release.version, current) > 0) {
+		// The Windows edition updates itself: download, check, unpack, swap and restart (features/win-update-run.js).
+		if (process.platform === 'win32') {
+			await require('./win-update-run').offer(release, current, getActiveLanguage());
+			return true;
+		}
 		const choice = await vscode.window.showInformationMessage(
 			t.studioFound(release.version, current),
 			t.btnDownloadStudio,
