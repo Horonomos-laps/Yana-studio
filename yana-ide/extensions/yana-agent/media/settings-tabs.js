@@ -548,6 +548,20 @@
 		return row;
 	}
 
+	// Rolling 5-hour and 7-day windows (local count); shown even before the first chat turn is recorded.
+	function quotaCard(data) {
+		const node = card(tr('quotaTitle'), tr('quotaSub'));
+		for (const [id, label] of [['h5', tr('quota5h')], ['d7', tr('quota7d')]]) {
+			const windowData = (data.windows || {})[id] || { total: 0, limit: 0, resetsAt: '' };
+			node.append(windowData.limit
+				? barRow(`${label} · ${number(windowData.total)} / ${number(windowData.limit)}`, Math.min(windowData.total, windowData.limit), windowData.limit)
+				: item(label, tr('quotaNoLimit'), el('span', 'badge ok mono', `${number(windowData.total)} tokens`)));
+			if (windowData.resetsAt) node.append(el('div', 'muted', tr('quotaResets', new Date(windowData.resetsAt).toLocaleString())));
+		}
+		node.append(notice(tr('quotaNote')));
+		return node;
+	}
+
 	tabs.usage = data => {
 		if (!data || !data.all?.rounds) {
 			const node = card(tr('usageTitle'), tr('usageSub'));
@@ -558,7 +572,7 @@
 				button(tr('backToModels'), '', () => window.YanaUI.select('models'))
 			);
 			node.append(emptyBox, actions);
-			return node;
+			return [node, quotaCard(data || {})];
 		}
 
 		// Card 1: Overview
@@ -595,18 +609,7 @@
 		)));
 		modelsCard.append(modelsList);
 
-		// Card 0: rolling 5-hour and 7-day windows (local count)
-		const quotaCard = card(tr('quotaTitle'), tr('quotaSub'));
-		for (const [id, label] of [['h5', tr('quota5h')], ['d7', tr('quota7d')]]) {
-			const windowData = (data.windows || {})[id] || { total: 0, limit: 0, resetsAt: '' };
-			quotaCard.append(windowData.limit
-				? barRow(`${label} · ${number(windowData.total)} / ${number(windowData.limit)}`, Math.min(windowData.total, windowData.limit), windowData.limit)
-				: item(label, tr('quotaNoLimit'), el('span', 'badge ok mono', `${number(windowData.total)} tokens`)));
-			if (windowData.resetsAt) quotaCard.append(el('div', 'muted', tr('quotaResets', new Date(windowData.resetsAt).toLocaleString())));
-		}
-		quotaCard.append(notice(tr('quotaNote')));
-
-		return [overviewCard, quotaCard, ratioCard, modelsCard];
+		return [overviewCard, quotaCard(data), ratioCard, modelsCard];
 	};
 
 	tabs.connections = data => {
