@@ -373,13 +373,15 @@
 		const value = el('div', 'effort-value');
 		const seatBox = el('div', 'effort-slider-box');
 		const levels = EFFORTS.filter(([id]) => id && (id !== 'xhigh' || ui.effortXhigh));
+		// Their Claude look has its own purple that ignores the chosen colour; it is used only when asked for.
+		const followModel = ui.provider === 'anthropic' && ui.fx?.accent === 'follow';
 		const label = id => (levels.find(([level]) => level === id) || ['', 'Default'])[1];
 		value.textContent = label(ui.effort);
 		effortMenu.append(value, seatBox, reset);
 		try {
 			slider.mountCodexEffortSlider({
 				container: seatBox,
-				seat: { effortLevels: levels.map(([effort, name]) => ({ effort, label: name })), currentEffort: ui.effort || 'medium', baseName: ui.provider === 'anthropic' ? 'claude' : '', isClaude: ui.provider === 'anthropic' },
+				seat: { effortLevels: levels.map(([effort, name]) => ({ effort, label: name })), currentEffort: ui.effort || 'medium', baseName: followModel ? 'claude' : '', isClaude: followModel },
 				onCommit: item => { value.textContent = item.label; setEffort(item.effort); }
 			});
 			seatBox.querySelector('[role="slider"]')?.focus();
@@ -1176,6 +1178,8 @@
 		const wasBusy = ui.busy;
 		ui.busy = state.busy;
 		ui.fx = state.fx || {};
+		if (ui.fx.accent && ui.fx.accent !== 'follow') document.documentElement.setAttribute('data-ag-cs-accent', ui.fx.accent);
+		else document.documentElement.removeAttribute('data-ag-cs-accent');
 		showMode(Boolean(state.chatMode));
 		window.YanaI18n?.set(state.language);
 		ui.suggestions = Boolean(state.suggestions);

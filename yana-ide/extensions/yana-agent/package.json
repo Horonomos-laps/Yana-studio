@@ -204,6 +204,12 @@
 					"default": false,
 					"description": "Dictation never sends audio to Apple. Languages without an on-device model on this Mac (often Korean) then cannot be dictated."
 				},
+				"yana.effects.accent": {
+					"type": "string",
+					"default": "cobalt",
+					"enum": ["cobalt", "amber", "mono", "iris", "follow"],
+					"description": "Colour of the reasoning effort slider and the usage vial: Yana blue, amber, grey, purple, or follow the model."
+				},
 				"yana.effects.saver": {
 					"type": "boolean",
 					"default": false,

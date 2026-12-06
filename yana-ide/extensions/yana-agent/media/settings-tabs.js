@@ -36,6 +36,7 @@
 
 			themeUse: 'Dùng', themeObsidianSub: 'Tối, xám xanh lạnh', themeCharcoalSub: 'Tối, than ấm', themeCrystalSub: 'Sáng, xanh nhạt', themeAlabasterSub: 'Sáng, giấy ấm',
 			effectsTitle: 'Hiệu ứng', effectsSub: 'Nền động và các hiệu ứng ở màn chat trống. Bật Tiết kiệm nếu máy nặng.', fxSaver: 'Chế độ Tiết kiệm', fxSaverSub: 'Tắt tất cả hiệu ứng chuyển động cùng lúc', fxGlow: 'Quầng sáng đáy', fxGlowSub: 'Ánh xanh dưới đáy màn chat trống', fxChars: 'Nền ma trận ký tự', fxCharsSub: 'Chữ mờ chạy phía sau màn chat trống', fxRipples: 'Gợn sóng khi rê chuột', fxRipplesSub: 'Sóng lan trên nền ký tự', fxWordmark: 'Chữ Yana đổi màu', fxWordmarkSub: 'Dải màu chạy vòng trên chữ Yana', fxRabbit: 'Thỏ Yana', fxRabbitSub: 'Con thỏ nhỏ trên mép ô nhập',
+			fxAccent: 'Màu thanh mức suy luận', fxAccentSub: 'Màu của thanh trượt mức suy luận và ống mức dùng', accCobalt: 'Xanh Yana', accAmber: 'Hổ phách', accMono: 'Xám', accIris: 'Tím', accFollow: 'Theo model',
 			appearanceTitle: 'Giao diện & Chủ đề',
 			appearanceSub: 'Chủ đề màu sắc kiểm soát toàn bộ giao diện IDE, bao gồm cả các panel của Yana.',
 			yanaDarkSub: 'Bảng màu buồng lái: nền #0c0e12, trình soạn thảo #12151c, điểm nhấn #4f80ff.',
@@ -184,6 +185,7 @@
 
 			themeUse: '사용', themeObsidianSub: '어두움, 차가운 슬레이트', themeCharcoalSub: '어두움, 따뜻한 숯색', themeCrystalSub: '밝음, 시원한 푸른빛', themeAlabasterSub: '밝음, 따뜻한 종이색',
 			effectsTitle: '효과', effectsSub: '빈 채팅 화면의 배경 애니메이션과 효과입니다. 컴퓨터가 느리면 절전 모드를 켜세요.', fxSaver: '절전 모드', fxSaverSub: '모든 움직이는 효과를 한 번에 끕니다', fxGlow: '하단 글로우', fxGlowSub: '빈 채팅 화면 아래의 푸른 빛', fxChars: '문자 배경', fxCharsSub: '빈 채팅 뒤에 흐르는 흐린 문자', fxRipples: '포인터 물결', fxRipplesSub: '포인터를 움직이면 문자 배경에 물결이 퍼집니다', fxWordmark: 'Yana 글자 색 흐름', fxWordmarkSub: 'Yana 글자 위로 색이 흐릅니다', fxRabbit: 'Yana 토끼', fxRabbitSub: '입력창 위의 작은 토끼',
+			fxAccent: '추론 수준 색상', fxAccentSub: '추론 수준 슬라이더와 사용량 병의 색상', accCobalt: 'Yana 블루', accAmber: '호박색', accMono: '회색', accIris: '보라', accFollow: '모델에 따름',
 			appearanceTitle: '모양 및 테마',
 			appearanceSub: '색 테마는 Yana 패널을 포함한 전체 IDE 모양을 제어합니다.',
 			yanaDarkSub: '조종석 팔레트: 기본 #0c0e12, 편집기 #12151c, 강조 #4f80ff.',
@@ -330,6 +332,7 @@
 
 			themeUse: 'Use', themeObsidianSub: 'Cool dark slate', themeCharcoalSub: 'Warm charcoal dark', themeCrystalSub: 'Cool daylight', themeAlabasterSub: 'Warm paper daylight',
 			effectsTitle: 'Effects', effectsSub: 'Animated background and effects on the empty chat. Turn on Saver mode if your computer is slow.', fxSaver: 'Saver mode', fxSaverSub: 'Turn off every moving effect at once', fxGlow: 'Bottom glow', fxGlowSub: 'Blue light at the bottom of an empty chat', fxChars: 'Character background', fxCharsSub: 'Faint characters flowing behind an empty chat', fxRipples: 'Pointer ripples', fxRipplesSub: 'Waves spread over the characters when you move the pointer', fxWordmark: 'Flowing Yana colours', fxWordmarkSub: 'Colours move across the Yana wordmark', fxRabbit: 'Yana rabbit', fxRabbitSub: 'The small rabbit above the chat box',
+			fxAccent: 'Reasoning slider colour', fxAccentSub: 'Colour of the reasoning effort slider and the usage vial', accCobalt: 'Yana blue', accAmber: 'Amber', accMono: 'Grey', accIris: 'Purple', accFollow: 'Follow the model',
 			appearanceTitle: 'Appearance',
 			appearanceSub: 'The theme controls the colors of the whole IDE, including the Yana panels.',
 			yanaDarkSub: 'Cockpit palette: base #0c0e12, editor #12151c, accent #4f80ff.',
@@ -506,7 +509,16 @@
 		const fx = data.fx || {};
 		const save = (key, value) => request('updateSetting', { section: 'yana', key, value });
 		const effects = card(tr('effectsTitle'), tr('effectsSub'));
+		const accentSelect = el('select');
+		for (const [id, key] of [['cobalt', 'accCobalt'], ['amber', 'accAmber'], ['mono', 'accMono'], ['iris', 'accIris'], ['follow', 'accFollow']]) {
+			const option = el('option', '', tr(key));
+			option.value = id;
+			option.selected = (fx.accent || 'cobalt') === id;
+			accentSelect.append(option);
+		}
+		accentSelect.addEventListener('change', () => save('effects.accent', accentSelect.value));
 		effects.append(list([
+			item(tr('fxAccent'), tr('fxAccentSub'), accentSelect),
 			item(tr('fxSaver'), tr('fxSaverSub'), window.YanaUI.toggle(fx.saver, value => save('effects.saver', value))),
 			item(tr('fxGlow'), tr('fxGlowSub'), window.YanaUI.toggle(fx.glow !== false, value => save('effects.glow', value))),
 			item(tr('fxChars'), tr('fxCharsSub'), window.YanaUI.toggle(fx.characters !== false, value => save('effects.characters', value))),

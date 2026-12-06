@@ -49,7 +49,7 @@ class CanvasEditor {
 	resolveCustomTextEditor(document, panel) {
 		const media = vscode.Uri.joinPath(this.context.extensionUri, 'media');
 		panel.webview.options = { enableScripts: true, localResourceRoots: [media] };
-		panel.webview.html = this.html(panel.webview, media);
+		panel.webview.html = require('./effects').dress(this.html(panel.webview, media), panel.webview, media);
 		const session = { document, panel, run: undefined };
 		const post = message => panel.webview.postMessage(message);
 		// Gửi kèm provider nào đã có key, để canvas hiện "Key saved" đúng thực tế (không bao giờ gửi key).

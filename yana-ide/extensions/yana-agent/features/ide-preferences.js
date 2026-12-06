@@ -124,7 +124,7 @@ function open(context) {
 	const title = lang === 'vi' ? 'Cài đặt IDE Yana' : lang === 'ko' ? 'Yana IDE 기본 설정' : 'Yana IDE Settings';
 	panel = vscode.window.createWebviewPanel(VIEW_TYPE, title, vscode.ViewColumn.Active, { enableScripts: true, localResourceRoots: [media] });
 	panel.iconPath = vscode.Uri.joinPath(media, 'yana.svg');
-	panel.webview.html = html(panel.webview, media);
+	panel.webview.html = require('./effects').dress(html(panel.webview, media), panel.webview, media);
 	panel.webview.onDidReceiveMessage(msg => onMessage(context, msg));
 	panel.onDidDispose(() => { panel = undefined; });
 }
