@@ -209,6 +209,11 @@
 					"default": true,
 					"description": "Animated glow and character ripples behind an empty chat. Turn off on a slow machine."
 				},
+				"yana.companion": {
+					"type": "boolean",
+					"default": true,
+					"description": "Show the Yana rabbit above the chat box."
+				},
 				"yana.checkpoints": {
 					"type": "boolean",
 					"default": true,

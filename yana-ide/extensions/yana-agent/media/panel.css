@@ -1004,3 +1004,18 @@ html body[class] .card.trace { background: transparent; border: 0; box-shadow: n
 .horizon-glow { position: absolute; left: 0; bottom: 0; width: 100%; z-index: -1; pointer-events: none; }
 .glyph-field { position: absolute; left: 0; top: 0; z-index: -2; pointer-events: none; max-width: none; }
 #app { overflow: hidden; }
+
+/* Thỏ Yana trên mép ô nhập */
+.companion { position: relative; width: 44px; height: 0; margin-left: auto; margin-right: 76px; z-index: 2; pointer-events: none; }
+.companion img { position: absolute; left: 0; bottom: 0; width: 44px; height: 32px; image-rendering: pixelated; pointer-events: auto; cursor: pointer; transform-origin: 50% 100%; }
+.companion-zzz { position: absolute; left: -26px; bottom: 18px; font-size: 10px; opacity: 0; letter-spacing: 2px; color: var(--y-muted, #94a3b8); }
+.companion.idle img { animation: companion-bob 3.2s steps(2, end) infinite; }
+.companion.busy img { animation: companion-work 0.5s steps(2, end) infinite; }
+.companion.hop img { animation: companion-hop 0.7s steps(7, end) 1; }
+.companion.asleep img { filter: brightness(0.6); transform: scaleY(0.88); }
+.companion.asleep .companion-zzz { opacity: 0.8; animation: companion-zzz 2.4s steps(4, end) infinite; }
+@keyframes companion-bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-2px); } }
+@keyframes companion-work { 0%, 100% { transform: translateY(0) scaleY(1); } 50% { transform: translateY(-4px) scaleY(1.04); } }
+@keyframes companion-hop { 0% { transform: translateY(0); } 30% { transform: translateY(-16px); } 55% { transform: translateY(0) scaleY(0.9); } 70% { transform: translateY(-6px); } 100% { transform: translateY(0); } }
+@keyframes companion-zzz { 0% { transform: translateY(0); opacity: 0.8; } 100% { transform: translateY(-8px); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .companion img, .companion-zzz { animation: none !important; } }

@@ -549,10 +549,12 @@
 	contextMeter.append(contextTrack, contextText);
 	contextMeter.hidden = true;
 	let usage; // created once the meter is in the page, see below
+	let companion; // the rabbit above the chat box
 	let horizon; // the glow behind an empty chat, created below once the feed exists
 	composer.append(approvalDock, queueBar, contextRow, composerBox, contextMeter, policyNote);
 	horizon = window.YanaHorizon?.create({ host: document.getElementById('app'), isEmpty: () => empty.isConnected, enabled: () => ui.effects !== false });
 	new MutationObserver(() => { if (!empty.isConnected) horizon?.sync(); }).observe(feed, { childList: true });
+	companion = window.YanaCompanion?.create({ host: composerBox, image: document.body.dataset.emblem || '', enabled: () => ui.companion !== false });
 	usage = window.YanaUsage?.create({ el, button, anchor: contextMeter, fill: contextFill, text: contextText, post: message => vscode.postMessage(message) });
 
 	app.append(header, feed, composer);
@@ -1088,6 +1090,9 @@
 	function renderState(state) {
 		const wasBusy = ui.busy;
 		ui.busy = state.busy;
+		ui.companion = state.companion !== false;
+		companion?.mount();
+		companion?.busy(Boolean(state.busy));
 		// Lượt mới bắt đầu thì quên cách lượt trước kết thúc; nếu lượt này tắt mà không có sự kiện kết thúc, hàng đợi tạm dừng thay vì tự gửi.
 		if (!wasBusy && state.busy) ui.lastEnd = null;
 		if (state.capabilities) {
