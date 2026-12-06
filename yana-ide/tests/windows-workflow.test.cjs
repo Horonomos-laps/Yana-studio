@@ -46,11 +46,21 @@ for (const step of order) {
 	at = next;
 }
 assert.match(workflow, /vscode-win32-x64-min/);
-assert.match(workflow, /runs-on: windows-latest/);
+assert.match(workflow, /^    runs-on: windows-2022$/m, 'the build runs on the image that has Visual Studio 2022 (Code-OSS 1.141 does not accept 2026)');
+assert.ok(!/runs-on: windows-latest/.test(workflow), 'windows-latest is Visual Studio 2026 now, which the Code-OSS preinstall rejects');
 assert.match(workflow, /yana-rt-windows-x64\.exe/);
 assert.match(workflow, /sha256/);
 assert.match(workflow, /core\.longpaths true/);
 assert.ok(!/swift|xcodebuild|yana-app/i.test(workflow.replace(/The Mac edition[^\n]*\n/, '').replace(/no Swift app/i, '')), 'no Swift app in the Windows build');
+
+// Getting Code-OSS survives a busy GitHub: its own script (with retries), early give-up on a stalled line, a masked token
+const getStep = /- name: Get Code-OSS at the pinned commit\n([\s\S]*?)\n      - name:/.exec(workflow)?.[1] || '';
+assert.match(getStep, /bash yana-ide\/scripts\/fetch-upstream\.sh "\$VSCODE_DIR"/, 'it uses the retrying script');
+assert.match(getStep, /GIT_HTTP_LOW_SPEED_LIMIT/);
+assert.match(getStep, /GIT_HTTP_LOW_SPEED_TIME/);
+assert.match(getStep, /::add-mask::\$auth/, 'the token header is masked');
+assert.ok(!/echo[^\n]*GH_TOKEN|set -x/.test(getStep), 'the token is never echoed');
+assert.ok(!/steps\.lock\.outputs\.(repo|commit)/.test(workflow), 'no leftover pinned-commit outputs');
 
 // Mac-only files must not ride along into the Windows zip: the job checks for them by name.
 assert.match(workflow, /-name '\*darwin\*'/);
