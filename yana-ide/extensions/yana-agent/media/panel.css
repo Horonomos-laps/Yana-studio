@@ -1096,7 +1096,7 @@ html[data-motion="calm"] .wordmark { animation-duration: 18s; }
 
 /* Pixel props beside the rabbit, and the rainbow cape */
 .companion-props { position: absolute; right: 100%; bottom: 0; display: flex; gap: 8px; align-items: flex-end; margin-right: 10px; pointer-events: auto; }
-.companion-prop { width: 21px; height: 21px; cursor: pointer; display: inline-block; }
+.companion-prop { width: 28px; height: 28px; cursor: pointer; display: inline-block; }
 .companion-prop svg { width: 100%; height: 100%; display: block; image-rendering: pixelated; }
 .companion-prop.wiggle { animation: prop-wiggle 0.5s ease; }
 @keyframes prop-wiggle { 25% { transform: translateY(-6px) rotate(-8deg); } 60% { transform: translateY(-2px) rotate(6deg); } }

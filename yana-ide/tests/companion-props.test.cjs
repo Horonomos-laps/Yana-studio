@@ -9,9 +9,9 @@ assert.strictEqual(props.DAY.length, 5);
 assert.strictEqual(props.NIGHT.length, 6);
 assert.deepStrictEqual([...props.DAY, ...props.NIGHT].sort(), Object.keys(props.SPRITES).sort(), 'every prop belongs to day or night');
 for (const [name, sprite] of Object.entries(props.SPRITES)) {
-	assert.strictEqual(sprite.rows.length, 7, `${name}: 7 rows`);
+	assert.ok([7, 11].includes(sprite.rows.length), `${name}: a 7x7 or 11x11 grid`);
 	for (const row of sprite.rows) {
-		assert.strictEqual(row.length, 7, `${name}: rows are 7 wide`);
+		assert.strictEqual(row.length, sprite.rows.length, `${name}: rows are as wide as the grid is tall`);
 		for (const letter of row) assert.ok(letter === '.' || sprite.colors[letter], `${name}: letter ${letter} has a colour`);
 	}
 	assert.ok(props.cells(name).length >= 8, `${name}: draws something`);
