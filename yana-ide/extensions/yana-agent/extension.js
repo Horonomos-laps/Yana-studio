@@ -29,6 +29,14 @@ const MAX_RAW_EVENTS_PER_TURN = 2000; // trần số sự kiện giữ trong b�
 const MAX_HISTORY_MESSAGES = 40; // 20 lượt hỏi đáp gần nhất gửi kèm làm ngữ cảnh
 // Chỉ dùng khi yana-rt quá cũ để chặn ghi thật: lúc đó Plan chỉ là lời nhờ model.
 const WORKTREE_TASKS = 'yana.worktree.tasks'; // task text waiting for the window of a new worktree
+
+// The effect switches, with Saver mode overriding all of them.
+function effectOptions() {
+	const cfg = vscode.workspace.getConfiguration('yana');
+	const saver = cfg.get('effects.saver', false);
+	const on = name => !saver && cfg.get(`effects.${name}`, true);
+	return { glow: on('glow'), characters: on('characters'), ripples: on('ripples'), wordmark: on('wordmark'), companion: !saver && cfg.get('companion', true) };
+}
 const PLAN_HINT = '[Plan Mode - Do not edit any files or execute write commands. Only analyze and provide a step-by-step plan]';
 
 class YanaPanel {
@@ -61,8 +69,7 @@ class YanaPanel {
 		const size = /^([\d.]+)\s*([KM])$/i.exec(String(entry?.context || ''));
 		this.post({
 			type: 'state',
-			effects: vscode.workspace.getConfiguration('yana').get('effects', true),
-			companion: vscode.workspace.getConfiguration('yana').get('companion', true),
+			fx: effectOptions(),
 			dictation: dictate.available(),
 			effort: Boolean(this.effortReady) && takesEffort(provider, model),
 			effortXhigh: XHIGH_MODEL.test(model || models.info(provider)?.defaultModel || ''),

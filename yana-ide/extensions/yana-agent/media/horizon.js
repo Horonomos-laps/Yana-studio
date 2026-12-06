@@ -8,7 +8,7 @@
 	const FRAME_MS = 1000 / 30;
 	const HEIGHT_SHARE = 0.55;
 
-	function create({ host, isEmpty, enabled = () => true }) {
+	function create({ host, isEmpty, options = () => ({}) }) {
 		const core = window.__agCsRippleCore;
 		if (!core) return { sync() {} };
 		const canvas = document.createElement('canvas');
@@ -43,7 +43,7 @@
 		}
 
 		host.addEventListener('pointermove', event => {
-			if (!waves || still() || !letters.isConnected) return;
+			if (!waves || still() || !letters.isConnected || options().ripples === false) return;
 			const box = letters.getBoundingClientRect();
 			waves.disturb((event.clientX - box.left) / core.RIPPLE.cellWidth, (event.clientY - box.top) / core.RIPPLE.cellHeight, { wake: true });
 		}, { passive: true });
@@ -59,7 +59,11 @@
 		}
 
 		function frame() {
-			drawLetters();
+			const fx = options();
+			letters.hidden = fx.characters === false;
+			canvas.hidden = fx.glow === false;
+			if (!letters.hidden) drawLetters();
+			if (canvas.hidden) return;
 			size();
 			if (still()) glow.drawStaticSnapshot(performance.now(), { dark: dark(), strength: 1 });
 			else glow.draw(performance.now(), { dark: dark(), strength: 1 });
@@ -71,7 +75,8 @@
 		}
 
 		function sync() {
-			const show = enabled() && isEmpty() && !document.body.classList.contains('vscode-high-contrast');
+			const fx = options();
+			const show = (fx.glow !== false || fx.characters !== false) && isEmpty() && !document.body.classList.contains('vscode-high-contrast');
 			if (!show) {
 				stop();
 				glow?.dispose();

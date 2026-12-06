@@ -204,10 +204,30 @@
 					"default": false,
 					"description": "Dictation never sends audio to Apple. Languages without an on-device model on this Mac (often Korean) then cannot be dictated."
 				},
-				"yana.effects": {
+				"yana.effects.saver": {
+					"type": "boolean",
+					"default": false,
+					"description": "Saver mode: turn off every animated effect at once (background, glow, ripples, colour flow, rabbit)."
+				},
+				"yana.effects.glow": {
 					"type": "boolean",
 					"default": true,
-					"description": "Animated glow and character ripples behind an empty chat. Turn off on a slow machine."
+					"description": "Blue glow at the bottom of an empty chat."
+				},
+				"yana.effects.characters": {
+					"type": "boolean",
+					"default": true,
+					"description": "Character field behind an empty chat."
+				},
+				"yana.effects.ripples": {
+					"type": "boolean",
+					"default": true,
+					"description": "Ripples in the character field when the pointer moves."
+				},
+				"yana.effects.wordmark": {
+					"type": "boolean",
+					"default": true,
+					"description": "Let the colours of the Yana wordmark flow."
 				},
 				"yana.companion": {
 					"type": "boolean",

@@ -555,7 +555,7 @@
 	let companion; // the rabbit above the chat box
 	let horizon; // the glow behind an empty chat, created below once the feed exists
 	composer.append(approvalDock, queueBar, contextRow, composerBox, contextMeter, policyNote);
-	horizon = window.YanaHorizon?.create({ host: document.getElementById('app'), isEmpty: () => empty.isConnected, enabled: () => ui.effects !== false });
+	horizon = window.YanaHorizon?.create({ host: document.getElementById('app'), isEmpty: () => empty.isConnected, options: () => ui.fx || {} });
 	new MutationObserver(() => { if (!empty.isConnected) horizon?.sync(); }).observe(feed, { childList: true });
 	companion = window.YanaCompanion?.create({ host: composerBox, image: document.body.dataset.emblem || '', enabled: () => ui.companion !== false });
 	usage = window.YanaUsage?.create({ el, button, anchor: contextMeter, fill: contextFill, text: contextText, post: message => vscode.postMessage(message) });
@@ -1093,7 +1093,9 @@
 	function renderState(state) {
 		const wasBusy = ui.busy;
 		ui.busy = state.busy;
-		ui.companion = state.companion !== false;
+		ui.fx = state.fx || {};
+		ui.companion = ui.fx.companion !== false;
+		document.body.classList.toggle('fx-no-flow', ui.fx.wordmark === false);
 		companion?.mount();
 		companion?.busy(Boolean(state.busy));
 		// Lượt mới bắt đầu thì quên cách lượt trước kết thúc; nếu lượt này tắt mà không có sự kiện kết thúc, hàng đợi tạm dừng thay vì tự gửi.
@@ -1105,8 +1107,7 @@
 		}
 		ui.contextLimit = state.contextLimit || 0;
 		ui.provider = state.provider;
-		ui.effects = state.effects !== false;
-		horizon?.sync();
+				horizon?.sync();
 		if (!dictation) micBtn.hidden = languageBtn.hidden = !state.dictation;
 		renderMeter();
 		versionBadge.textContent = state.runtime.found ? `v${state.runtime.version || '?'}` : '—';
