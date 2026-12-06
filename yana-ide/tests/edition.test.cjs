@@ -30,6 +30,7 @@ assert.strictEqual(edition.studioTagPattern('win32').test('studio-v1.1.3'), fals
 assert.strictEqual(edition.studioTagPattern('win32').test('win-v1.1.3-rc1'), false, 'and release candidates');
 assert.strictEqual(edition.studioDownloadLabel('win32'), 'Download ZIP');
 assert.strictEqual(edition.bundledInApp('win32', 'C:\\Yana\\resources\\app'), false, 'a standalone Windows app updates itself');
+assert.strictEqual(edition.bundledInApp('linux', '/opt/Yana.app/Contents/Applications/Yana Studio.app/Contents/Resources/app'), true, 'the path decides, on any system (as the updates test expects)');
 assert.strictEqual(edition.canInstallRuntimeByScript('win32'), false);
 
 // a release counts only when it has a file for this build

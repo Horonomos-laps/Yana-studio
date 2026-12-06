@@ -40,7 +40,8 @@ function hasPlatformAsset(platform, assets) {
 
 /** Whether Yana Studio is part of a bigger app that updates it (the Mac build inside Yana.app). */
 function bundledInApp(platform, appRoot) {
-	return platform === 'darwin' && String(appRoot).includes('.app/Contents/Applications/');
+	// Decided by the path alone, as before: a Windows path never contains a .app bundle, so no platform check is needed.
+	return String(appRoot).includes('.app/Contents/Applications/');
 }
 
 /** Installing yana-rt by script needs bash, brew and pipx: only the Mac and Linux builds can do that. */
