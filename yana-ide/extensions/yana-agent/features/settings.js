@@ -143,7 +143,7 @@ function html(webview, media) {
 	const nonce = crypto.randomBytes(16).toString('base64');
 	const css = webview.asWebviewUri(vscode.Uri.joinPath(media, 'settings.css'));
 	const fxCss = webview.asWebviewUri(vscode.Uri.joinPath(media, 'fx.css'));
-	const scripts = ['vendor/obsidian-prism/ripple-core.js', 'horizon.js', 'fx-backdrop.js', 'settings.js', 'settings-models.js', 'settings-tabs.js', 'wallpaper-scenes.js', 'settings-wallpaper.js']
+	const scripts = ['vendor/obsidian-prism/ripple-core.js', 'vendor/obsidian-prism/capsule-skin.js', 'vendor/obsidian-prism/vial-core.js', 'horizon.js', 'fx-backdrop.js', 'settings.js', 'settings-models.js', 'settings-tabs.js', 'wallpaper-scenes.js', 'settings-wallpaper.js']
 		.map(name => `<script nonce="${nonce}" src="${webview.asWebviewUri(vscode.Uri.joinPath(media, name))}"></script>`).join('');
 	const csp = `default-src 'none'; style-src ${webview.cspSource}; script-src 'nonce-${nonce}'; font-src ${webview.cspSource}; img-src ${webview.cspSource};`;
 	const lang = getActiveLanguage();

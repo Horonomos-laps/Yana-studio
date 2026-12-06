@@ -137,6 +137,7 @@
 
 			usageTitle: 'Mức dùng Token',
 			usageSub: 'Thống kê lượng token do nhà cung cấp báo về qua yana-rt sau mỗi lượt trao đổi trong IDE.',
+			statsVialNote: 'Ống đầy khi anh đạt nhịp của ngày dùng nhiều nhất.', statsCredit: 'Ống thủy tinh từ Obsidian Prism của RMvdesi (GPL-3.0).',
 			statsTitle: 'Thống kê mức sử dụng', statsSub: 'Token Yana đã dùng trên máy này, tính theo ngày dương lịch.', statsToday: 'Hôm nay', stats7: '7 ngày', stats30: '30 ngày', statsTurns: '{0} lượt · {1} vào / {2} ra', statsChart: '14 ngày gần nhất', statsBusiest: 'Ngày dùng nhiều nhất: {0} ({1} token)', statsNone: 'Chưa có dữ liệu trong 14 ngày qua.', statsNote: 'Số đếm cục bộ từ báo cáo của yana-rt sau mỗi lượt, không phải hóa đơn hay hạn mức của nhà cung cấp.',
 			usageOverviewTitle: 'Tổng quan mức sử dụng Token',
 			usageOverviewSub: 'Số lượng token được ghi nhận cục bộ theo từng phiên làm việc của trợ lý AI.',
@@ -285,6 +286,7 @@
 
 			usageTitle: '토큰 사용량',
 			usageSub: 'IDE에서 각 채팅 턴 후 yana-rt를 통해 제공자가 보고한 토큰 통계입니다.',
+			statsVialNote: '가장 많이 사용한 날의 속도에 도달하면 관이 가득 찹니다.', statsCredit: '유리관은 RMvdesi의 Obsidian Prism(GPL-3.0)에서 가져왔습니다.',
 			statsTitle: '사용 통계', statsSub: '이 컴퓨터에서 사용한 Yana 토큰(달력 기준 일자)입니다.', statsToday: '오늘', stats7: '7일', stats30: '30일', statsTurns: '{0}턴 · 입력 {1} / 출력 {2}', statsChart: '최근 14일', statsBusiest: '가장 많이 사용한 날: {0} ({1} 토큰)', statsNone: '최근 14일간 데이터가 없습니다.', statsNote: '각 턴 후 yana-rt가 보고한 로컬 집계이며 청구서나 제공자 한도가 아닙니다.',
 			usageOverviewTitle: '토큰 사용량 개요',
 			usageOverviewSub: 'AI 어시스턴트의 각 작업 세션별로 로컬에 기록된 토큰 수입니다.',
@@ -435,6 +437,7 @@
 
 			usageTitle: 'Token Usage',
 			usageSub: 'Tokens reported by the provider through yana-rt, recorded after each chat turn in the IDE.',
+			statsVialNote: 'A tube is full when you match your busiest day.', statsCredit: 'Glass tube from Obsidian Prism by RMvdesi (GPL-3.0).',
 			statsTitle: 'Usage statistics', statsSub: 'Yana tokens used on this machine, by calendar day.', statsToday: 'Today', stats7: '7 days', stats30: '30 days', statsTurns: '{0} turns · {1} in / {2} out', statsChart: 'Last 14 days', statsBusiest: 'Busiest day: {0} ({1} tokens)', statsNone: 'No data in the last 14 days.', statsNote: 'A local count of what yana-rt reported after each turn, not a bill or a provider limit.',
 			usageOverviewTitle: 'Token Usage Overview',
 			usageOverviewSub: 'Number of tokens recorded locally for each AI assistant session.',
@@ -548,19 +551,78 @@
 		return row;
 	}
 
+	// Obsidian Prism's glass tube (RMvdesi, GPL-3.0, vendor/obsidian-prism/), one per period, driven by one animation loop.
+	const vials = new Set();
+	const MAX_FRAME_SECONDS = 0.05;
+	let vialFrame = 0;
+	let vialLast = 0;
+
+	function wakeVials() {
+		if (!vialFrame) {
+			vialLast = 0;
+			vialFrame = requestAnimationFrame(stepVials);
+		}
+	}
+
+	function mountVial(entry) {
+		const core = window.__agVialCore;
+		if (!core) return undefined;
+		try {
+			return core.mountPhysicalWaterVial(entry.canvas, {
+				onWake: wakeVials,
+				getState: () => ({ isDark: !document.body.classList.contains('vscode-light'), camp: 'gemini', fill: entry.fill, maxTokens: entry.scale || undefined, streaming: false })
+			});
+		} catch (error) {
+			console.warn('usage vial unavailable:', error.message); // the numbers still show
+			return undefined;
+		}
+	}
+
+	function stepVials(now) {
+		const seconds = Math.min(MAX_FRAME_SECONDS, (now - (vialLast || now)) / 1000);
+		vialLast = now;
+		let busy = false;
+		for (const entry of [...vials]) {
+			if (!entry.canvas.isConnected) {
+				entry.vial?.dispose();
+				vials.delete(entry);
+				continue;
+			}
+			entry.vial ||= mountVial(entry);
+			if (!entry.vial) {
+				entry.canvas.remove();
+				vials.delete(entry);
+				continue;
+			}
+			entry.vial.step(seconds);
+			busy ||= !entry.vial.isSettled();
+		}
+		vialFrame = busy && vials.size ? requestAnimationFrame(stepVials) : 0;
+	}
+
+	function trackVial(canvas, fill, scale) {
+		vials.add({ canvas, fill: Math.max(0, Math.min(1, fill)), scale, vial: undefined });
+		wakeVials();
+	}
+
 	// Usage statistics: totals per period and a 14-day bar chart. Shown even before the first chat turn is recorded.
 	function statsCard(data) {
 		const node = card(tr('statsTitle'), tr('statsSub'));
 		const stats = data.stats || { periods: {}, daily: [], busiest: null };
+		const peak = Math.max(stats.busiest?.total || 0, ...stats.daily.map(day => day.total));
 		const grid = el('div', 'grid3');
 		for (const [id, label] of [['today', tr('statsToday')], ['d7', tr('stats7')], ['d30', tr('stats30')]]) {
 			const period = stats.periods[id] || { total: 0, input: 0, output: 0, rounds: 0 };
-			const box = el('div', 'box');
-			box.append(el('div', 'muted', label), el('div', 'stat', number(period.total)), el('div', 'muted', tr('statsTurns', number(period.rounds), number(period.input), number(period.output))));
+			const days = id === 'today' ? 1 : id === 'd7' ? 7 : 30;
+			const box = el('div', 'box vial-stat');
+			const canvas = el('canvas', 'stat-vial');
+			const text = el('div', 'vial-text');
+			text.append(el('div', 'muted', label), el('div', 'stat', number(period.total)), el('div', 'muted', tr('statsTurns', number(period.rounds), number(period.input), number(period.output))));
+			box.append(canvas, text);
 			grid.append(box);
+			trackVial(canvas, peak ? period.total / (days * peak) : 0, days * peak);
 		}
 		node.append(grid, el('div', 'muted chart-title', tr('statsChart')));
-		const peak = Math.max(0, ...stats.daily.map(day => day.total));
 		if (!peak) {
 			node.append(el('div', 'empty', tr('statsNone')));
 		} else {
@@ -576,7 +638,7 @@
 			node.append(chart);
 		}
 		if (stats.busiest) node.append(el('div', 'muted', tr('statsBusiest', stats.busiest.date, number(stats.busiest.total))));
-		node.append(notice(tr('statsNote')));
+		node.append(notice(`${tr('statsNote')} ${tr('statsVialNote')} ${tr('statsCredit')}`));
 		return node;
 	}
 
@@ -665,6 +727,7 @@
 			badge(data.runtime.mcp ? 'Available in runtime' : 'Not in this runtime', data.runtime.mcp ? 'ok' : ''));
 		mcp.append(el('div', 'box mono', 'yana-rt mcp'));
 		const external = card(tr('externalToolsTitle'), tr('externalToolsSub'));
+		const peak = Math.max(stats.busiest?.total || 0, ...stats.daily.map(day => day.total));
 		const grid = el('div', 'grid3');
 		grid.append(...data.externalTools.map(tool => {
 			const box = el('div', 'box');
