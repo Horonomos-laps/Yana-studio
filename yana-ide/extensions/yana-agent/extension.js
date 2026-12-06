@@ -983,6 +983,8 @@ function activate(context) {
 			}
 		}),
 		vscode.commands.registerCommand('yana.focus', () => vscode.commands.executeCommand('yana.panel.focus')),
+		vscode.commands.registerCommand('yana.settings.export', () => require('./features/settings-backup').exportSettings(context.extension.packageJSON).catch(error => vscode.window.showErrorMessage(`Backup failed: ${error.message}`))),
+		vscode.commands.registerCommand('yana.settings.import', () => require('./features/settings-backup').importSettings(context.extension.packageJSON).catch(error => vscode.window.showErrorMessage(`Restore failed: ${error.message}`))),
 		vscode.commands.registerCommand('yana.assistants.get', () => ({
 			items: context.globalState.get('yana.assistants.v1', panel.defaultAssistants()),
 			selectedId: context.globalState.get('yana.assistants.selected', ''),

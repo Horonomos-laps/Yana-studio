@@ -216,7 +216,7 @@ async function themeTab() {
 	const cfg = vscode.workspace.getConfiguration('workbench');
 	const yana = vscode.workspace.getConfiguration('yana');
 	const fx = Object.fromEntries(['saver', 'glow', 'characters', 'ripples', 'wordmark'].map(name => [name, yana.get(`effects.${name}`, name === 'saver' ? false : true)]));
-	return { colorTheme: cfg.get('colorTheme', ''), language: getActiveLanguage(), fx: { ...fx, companion: yana.get('companion', true), accent: yana.get('effects.accent', 'cobalt') } };
+	return { colorTheme: cfg.get('colorTheme', ''), language: getActiveLanguage(), fx: { ...fx, companion: yana.get('companion', true), accent: yana.get('effects.accent', 'cobalt'), radius: yana.get('look.radius', 'default'), codeFont: yana.get('look.codeFont', 'editor'), ligatures: yana.get('look.ligatures', false), glowStrength: yana.get('effects.glowStrength', 'normal'), motion: yana.get('effects.motion', 'full') } };
 }
 
 async function load(tab, context) {

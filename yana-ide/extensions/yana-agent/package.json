@@ -74,6 +74,8 @@
 			{ "command": "yana.controlCenter.open", "title": "Yana Control Center", "category": "Yana", "icon": "$(dashboard)" },
 			{ "command": "yana.office.open", "title": "Open Office Tools", "category": "Yana", "icon": "$(file-pdf)" },
 			{ "command": "yana.settings.open", "title": "Yana Settings", "category": "Yana", "icon": "$(settings-gear)" },
+			{ "command": "yana.settings.export", "title": "Back Up Yana Settings…", "category": "Yana" },
+			{ "command": "yana.settings.import", "title": "Restore Yana Settings…", "category": "Yana" },
 			{ "command": "yana.updates.check", "title": "Check for Updates…", "category": "Yana", "icon": "$(cloud-download)" },
 			{ "command": "yana.account.open", "title": "Account & Profile", "category": "Yana", "icon": "$(account)" },
 			{ "command": "yana.models.open", "title": "Models & Quota", "category": "Yana", "icon": "$(sparkle)" },
@@ -203,6 +205,35 @@
 					"type": "boolean",
 					"default": false,
 					"description": "Dictation never sends audio to Apple. Languages without an on-device model on this Mac (often Korean) then cannot be dictated."
+				},
+				"yana.look.radius": {
+					"type": "string",
+					"default": "default",
+					"enum": ["sharp", "default", "round"],
+					"description": "Corner radius of buttons, cards and bubbles in Yana's panels."
+				},
+				"yana.look.codeFont": {
+					"type": "string",
+					"default": "editor",
+					"enum": ["editor", "system", "sf-mono", "jetbrains", "fira"],
+					"description": "Monospace font in Yana's panels. 'editor' follows the editor font; the others fall back to the system monospace font when not installed."
+				},
+				"yana.look.ligatures": {
+					"type": "boolean",
+					"default": false,
+					"description": "Draw code ligatures (such as => and !=) in Yana's panels."
+				},
+				"yana.effects.glowStrength": {
+					"type": "string",
+					"default": "normal",
+					"enum": ["low", "normal", "high"],
+					"description": "Brightness of the blue glow under an empty chat."
+				},
+				"yana.effects.motion": {
+					"type": "string",
+					"default": "full",
+					"enum": ["full", "calm", "off"],
+					"description": "Motion preset: full, calm (half the frame rate, no ripples) or off (still images, no animation)."
 				},
 				"yana.effects.accent": {
 					"type": "string",

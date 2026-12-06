@@ -6,6 +6,25 @@
 	'use strict';
 
 	const FRAME_MS = 1000 / 24;
+	const CALM_FRAME_MS = 1000 / 12; // the 'calm' preset: half the frame rate
+	const GLOW_STRENGTH = { low: 0.5, normal: 1, high: 1.4 };
+	const RADIUS_SCALE = { sharp: 0.4, default: 1, round: 1.7 };
+	const CODE_FONTS = {
+		system: 'ui-monospace, Menlo, Consolas, monospace',
+		'sf-mono': '"SF Mono", SFMono-Regular, ui-monospace, Menlo, monospace',
+		jetbrains: '"JetBrains Mono", ui-monospace, Menlo, monospace',
+		fira: '"Fira Code", ui-monospace, Menlo, monospace'
+	};
+
+	// Corner radius, code font, ligatures and the motion preset reach every Yana page through the same options.
+	function applyLook(fx) {
+		const root = document.documentElement;
+		root.style.setProperty('--y-rs', String(RADIUS_SCALE[fx.radius] ?? 1));
+		if (CODE_FONTS[fx.codeFont]) root.style.setProperty('--y-mono', CODE_FONTS[fx.codeFont]);
+		else root.style.removeProperty('--y-mono');
+		root.style.setProperty('--y-liga', fx.ligatures ? 'normal' : 'none');
+		root.dataset.motion = fx.motion || 'full';
+	}
 	const HEIGHT_SHARE = 0.55;
 
 	function create({ host, isEmpty, options = () => ({}), listen = host }) {
@@ -43,7 +62,7 @@
 		}
 
 		listen.addEventListener('pointermove', event => {
-			if (!waves || still() || !letters.isConnected || options().ripples === false) return;
+			if (!waves || still() || !letters.isConnected || options().ripples === false || options().motion === 'calm') return;
 			const box = letters.getBoundingClientRect();
 			waves.disturb((event.clientX - box.left) / core.RIPPLE.cellWidth, (event.clientY - box.top) / core.RIPPLE.cellHeight, { wake: true });
 		}, { passive: true });
@@ -54,7 +73,8 @@
 		const suitable = () => !document.body.classList.contains('vscode-light') && !document.body.classList.contains('vscode-high-contrast') && !wallpaperOn();
 
 		const dark = () => !document.body.classList.contains('vscode-light') && !document.body.classList.contains('vscode-high-contrast');
-		const still = () => matchMedia('(prefers-reduced-motion: reduce)').matches || document.body.classList.contains('vscode-reduce-motion');
+		const still = () => matchMedia('(prefers-reduced-motion: reduce)').matches || document.body.classList.contains('vscode-reduce-motion') || options().motion === 'off';
+		const strength = () => GLOW_STRENGTH[options().glowStrength] ?? 1;
 
 		function size() {
 			const width = host.clientWidth;
@@ -70,8 +90,8 @@
 			if (!letters.hidden) drawLetters();
 			if (canvas.hidden) return;
 			size();
-			if (still()) glow.drawStaticSnapshot(performance.now(), { dark: dark(), strength: 1 });
-			else glow.draw(performance.now(), { dark: dark(), strength: 1 });
+			if (still()) glow.drawStaticSnapshot(performance.now(), { dark: dark(), strength: strength() });
+			else glow.draw(performance.now(), { dark: dark(), strength: strength() });
 		}
 
 		function stop() {
@@ -81,6 +101,7 @@
 
 		function sync() {
 			const fx = options();
+			applyLook(fx);
 			const show = (fx.glow !== false || fx.characters !== false) && isEmpty() && suitable();
 			if (!show) {
 				stop();
@@ -102,7 +123,7 @@
 				stop();
 				if (document.hidden) return;
 				frame();
-				if (!still()) timer = setInterval(frame, FRAME_MS);
+				if (!still()) timer = setInterval(frame, options().motion === 'calm' ? CALM_FRAME_MS : FRAME_MS);
 			} catch (error) {
 				console.warn('horizon glow unavailable:', error.message);
 				stop();

@@ -9,7 +9,8 @@ function options() {
 	const saver = cfg.get('effects.saver', false);
 	const on = name => !saver && cfg.get(`effects.${name}`, true);
 	const accent = cfg.get('effects.accent', 'cobalt');
-	return { saver, accent: ['cobalt', 'amber', 'mono', 'iris', 'follow'].includes(accent) ? accent : 'cobalt', glow: on('glow'), characters: on('characters'), ripples: on('ripples'), wordmark: on('wordmark'), companion: !saver && cfg.get('companion', true) };
+	const pick = (key, allowed, fallback) => { const value = cfg.get(key, fallback); return allowed.includes(value) ? value : fallback; };
+	return { saver, radius: pick('look.radius', ['sharp', 'default', 'round'], 'default'), codeFont: pick('look.codeFont', ['editor', 'system', 'sf-mono', 'jetbrains', 'fira'], 'editor'), ligatures: cfg.get('look.ligatures', false) === true, glowStrength: pick('effects.glowStrength', ['low', 'normal', 'high'], 'normal'), motion: saver ? 'off' : pick('effects.motion', ['full', 'calm', 'off'], 'full'), accent: ['cobalt', 'amber', 'mono', 'iris', 'follow'].includes(accent) ? accent : 'cobalt', glow: on('glow'), characters: on('characters'), ripples: on('ripples'), wordmark: on('wordmark'), companion: !saver && cfg.get('companion', true) };
 }
 
 const escapeAttribute = text => String(text).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
