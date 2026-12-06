@@ -23,13 +23,19 @@ function runtimeSearchDirs(platform, env, home, resourcesPath) {
 	return [path.join(home, '.local', 'bin'), path.join(home, '.cargo', 'bin'), '/opt/homebrew/bin', '/usr/local/bin', ...bundled];
 }
 
-/** Release tag of the Studio download this build should offer: the Windows build has its own line of releases. */
+/** Release tag of the Studio download this build should offer. The Windows edition has its own releases, win-v<version>, built together with the Mac app and carrying the same version number. */
 function studioTagPattern(platform) {
-	return platform === 'win32' ? /^win-v(\d+\.\d+\.\d+)/i : /^studio-v(\d+\.\d+\.\d+)/i;
+	return platform === 'win32' ? /^win-v(\d+\.\d+\.\d+)$/i : /^studio-v(\d+\.\d+\.\d+)/i;
 }
 
 function studioDownloadLabel(platform) {
 	return platform === 'win32' ? 'Download ZIP' : 'Download Installer (DMG / App)';
+}
+
+/** A release counts for this build only if it carries a file for it: the Windows build needs the -win-x64.zip asset. */
+function hasPlatformAsset(platform, assets) {
+	if (platform !== 'win32') return true;
+	return Array.isArray(assets) && assets.some(asset => /-win-x64\.zip$/.test(String(asset?.name || '')));
 }
 
 /** Whether Yana Studio is part of a bigger app that updates it (the Mac build inside Yana.app). */
@@ -42,4 +48,4 @@ function canInstallRuntimeByScript(platform) {
 	return platform !== 'win32';
 }
 
-module.exports = { stateDir, runtimeSearchDirs, studioTagPattern, studioDownloadLabel, bundledInApp, canInstallRuntimeByScript };
+module.exports = { hasPlatformAsset, stateDir, runtimeSearchDirs, studioTagPattern, studioDownloadLabel, bundledInApp, canInstallRuntimeByScript };

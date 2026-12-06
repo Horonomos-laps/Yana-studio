@@ -125,7 +125,7 @@ async function fetchLatestStudioRelease() {
 		for (const r of releases) {
 			const tag = r.tag_name || '';
 			const match = tag.match(require('./edition').studioTagPattern(process.platform));
-			if (match) {
+			if (match && !r.draft && !r.prerelease && require('./edition').hasPlatformAsset(process.platform, r.assets)) {
 				return {
 					tag,
 					version: match[1],

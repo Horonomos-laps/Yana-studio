@@ -12,8 +12,19 @@ const product = JSON.parse(fs.readFileSync(path.join(repo, 'yana-ide/product.ove
 const on = /^on:\n([\s\S]*?)\n\npermissions:/m.exec(workflow)?.[1] || '';
 assert.match(on, /workflow_dispatch:/);
 assert.ok(!/\b(push|pull_request|schedule|release|workflow_run):/.test(on), 'no automatic trigger');
-assert.match(workflow, /^permissions:\n  contents: read$/m, 'read-only token');
-assert.ok(!/gh release create|action-gh-release|gh release upload|contents: write/.test(workflow), 'the workflow publishes nothing');
+assert.match(workflow, /^permissions:\n  contents: read$/m, 'read-only token by default');
+assert.ok(!/action-gh-release|--clobber|gh release upload|gh release delete|gh release edit/.test(workflow), 'it never overwrites, edits or deletes a release');
+// Writing is confined to one job that runs only when asked, and it creates a new release, never changes an old one.
+const publish = /\n  publish:\n([\s\S]*)$/.exec(workflow)?.[1] || '';
+assert.match(publish, /if: \$\{\{ inputs\.publish \}\}/, 'the publish job runs only on request');
+assert.match(publish, /contents: write/);
+assert.match(publish, /gh release view "win-v\$VERSION"[\s\S]*exit 1/, 'it refuses when the release already exists');
+assert.match(publish, /gh release create "win-v\$VERSION"/, 'the Windows edition has its own win-v release');
+assert.ok(!/app-v/.test(publish), 'it never touches the Mac app releases');
+assert.strictEqual((workflow.match(/contents: write/g) || []).length, 1, 'write access appears once, in that job');
+assert.strictEqual((workflow.match(/gh release create/g) || []).length, 1);
+assert.match(workflow, /publish:\n        description:[\s\S]*?default: false/, 'publish is off by default');
+assert.match(workflow, /default: 1\.1\.3/, 'same version as the Mac build');
 
 // Every action is pinned to a commit.
 for (const line of workflow.split('\n').filter(line => /^\s*(-\s+)?uses:/.test(line))) {
