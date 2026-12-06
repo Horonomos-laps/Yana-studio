@@ -66,6 +66,7 @@ class YanaPanel {
 		this.post({
 			type: 'state',
 			fx: effects.options(),
+			chatMode: conversations.getMode() === 'chat',
 			language: getActiveLanguage(),
 			suggestions: vscode.workspace.getConfiguration('yana').get('suggestions', false),
 			dictation: dictate.available(),
@@ -131,6 +132,7 @@ class YanaPanel {
 				return conversations.select(id);
 			case 'history.pin': return conversations.pin(id, message.pinned === true);
 			case 'history.rename': return conversations.rename(id, String(message.title || ''));
+			case 'history.folder': return conversations.setFolder(id, String(message.folder || ''));
 			case 'history.delete': {
 				const item = conversations.summaries().find(entry => entry.id === id);
 				if (!item || (this.active && item.active)) return;
@@ -143,7 +145,30 @@ class YanaPanel {
 	}
 
 	// System prompt của hội thoại mới: Project Memory + hướng dẫn của trợ lý đang chọn.
+	// Code mode works in the open folder. Chat mode is for everyday questions: no folder, read-only, its own history.
+	get chat() {
+		return conversations.getMode() === 'chat';
+	}
+
+	get chatSandbox() {
+		const dir = require('node:path').join(this.context.globalStorageUri.fsPath, 'chat-sandbox');
+		require('node:fs').mkdirSync(dir, { recursive: true, mode: 0o700 });
+		return dir;
+	}
+
+	async setChatMode(next) {
+		if (this.active) return vscode.window.showInformationMessage('Wait for the current turn to finish, or stop it, before switching mode.');
+		await conversations.setMode(next);
+		this.showConversation(true);
+		this.postHistory(false);
+		this.postState();
+	}
+
 	systemFor(root) {
+		if (this.chat) {
+			const chatItems = this.context.globalState.get('yana.assistants.v1', this.defaultAssistants());
+			return composeSystem('', instructionsOf(chatItems, this.context.globalState.get('yana.assistants.selected', chatItems[0]?.id || ''))) || '';
+		}
 		const items = this.context.globalState.get('yana.assistants.v1', this.defaultAssistants());
 		const selectedId = this.context.globalState.get('yana.assistants.selected', items[0]?.id || '');
 		const base = composeSystem(memorySystem(root), instructionsOf(items, selectedId));
@@ -211,7 +236,9 @@ class YanaPanel {
 			case 'history.open':
 			case 'history.pin':
 			case 'history.rename':
+			case 'history.folder':
 			case 'history.delete': return this.onHistoryMessage(message);
+			case 'mode.set': return this.setChatMode(message.mode === 'chat' ? 'chat' : 'code');
 			case 'settings': return vscode.commands.executeCommand('yana.settings.open');
 			case 'send': return this.send(String(message.text || ''), Array.isArray(message.images) ? message.images : [], message.mode === 'plan' ? 'plan' : 'act', Array.isArray(message.files) ? message.files : []);
 			case 'decide': return this.decide(String(message.approvalId || ''), message.decision === true);
@@ -612,10 +639,10 @@ class YanaPanel {
 		if (!this.binary) {
 			return { error: 'yana-rt not found. Set its path in the yana.runtimePath setting.' };
 		}
-		if (!folder) {
+		if (!folder && !this.chat) {
 			return { error: 'Open a folder before giving Yana a task.' };
 		}
-		if (!vscode.workspace.isTrusted) {
+		if (!this.chat && !vscode.workspace.isTrusted) {
 			return { error: 'This folder is in Restricted Mode. Trust it (Manage in the warning bar) before giving yana-rt a task, because yana-rt can run commands in this folder.' };
 		}
 		const { provider, model, baseUrl } = this.config();
@@ -632,7 +659,7 @@ class YanaPanel {
 		if (models.needsKey(provider) && !(await models.hasKey(provider))) {
 			return { error: `No API key for ${provider}. Run "Yana: Set Provider API Key".` };
 		}
-		return { cwd: folder.uri.fsPath, provider, model, baseUrl, key };
+		return { cwd: this.chat ? this.chatSandbox : folder.uri.fsPath, provider, model, baseUrl, key };
 	}
 
 	// Chế độ Plan, giới hạn độ dài và nhiệt độ. Chỉ gửi khi yana-rt hiểu; bản cũ sẽ từ chối trường lạ và làm hỏng cả lượt chat.
@@ -733,7 +760,7 @@ class YanaPanel {
 			payload.base_url = ready.baseUrl;
 			payload.custom_keyless = !ready.key;
 		}
-		await this.applyTurnControls(payload, mode);
+		await this.applyTurnControls(payload, this.chat ? 'plan' : mode);
 		const summaryLabel = text.trim() || (files.length > 0 ? `[${files.length} Attached File(s)]` : images.length === 1 ? '[Attached Image]' : `[${images.length} Images]`);
 		const checkpoint = await this.takeCheckpoint(ready.cwd, summaryLabel);
 		this.run({ ...ready, resume: false, payload, conversationId: conversation.id, checkpoint }, summaryLabel);
@@ -828,7 +855,7 @@ class YanaPanel {
 
 	// A failed checkpoint never stops the turn; the turn just has no Undo.
 	async takeCheckpoint(cwd, label) {
-		if (!vscode.workspace.getConfiguration('yana').get('checkpoints', true)) return undefined;
+		if (this.chat || !vscode.workspace.getConfiguration('yana').get('checkpoints', true)) return undefined;
 		return checkpoints.snapshot(this.checkpointDir, cwd, `before: ${label}`).catch(error => {
 			console.warn('Yana checkpoint skipped:', error.message);
 			return undefined;
@@ -914,7 +941,7 @@ class YanaPanel {
 					// Lưu cả lượt chỉ dùng công cụ, bị huỷ hoặc báo lỗi (không có chữ trả lời) để mở lại phiên thấy đủ.
 					conversations.appendTurn(options.conversationId, task, reply, { events, status, tokens })
 						.catch(error => vscode.window.showErrorMessage(`Yana: could not save the conversation: ${error.message}`));
-					if (reply && options.cwd) {
+					if (reply && options.cwd && !this.chat) {
 						try {
 							const items = edits.propose(reply, options.cwd);
 							if (items && items.length > 0) {

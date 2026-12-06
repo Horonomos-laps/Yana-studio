@@ -58,7 +58,21 @@
 	const statusText = el('span', 'status-label ellipsis');
 	const versionBadge = el('span', 'badge mono', '…');
 	brand.append(logoIcon, statusDot, statusText, versionBadge);
-	header.append(brand);
+	const modeSwitch = el('div', 'mode-switch');
+	const modeButtons = {
+		code: button('mode-switch-btn', 'Code', () => vscode.postMessage({ type: 'mode.set', mode: 'code' }), 'Work in this project folder'),
+		chat: button('mode-switch-btn', 'Chat', () => vscode.postMessage({ type: 'mode.set', mode: 'chat' }), 'Everyday chat: no project, read-only, its own history')
+	};
+	modeSwitch.append(modeButtons.code, modeButtons.chat);
+	function showMode(chat) {
+		modeButtons.code.setAttribute('aria-pressed', String(!chat));
+		modeButtons.chat.setAttribute('aria-pressed', String(chat));
+		modeButtons.code.classList.toggle('on', !chat);
+		modeButtons.chat.classList.toggle('on', chat);
+		document.body.classList.toggle('chat-mode', chat);
+	}
+	showMode(false);
+	header.append(brand, modeSwitch);
 
 	const modelRow = el('div', 'model-row');
 	const modelButton = button('model-btn mono', '', () => vscode.postMessage({ type: 'pickModel' }), 'Change provider and model');
@@ -1162,6 +1176,7 @@
 		const wasBusy = ui.busy;
 		ui.busy = state.busy;
 		ui.fx = state.fx || {};
+		showMode(Boolean(state.chatMode));
 		window.YanaI18n?.set(state.language);
 		ui.suggestions = Boolean(state.suggestions);
 		ui.companion = ui.fx.companion !== false;

@@ -285,6 +285,15 @@ window.YanaStrings.vi = {
 		'Yana rabbit': 'Thỏ Yana',
 		'Image': 'Ảnh',
 		'File': 'Tệp',
+		'Code': 'Code',
+		'Chat': 'Trò chuyện',
+		'Work in this project folder': 'Làm việc trong thư mục dự án này',
+		'Everyday chat: no project, read-only, its own history': 'Trò chuyện thường ngày: không dự án, chỉ đọc, lịch sử riêng',
+		'Move to folder…': 'Chuyển vào thư mục…',
+		'Folder name (empty to remove)': 'Tên thư mục (để trống để bỏ)',
+		'Folder name': 'Tên thư mục',
+		'no project': 'không dự án',
+		'no folder': 'chưa mở thư mục',
 		'Done': 'Xong'
 	},
 	patterns: [

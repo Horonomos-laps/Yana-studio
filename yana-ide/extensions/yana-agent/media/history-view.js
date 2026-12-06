@@ -5,6 +5,7 @@
 
 	const DAY_MS = 24 * 60 * 60 * 1000;
 	const MAX_TITLE = 120; // khớp giới hạn của conversations.rename
+	const MAX_FOLDER = 40; // khớp conversations.setFolder
 
 	function el(tag, className, text) {
 		const node = document.createElement(tag);
@@ -89,7 +90,7 @@
 
 		function visibleItems() {
 			const needle = fold(query.trim());
-			return needle ? items.filter(item => fold(`${item.title} ${item.preview}`).includes(needle)) : items;
+			return needle ? items.filter(item => fold(`${item.title} ${item.preview} ${item.folder || ''}`).includes(needle)) : items;
 		}
 
 		function startRename(item, titleNode) {
@@ -119,6 +120,39 @@
 			input.select();
 		}
 
+		// Asks for a folder name in place of the line under the title. Empty takes the conversation out of its folder.
+		function startFolder(item, metaNode) {
+			renamingId = item.id;
+			const input = el('input', 'hv-rename');
+			input.value = item.folder || '';
+			input.maxLength = MAX_FOLDER;
+			input.placeholder = 'Folder name (empty to remove)';
+			input.setAttribute('aria-label', 'Folder name');
+			const names = [...new Set(items.map(entry => entry.folder).filter(Boolean))];
+			const listId = 'hv-folders';
+			const options = el('datalist');
+			options.id = listId;
+			names.forEach(name => options.append(Object.assign(el('option'), { value: name })));
+			input.setAttribute('list', listId);
+			let finished = false;
+			const finish = save => {
+				if (finished) return;
+				finished = true;
+				renamingId = '';
+				if (save && input.value.trim() !== (item.folder || '')) post({ type: 'history.folder', id: item.id, folder: input.value });
+				render();
+			};
+			input.addEventListener('click', event => event.stopPropagation());
+			input.addEventListener('keydown', event => {
+				event.stopPropagation();
+				if (event.key === 'Enter') finish(true);
+				else if (event.key === 'Escape') finish(false);
+			});
+			input.addEventListener('blur', () => finish(true));
+			metaNode.replaceWith(options, input);
+			input.focus();
+		}
+
 		function row(item, now) {
 			const node = el('div', `hv-row${item.active ? ' is-active' : ''}${item.pinned ? ' is-pinned' : ''}`);
 			node.tabIndex = 0;
@@ -137,19 +171,21 @@
 				else if (event.key === 'Delete' || (event.key === 'Backspace' && event.metaKey)) { event.preventDefault(); post({ type: 'history.delete', id: item.id }); }
 			});
 
+			let meta;
 			const top = el('div', 'hv-top');
 			const title = el('span', 'hv-name', item.title || 'New conversation');
 			top.append(title);
 			if (item.active) top.append(el('span', 'hv-badge', 'Current'));
 			const actions = el('span', 'hv-actions');
 			actions.append(
+				iconButton('', '📁', 'Move to folder…', () => startFolder(item, meta)),
 				iconButton(item.pinned ? 'is-on' : '', item.pinned ? '★' : '☆', item.pinned ? 'Unpin' : 'Pin to top', () => post({ type: 'history.pin', id: item.id, pinned: !item.pinned })),
 				iconButton('', '✎', 'Rename (F2)', () => startRename(item, title)),
 				iconButton('hv-del', '🗑', 'Delete', () => post({ type: 'history.delete', id: item.id })),
 			);
 			top.append(actions);
 
-			const meta = el('div', 'hv-meta', `${item.turns} ${item.turns === 1 ? 'turn' : 'turns'} · ${whenLabel(item.updatedAt, now)}`);
+			meta = el('div', 'hv-meta', `${item.turns} ${item.turns === 1 ? 'turn' : 'turns'} · ${whenLabel(item.updatedAt, now)}`);
 			node.append(top);
 			if (item.preview) node.append(el('div', 'hv-preview', item.preview));
 			node.append(meta);
@@ -169,11 +205,21 @@
 				list.append(el('div', 'hv-empty', `No conversations match "${query.trim()}".`));
 				return;
 			}
+			// Named folders first (A to Z), then the day groups for conversations that are in no folder.
+			const folders = new Map();
+			shown.filter(item => item.folder).forEach(item => folders.set(item.folder, [...(folders.get(item.folder) || []), item]));
+			for (const name of [...folders.keys()].sort((a, b) => a.localeCompare(b))) {
+				const head = el('div', 'hv-group hv-folder', '📁 ');
+				head.append(el('span', 'hv-folder-name', name), el('span', 'hv-folder-count', ` ${folders.get(name).length}`));
+				list.append(head);
+				folders.get(name).forEach(item => list.append(row(item, now)));
+			}
 			const groups = new Map(BUCKETS.map(name => [name, []]));
-			shown.forEach(item => groups.get(bucketOf(item, now)).push(item));
+			shown.filter(item => !item.folder).forEach(item => groups.get(bucketOf(item, now)).push(item));
 			for (const [name, members] of groups) {
 				if (members.length === 0) continue;
-				list.append(el('div', 'hv-group', name));
+				if (folders.size) list.append(el('div', 'hv-group', name));
+				else list.append(el('div', 'hv-group', name));
 				members.forEach(item => list.append(row(item, now)));
 			}
 		}

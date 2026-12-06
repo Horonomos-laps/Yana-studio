@@ -285,6 +285,15 @@ window.YanaStrings.ko = {
 		'Yana rabbit': 'Yana 토끼',
 		'Image': '이미지',
 		'File': '파일',
+		'Code': '코드',
+		'Chat': '채팅',
+		'Work in this project folder': '이 프로젝트 폴더에서 작업',
+		'Everyday chat: no project, read-only, its own history': '일상 대화: 프로젝트 없음, 읽기 전용, 별도 기록',
+		'Move to folder…': '폴더로 이동…',
+		'Folder name (empty to remove)': '폴더 이름 (비우면 해제)',
+		'Folder name': '폴더 이름',
+		'no project': '프로젝트 없음',
+		'no folder': '폴더 없음',
 		'Done': '완료'
 	},
 	patterns: [
