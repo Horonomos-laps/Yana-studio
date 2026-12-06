@@ -68,24 +68,28 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Read the pinned Code-OSS version
+      - name: Read the pinned Node version
         id: lock
         run: |
-          echo "repo=$(grep '^repo=' yana-ide/upstream.lock | cut -d= -f2)" >> "$GITHUB_OUTPUT"
-          echo "commit=$(grep '^commit=' yana-ide/upstream.lock | cut -d= -f2)" >> "$GITHUB_OUTPUT"
           echo "node=$(grep '^node=' yana-ide/upstream.lock | cut -d= -f2)" >> "$GITHUB_OUTPUT"
 
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0 (node24)
         with:
           node-version: ${{ steps.lock.outputs.node }}
 
+      # The first run of this step got HTTP 429 from GitHub after ten minutes, so it now gives up early on a stalled
+      # connection (low-speed settings), tries again up to four times, and sends the job's read-only token so the
+      # request counts against a higher limit. The token is masked in the log.
       - name: Get Code-OSS at the pinned commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GIT_HTTP_LOW_SPEED_LIMIT: '1000'
+          GIT_HTTP_LOW_SPEED_TIME: '120'
         run: |
-          git init "$VSCODE_DIR"
-          git -C "$VSCODE_DIR" remote add origin "${{ steps.lock.outputs.repo }}"
-          git -C "$VSCODE_DIR" fetch --depth 1 origin "${{ steps.lock.outputs.commit }}"
-          git -C "$VSCODE_DIR" checkout --detach FETCH_HEAD
-          test "$(git -C "$VSCODE_DIR" rev-parse HEAD)" = "${{ steps.lock.outputs.commit }}"
+          auth="$(printf 'x-access-token:%s' "$GH_TOKEN" | base64 | tr -d '\n')"
+          echo "::add-mask::$auth"
+          export GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0="http.https://github.com/.extraheader" GIT_CONFIG_VALUE_0="AUTHORIZATION: basic $auth"
+          bash yana-ide/scripts/fetch-upstream.sh "$VSCODE_DIR"
 
       - name: Apply the Yana parts (patches, branding, extensions)
         run: bash yana-ide/scripts/prepare.sh "$VSCODE_DIR"
