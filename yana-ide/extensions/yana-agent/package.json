@@ -206,6 +206,11 @@
 					"default": false,
 					"description": "Dictation never sends audio to Apple. Languages without an on-device model on this Mac (often Korean) then cannot be dictated."
 				},
+				"yana.effects.rim": {
+					"type": "boolean",
+					"default": true,
+					"description": "A prism-coloured rim around the chat box while it has focus."
+				},
 				"yana.look.radius": {
 					"type": "string",
 					"default": "default",

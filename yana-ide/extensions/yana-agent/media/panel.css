@@ -1103,3 +1103,14 @@ html[data-motion="calm"] .wordmark { animation-duration: 18s; }
 .companion.cape::before { content: ''; position: absolute; left: -10px; right: -10px; bottom: 2px; height: 10px; border-radius: 6px; background: linear-gradient(90deg, #ff5c5c, #ffb300, #ffe27a, #4caf50, #38bdf8, #a78bfa); filter: blur(0.5px); opacity: 0.9; animation: cape-wave 1.2s ease-in-out infinite alternate; }
 @keyframes cape-wave { from { transform: skewX(-8deg); } to { transform: skewX(8deg); } }
 .turn-outline[hidden] { display: none; }
+
+/* Prism rim: a slowly turning spectrum around the chat box while it has focus or Yana is working */
+@property --rim-angle { syntax: '<angle>'; inherits: false; initial-value: 0deg; }
+@keyframes rim-spin { to { --rim-angle: 360deg; } }
+.composer-box::after { content: ''; position: absolute; inset: -1px; border-radius: inherit; padding: 1.5px; pointer-events: none; opacity: 0; transition: opacity 0.3s ease;
+	background: conic-gradient(from var(--rim-angle), #ff5c5c, #ffb300, #ffe27a, #4caf50, #38bdf8, #a78bfa, #ff5c5c);
+	-webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask-composite: exclude;
+	animation: rim-spin 7s linear infinite; }
+.composer-box:focus-within::after, .composer-box.drag-over::after { opacity: 0.85; }
+html[data-rim="off"] .composer-box::after { display: none; }
+html[data-motion="calm"] .composer-box::after { animation-duration: 16s; }

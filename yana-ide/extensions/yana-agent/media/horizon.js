@@ -24,6 +24,7 @@
 		else root.style.removeProperty('--y-mono');
 		root.style.setProperty('--y-liga', fx.ligatures ? 'normal' : 'none');
 		root.dataset.motion = fx.motion || 'full';
+		root.dataset.rim = fx.rim === false ? 'off' : 'on';
 	}
 	const HEIGHT_SHARE = 0.55;
 
