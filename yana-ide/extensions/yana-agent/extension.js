@@ -32,6 +32,7 @@ const MAX_HISTORY_MESSAGES = 40; // 20 lượt hỏi đáp gần nhất gửi k�
 const WORKTREE_TASKS = 'yana.worktree.tasks'; // task text waiting for the window of a new worktree
 
 const effects = require('./features/effects');
+const { getActiveLanguage } = require('./features/language');
 const PLAN_HINT = '[Plan Mode - Do not edit any files or execute write commands. Only analyze and provide a step-by-step plan]';
 
 class YanaPanel {
@@ -65,6 +66,7 @@ class YanaPanel {
 		this.post({
 			type: 'state',
 			fx: effects.options(),
+			language: getActiveLanguage(),
 			suggestions: vscode.workspace.getConfiguration('yana').get('suggestions', false),
 			dictation: dictate.available(),
 			effort: Boolean(this.effortReady) && takesEffort(provider, model),
@@ -178,7 +180,7 @@ class YanaPanel {
 		const fxCss = webview.asWebviewUri(vscode.Uri.joinPath(media, 'fx.css'));
 		const historyCss = webview.asWebviewUri(vscode.Uri.joinPath(media, 'history-view.css'));
 		const js = webview.asWebviewUri(vscode.Uri.joinPath(media, 'panel.js'));
-		const usageScripts = ['effort-slider-setup.js', 'vendor/obsidian-prism/effort-slider-effort-i18n.js', 'vendor/obsidian-prism/effort-slider-upstream-client.js', 'vendor/obsidian-prism/ripple-core.js', 'horizon.js', 'companion.js', 'model-grid.js', 'vendor/obsidian-prism/capsule-skin.js', 'vendor/obsidian-prism/vial-core.js', 'usage-vial.js']
+		const usageScripts = ['i18n.js', 'i18n-vi.js', 'i18n-ko.js', 'effort-slider-setup.js', 'vendor/obsidian-prism/effort-slider-effort-i18n.js', 'vendor/obsidian-prism/effort-slider-upstream-client.js', 'vendor/obsidian-prism/ripple-core.js', 'horizon.js', 'companion.js', 'model-grid.js', 'vendor/obsidian-prism/capsule-skin.js', 'vendor/obsidian-prism/vial-core.js', 'usage-vial.js']
 			.map(file => `<script nonce="${nonce}" src="${webview.asWebviewUri(vscode.Uri.joinPath(media, file))}"></script>`).join('');
 		const slashJs = webview.asWebviewUri(vscode.Uri.joinPath(media, 'slash.js'));
 		const checkpointJs = webview.asWebviewUri(vscode.Uri.joinPath(media, 'checkpoint-card.js'));

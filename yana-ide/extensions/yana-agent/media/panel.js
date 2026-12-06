@@ -1162,6 +1162,7 @@
 		const wasBusy = ui.busy;
 		ui.busy = state.busy;
 		ui.fx = state.fx || {};
+		window.YanaI18n?.set(state.language);
 		ui.suggestions = Boolean(state.suggestions);
 		ui.companion = ui.fx.companion !== false;
 		document.body.classList.toggle('fx-no-flow', ui.fx.wordmark === false);
