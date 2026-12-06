@@ -56,15 +56,17 @@ jobs:
         run: |
           if [[ ! "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then echo "version must look like 1.1.3, got: $VERSION"; exit 1; fi
 
-      - name: Checkout Yana Studio
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
-        with:
-          persist-credentials: false
-
+      # Before the checkout on purpose: the Windows runner converts line endings to CRLF by default, which breaks the
+      # shell scripts and the small lists they read. Long paths: the Code-OSS tree has very long file names.
       - name: Git settings for a huge tree
         run: |
           git config --global core.longpaths true
           git config --global core.autocrlf false
+
+      - name: Checkout Yana Studio
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
 
       - name: Read the pinned Code-OSS version
         id: lock

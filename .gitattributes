@@ -2,3 +2,6 @@ yana-ide/patches/*.patch text eol=lf
 yana-ide/scripts/*.sh text eol=lf
 yana-ide/dictate/*.sh text eol=lf
 *.sh text eol=lf
+yana-ide/removed-extensions.txt text eol=lf
+yana-ide/upstream.lock text eol=lf
+yana-ide/product.overrides.json text eol=lf

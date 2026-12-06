@@ -18,7 +18,8 @@ sync_dir() {
 	fi
 }
 
-expected_commit="$(grep '^commit=' "$IDE_DIR/upstream.lock" | cut -d= -f2)"
+# Windows runners may hand over CRLF files: a carriage return must never become part of a name or a commit.
+expected_commit="$(grep '^commit=' "$IDE_DIR/upstream.lock" | cut -d= -f2 | tr -d '\r')"
 actual_commit="$(git -C "$VSCODE_DIR" rev-parse HEAD)"
 if [[ "$actual_commit" != "$expected_commit" ]]; then
 	echo "[yana-ide] upstream commit $actual_commit khác lock $expected_commit" >&2
@@ -29,6 +30,7 @@ fi
 # Không xoá thư mục: chỉ đổi tên package.json để bộ quét extension bỏ qua.
 removed_extensions=()
 while IFS= read -r name; do
+	name="${name%$'\r'}"
 	[[ -n "$name" ]] && removed_extensions+=("$name")
 done < "$IDE_DIR/removed-extensions.txt"
 
