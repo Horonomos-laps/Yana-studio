@@ -1,0 +1,51 @@
+'use strict';
+// .github/workflows/yana-ide-windows.yml: guard rails for the Windows build, checked without running it.
+const assert = require('node:assert');
+const fs = require('node:fs');
+const path = require('node:path');
+
+const repo = path.join(__dirname, '../..');
+const workflow = fs.readFileSync(path.join(repo, '.github/workflows/yana-ide-windows.yml'), 'utf8');
+const product = JSON.parse(fs.readFileSync(path.join(repo, 'yana-ide/product.overrides.json'), 'utf8'));
+
+// It only ever runs when the owner starts it, and it never publishes anything.
+const on = /^on:\n([\s\S]*?)\n\npermissions:/m.exec(workflow)?.[1] || '';
+assert.match(on, /workflow_dispatch:/);
+assert.ok(!/\b(push|pull_request|schedule|release|workflow_run):/.test(on), 'no automatic trigger');
+assert.match(workflow, /^permissions:\n  contents: read$/m, 'read-only token');
+assert.ok(!/gh release create|action-gh-release|gh release upload|contents: write/.test(workflow), 'the workflow publishes nothing');
+
+// Every action is pinned to a commit.
+for (const line of workflow.split('\n').filter(line => /^\s*(-\s+)?uses:/.test(line))) {
+	assert.match(line, /uses:\s+[\w./-]+@[0-9a-f]{40}\b/, `unpinned action: ${line.trim()}`);
+}
+
+// Windows names come from the product, not from a guess.
+assert.strictEqual(product.nameShort, 'Yana Studio');
+assert.ok(workflow.includes(`"${product.nameShort}.exe"`), 'the check looks for the real executable name');
+assert.ok(!workflow.includes('Code - OSS.exe'), 'no leftover upstream executable name');
+assert.ok(product.win32DirName && product.win32AppUserModelId && product.win32MutexName, 'product has its Windows identity');
+
+// The things the build must do, in order.
+const order = ['Apply the Yana parts', 'Install the office tools dependencies', 'Install Code-OSS dependencies', 'Build the Windows app', 'Add yana-rt.exe', 'Check the build holds', 'Zip it'];
+let at = -1;
+for (const step of order) {
+	const next = workflow.indexOf(`name: ${step}`);
+	assert.ok(next > at, `step out of order or missing: ${step}`);
+	at = next;
+}
+assert.match(workflow, /vscode-win32-x64-min/);
+assert.match(workflow, /runs-on: windows-latest/);
+assert.match(workflow, /yana-rt-windows-x64\.exe/);
+assert.match(workflow, /sha256/);
+assert.match(workflow, /core\.longpaths true/);
+assert.ok(!/swift|xcodebuild|yana-app/i.test(workflow.replace(/The Mac edition[^\n]*\n/, '').replace(/no Swift app/i, '')), 'no Swift app in the Windows build');
+
+// Mac-only files must not ride along into the Windows zip: the job checks for them by name.
+assert.match(workflow, /-name '\*darwin\*'/);
+
+// The icon the prepare script copies exists and is a real .ico.
+const ico = fs.readFileSync(path.join(repo, 'yana-ide/branding/yana.ico'));
+assert.deepStrictEqual([...ico.subarray(0, 4)], [0, 0, 1, 0], 'ICO header');
+assert.ok(ico.readUInt16LE(4) >= 6, 'several icon sizes');
+console.log('windows-workflow: PASS');
