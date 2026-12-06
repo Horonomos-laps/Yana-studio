@@ -1457,7 +1457,14 @@
 	}
 	function showThinkingTranslation(data) {
 		const target = document.querySelector(`.thinking-translated[data-id="${CSS.escape(String(data.id))}"]`);
-		if (target) target.textContent = data.error || data.text;
+		if (!target) return;
+		target.textContent = data.error || data.text;
+		if (data.error) target.append(button('diagnose-btn', 'Diagnose', () => { target.textContent = 'Checking…'; vscode.postMessage({ type: 'thinking.diagnose' }); ui.diagnoseTarget = target; }, 'Check the runtime, the provider and a tiny round trip'));
+	}
+	function showDiagnosis(data) {
+		const target = ui.diagnoseTarget;
+		if (!target || !target.isConnected) return;
+		target.replaceChildren(...(data.steps || []).map(step => el('div', step.ok ? 'diag-ok' : 'diag-bad', `${step.ok ? '✓' : '✕'} ${step.name}${step.detail ? ': ' + step.detail : ''}`)));
 	}
 
 	function renderReply(force) {
@@ -1842,6 +1849,7 @@
 		else if (data?.type === 'conversation') { historyView?.close(); renderConversation(data); }
 		else if (data?.type === 'history') { renderRecent(data.items); historyView?.update(data.items, data.open === true); }
 		else if (data?.type === 'thinking.translated') { showThinkingTranslation(data); }
+		else if (data?.type === 'thinking.diagnosed') { showDiagnosis(data); }
 		else if (data?.type === 'enhanced') { applyEnhanced(data); }
 		else if (data?.type === 'side.answer') { showAside(data); }
 		else if (data?.type === 'suggestions') { showSuggestions(data); }

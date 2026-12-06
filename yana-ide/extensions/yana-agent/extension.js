@@ -310,6 +310,7 @@ class YanaPanel {
 			case 'checkpoint.diff': return this.diffCheckpoint(String(message.id || ''), String(message.path || ''));
 			case 'worktree.new': return this.newWorktreeAgent();
 			case 'side.ask': return this.askSide(String(message.id || ''), String(message.quote || ''), String(message.question || ''));
+			case 'thinking.diagnose': return this.diagnoseTranslation();
 			case 'thinking.translate': return this.translateThinking(String(message.id || ''), String(message.text || ''));
 			case 'suggest': return this.suggest(String(message.id || ''), String(message.request || ''), String(message.reply || ''));
 			case 'enhance': return this.enhancePrompt(String(message.text || ''));
@@ -841,6 +842,15 @@ class YanaPanel {
 		} catch (error) {
 			this.post({ type: 'side.answer', id, error: error.message });
 		}
+	}
+
+	// One-click check behind the thinking translation: reports each step without ever showing a key.
+	async diagnoseTranslation() {
+		const steps = await require('./features/diagnose').run({
+			prepare: () => this.sideOptions(),
+			roundTrip: options => oneshot.translate(startTurn, options, 'Hello', getActiveLanguage())
+		});
+		this.post({ type: 'thinking.diagnosed', steps });
 	}
 
 	// Translates a model's thinking text into the panel language, away from the project and the conversation.

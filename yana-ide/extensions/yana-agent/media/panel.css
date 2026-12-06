@@ -1089,3 +1089,7 @@ html[data-motion="calm"] .wordmark { animation-duration: 18s; }
 .turn-outline-empty { padding: 8px; font-size: 12px; opacity: 0.6; }
 .compact-chip { font-size: 12px; padding: 5px 12px; border-radius: calc(14px * var(--y-rs, 1)); background: var(--y-container); color: var(--y-text); border: 1px solid var(--y-border-strong); }
 .compact-chip:hover { background: var(--y-base); }
+
+.diagnose-btn { margin-left: 8px; font-size: 11px; padding: 1px 8px; background: var(--y-container); color: var(--y-text); border: 1px solid var(--y-border-strong); border-radius: calc(4px * var(--y-rs, 1)); }
+.diag-ok { color: var(--y-mint); font-size: 12px; }
+.diag-bad { color: var(--y-danger, #e5484d); font-size: 12px; }
