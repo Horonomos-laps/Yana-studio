@@ -16,6 +16,9 @@ const SIDE_SYSTEM = [
 	'Answer briefly and plainly, in the language of the question. Do not use tools and do not change anything.'
 ].join('\n');
 
+const MAX_TRANSLATE_CHARS = 8_000;
+const LANGUAGE_NAMES = { vi: 'Vietnamese', ko: 'Korean', en: 'English', ja: 'Japanese', zh: 'Chinese', es: 'Spanish', fr: 'French', de: 'German', tr: 'Turkish' };
+
 const SUGGEST_SYSTEM = [
 	`Suggest ${SUGGESTION_COUNT} short follow-up requests the user could send next to a coding agent, based on the exchange below.`,
 	'Write each as a first-person request of at most 12 words, in the language the user wrote in.',
@@ -70,4 +73,16 @@ async function suggestNext(start, options, request, reply) {
 	return parseSuggestions(await run(start, options, SUGGEST_SYSTEM, `User asked:\n${asked}\n\nAgent replied:\n${answered}`));
 }
 
-module.exports = { askAside, suggestNext, parseSuggestions };
+// Translates the text a model wrote while it was thinking, so the person can read it in their language.
+async function translate(start, options, text, language) {
+	const source = String(text || '').trim();
+	if (!source) throw new Error('Nothing to translate.');
+	if (source.length > MAX_TRANSLATE_CHARS) throw new Error(`Too long to translate (up to ${MAX_TRANSLATE_CHARS} characters).`);
+	const name = LANGUAGE_NAMES[String(language || 'en').toLowerCase().split('-')[0]] || 'English';
+	const system = `Translate the user's text into ${name}. Keep code, file names, commands and proper names unchanged. Reply with the translation only. Do not use tools.`;
+	const answer = await run(start, options, system, source);
+	if (!answer) throw new Error('The model returned nothing.');
+	return answer.slice(0, MAX_ANSWER_CHARS);
+}
+
+module.exports = { askAside, suggestNext, parseSuggestions, translate };

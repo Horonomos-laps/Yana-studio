@@ -309,6 +309,7 @@ class YanaPanel {
 			case 'checkpoint.diff': return this.diffCheckpoint(String(message.id || ''), String(message.path || ''));
 			case 'worktree.new': return this.newWorktreeAgent();
 			case 'side.ask': return this.askSide(String(message.id || ''), String(message.quote || ''), String(message.question || ''));
+			case 'thinking.translate': return this.translateThinking(String(message.id || ''), String(message.text || ''));
 			case 'suggest': return this.suggest(String(message.id || ''), String(message.request || ''), String(message.reply || ''));
 			case 'enhance': return this.enhancePrompt(String(message.text || ''));
 			case 'skills.list': return this.post({
@@ -838,6 +839,15 @@ class YanaPanel {
 			this.post({ type: 'side.answer', id, text: await oneshot.askAside(startTurn, await this.sideOptions(), quote, question) });
 		} catch (error) {
 			this.post({ type: 'side.answer', id, error: error.message });
+		}
+	}
+
+	// Translates a model's thinking text into the panel language, away from the project and the conversation.
+	async translateThinking(id, text) {
+		try {
+			this.post({ type: 'thinking.translated', id, text: await oneshot.translate(startTurn, await this.sideOptions(), text, getActiveLanguage()) });
+		} catch (error) {
+			this.post({ type: 'thinking.translated', id, error: error.message });
 		}
 	}
 

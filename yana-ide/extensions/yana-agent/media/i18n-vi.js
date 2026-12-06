@@ -294,9 +294,15 @@ window.YanaStrings.vi = {
 		'Folder name': 'Tên thư mục',
 		'no project': 'không dự án',
 		'no folder': 'chưa mở thư mục',
+		'Thinking': 'Suy luận',
+		'Translate': 'Dịch',
+		'Translating...': 'Đang dịch...',
+		'Translate this into the panel language': 'Dịch phần này sang ngôn ngữ của bảng chat',
+		'Rate limit left': 'Giới hạn tốc độ còn lại',
 		'Done': 'Xong'
 	},
 	patterns: [
+		['^(.+)/(.+) requests · (.+)/(.+) tokens$', '$1/$2 yêu cầu · $3/$4 token'],
 		['^(\\d+) files? changed in this turn$', '$1 tệp đã đổi trong lượt này'],
 		['^(\\d+) proposed file changes$', '$1 thay đổi tệp được đề xuất'],
 		['^Apply all \\((\\d+)\\)$', 'Áp dụng tất cả ($1)'],

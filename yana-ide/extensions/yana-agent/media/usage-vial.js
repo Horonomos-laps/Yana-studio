@@ -9,7 +9,7 @@
 	const MAX_FRAME_SECONDS = 0.05;
 
 	const short = n => (n >= 1e6 ? `${+(n / 1e6).toFixed(1)}M` : n >= 1e3 ? `${+(n / 1e3).toFixed(1)}K` : String(n));
-	const empty = () => ({ used: 0, input: 0, output: 0, cacheRead: 0, cacheWrite: 0, speed: 0, totalIn: 0, totalOut: 0 });
+	const empty = () => ({ rate: null, used: 0, input: 0, output: 0, cacheRead: 0, cacheWrite: 0, speed: 0, totalIn: 0, totalOut: 0 });
 
 	function create({ el, button, anchor, fill, text, post }) {
 		let data = empty();
@@ -49,6 +49,7 @@
 				['Cache write', short(data.cacheWrite)],
 				['Cache hit', data.cacheRead && prompt ? `${Math.round((data.cacheRead / prompt) * 100)}%` : 'none reported'],
 				['Output speed', data.speed ? `${data.speed} tokens/s` : 'unknown'],
+				...(data.rate ? [['Rate limit left', `${short(data.rate.requests_remaining)}/${short(data.rate.requests_limit)} requests · ${short(data.rate.tokens_remaining)}/${short(data.rate.tokens_limit)} tokens`]] : []),
 				['This chat', `${short(data.totalIn)} in, ${short(data.totalOut)} out`]
 			];
 		}
@@ -130,6 +131,7 @@
 				const cacheWrite = event.cache_write_tokens || 0;
 				data.totalIn += input;
 				data.totalOut += output;
+				if (event.rate_limit) data.rate = event.rate_limit;
 				const seconds = firstText ? (performance.now() - firstText) / 1000 : 0;
 				firstText = 0;
 				if (!input && !cacheRead) return renderMeter();

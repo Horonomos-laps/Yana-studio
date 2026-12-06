@@ -294,9 +294,15 @@ window.YanaStrings.ko = {
 		'Folder name': '폴더 이름',
 		'no project': '프로젝트 없음',
 		'no folder': '폴더 없음',
+		'Thinking': '추론',
+		'Translate': '번역',
+		'Translating...': '번역 중...',
+		'Translate this into the panel language': '패널 언어로 번역',
+		'Rate limit left': '남은 속도 제한',
 		'Done': '완료'
 	},
 	patterns: [
+		['^(.+)/(.+) requests · (.+)/(.+) tokens$', '$1/$2 요청 · $3/$4 token'],
 		['^(\\d+) files? changed in this turn$', '이번 턴에서 파일 $1개 변경'],
 		['^(\\d+) proposed file changes$', '제안된 파일 변경 $1개'],
 		['^Apply all \\((\\d+)\\)$', '모두 적용 ($1)'],

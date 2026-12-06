@@ -1355,6 +1355,37 @@
 	}
 
 	// force: vẽ lại phiên đã lưu thì luôn vẽ, kể cả khi cờ bôi đen đang bật.
+	// Models that think aloud wrap it in <think>...</think>. It is shown apart from the answer, folded when finished,
+	// with a button that translates it into the panel language. The answer (copy, speak) never includes it.
+	function splitThinking(text) {
+		const match = /^\s*<think>([\s\S]*?)(<\/think>|$)/.exec(text);
+		if (!match) return { thinking: '', answer: text, open: false };
+		return { thinking: match[1].trim(), answer: text.slice(match[0].length).trimStart(), open: !match[2] };
+	}
+	let thinkSeq = 0;
+	function thinkingBlock(thinking, streaming) {
+		const details = el('details', 'thinking');
+		details.open = streaming || ui.thinkOpen === true;
+		details.addEventListener('toggle', () => { if (!streaming) ui.thinkOpen = details.open; });
+		details.append(el('summary', 'thinking-title', 'Thinking'));
+		details.append(el('div', 'thinking-text', thinking));
+		if (!streaming) {
+			const translated = el('div', 'thinking-translated');
+			const go = button('thinking-translate', 'Translate', () => {
+				const id = 'tt' + (++thinkSeq);
+				translated.dataset.id = id;
+				translated.textContent = 'Translating...';
+				vscode.postMessage({ type: 'thinking.translate', id, text: thinking });
+			}, 'Translate this into the panel language');
+			details.append(go, translated);
+		}
+		return details;
+	}
+	function showThinkingTranslation(data) {
+		const target = document.querySelector(`.thinking-translated[data-id="${CSS.escape(String(data.id))}"]`);
+		if (target) target.textContent = data.error || data.text;
+	}
+
 	function renderReply(force) {
 		renderTimer = 0;
 		if (isUserSelecting && !force) {
@@ -1363,9 +1394,12 @@
 		}
 		const block = replyBlock();
 		const savedSel = getSelectionRangeInfo(block);
-		block.replaceChildren(window.YanaMarkdown.render(ui.replyText));
+		const parts = splitThinking(ui.replyText);
+		block.replaceChildren();
+		if (parts.thinking) block.append(thinkingBlock(parts.thinking, parts.open));
+		block.append(window.YanaMarkdown.render(parts.answer));
 		const actionToolbar = el('div', 'reply-action-bar');
-		const textToCopy = ui.replyText;
+		const textToCopy = parts.answer;
 		const copyBtn = button('reply-action-btn mono', 'Copy', () => {
 			navigator.clipboard.writeText(textToCopy).then(() => {
 				copyBtn.textContent = '✓ Copied';
@@ -1732,6 +1766,7 @@
 		else if (data?.type === 'event') renderEvent(data.event);
 		else if (data?.type === 'conversation') { historyView?.close(); renderConversation(data); }
 		else if (data?.type === 'history') { renderRecent(data.items); historyView?.update(data.items, data.open === true); }
+		else if (data?.type === 'thinking.translated') { showThinkingTranslation(data); }
 		else if (data?.type === 'enhanced') { applyEnhanced(data); }
 		else if (data?.type === 'side.answer') { showAside(data); }
 		else if (data?.type === 'suggestions') { showSuggestions(data); }
