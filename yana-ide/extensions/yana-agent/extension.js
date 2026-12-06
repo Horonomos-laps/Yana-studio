@@ -13,6 +13,7 @@ const skills = require('./features/skills');
 const checkpoints = require('./features/checkpoints');
 const worktrees = require('./features/worktrees');
 const prompts = require('./features/enhance');
+const oneshot = require('./features/oneshot');
 const EFFORT_MODEL = /^claude-(opus-4-[5-8]|opus-5|sonnet-5|sonnet-4-6|haiku-5|fable-5)/;
 const XHIGH_MODEL = /^claude-(opus-4-[78]|opus-5|sonnet-5|haiku-5|fable-5)/;
 const takesEffort = (provider, model) => provider === 'anthropic' && EFFORT_MODEL.test(model || models.info(provider)?.defaultModel || '');
@@ -31,6 +32,7 @@ const MAX_HISTORY_MESSAGES = 40; // 20 lượt hỏi đáp gần nhất gửi k�
 const WORKTREE_TASKS = 'yana.worktree.tasks'; // task text waiting for the window of a new worktree
 
 const effects = require('./features/effects');
+const { getActiveLanguage } = require('./features/language');
 const PLAN_HINT = '[Plan Mode - Do not edit any files or execute write commands. Only analyze and provide a step-by-step plan]';
 
 class YanaPanel {
@@ -64,6 +66,9 @@ class YanaPanel {
 		this.post({
 			type: 'state',
 			fx: effects.options(),
+			chatMode: conversations.getMode() === 'chat',
+			language: getActiveLanguage(),
+			suggestions: vscode.workspace.getConfiguration('yana').get('suggestions', false),
 			dictation: dictate.available(),
 			effort: Boolean(this.effortReady) && takesEffort(provider, model),
 			effortXhigh: XHIGH_MODEL.test(model || models.info(provider)?.defaultModel || ''),
@@ -127,6 +132,7 @@ class YanaPanel {
 				return conversations.select(id);
 			case 'history.pin': return conversations.pin(id, message.pinned === true);
 			case 'history.rename': return conversations.rename(id, String(message.title || ''));
+			case 'history.folder': return conversations.setFolder(id, String(message.folder || ''));
 			case 'history.delete': {
 				const item = conversations.summaries().find(entry => entry.id === id);
 				if (!item || (this.active && item.active)) return;
@@ -139,7 +145,30 @@ class YanaPanel {
 	}
 
 	// System prompt của hội thoại mới: Project Memory + hướng dẫn của trợ lý đang chọn.
+	// Code mode works in the open folder. Chat mode is for everyday questions: no folder, read-only, its own history.
+	get chat() {
+		return conversations.getMode() === 'chat';
+	}
+
+	get chatSandbox() {
+		const dir = require('node:path').join(this.context.globalStorageUri.fsPath, 'chat-sandbox');
+		require('node:fs').mkdirSync(dir, { recursive: true, mode: 0o700 });
+		return dir;
+	}
+
+	async setChatMode(next) {
+		if (this.active) return vscode.window.showInformationMessage('Wait for the current turn to finish, or stop it, before switching mode.');
+		await conversations.setMode(next);
+		this.showConversation(true);
+		this.postHistory(false);
+		this.postState();
+	}
+
 	systemFor(root) {
+		if (this.chat) {
+			const chatItems = this.context.globalState.get('yana.assistants.v1', this.defaultAssistants());
+			return composeSystem('', instructionsOf(chatItems, this.context.globalState.get('yana.assistants.selected', chatItems[0]?.id || ''))) || '';
+		}
 		const items = this.context.globalState.get('yana.assistants.v1', this.defaultAssistants());
 		const selectedId = this.context.globalState.get('yana.assistants.selected', items[0]?.id || '');
 		const base = composeSystem(memorySystem(root), instructionsOf(items, selectedId));
@@ -173,12 +202,14 @@ class YanaPanel {
 		const editsJs = webview.asWebviewUri(vscode.Uri.joinPath(media, 'edits.js'));
 		const promptQueueJs = webview.asWebviewUri(vscode.Uri.joinPath(media, 'prompt-queue.js'));
 		const historyJs = webview.asWebviewUri(vscode.Uri.joinPath(media, 'history-view.js'));
+		const folderTreeJs = webview.asWebviewUri(vscode.Uri.joinPath(media, 'folder-tree.js'));
 		const fxCss = webview.asWebviewUri(vscode.Uri.joinPath(media, 'fx.css'));
 		const historyCss = webview.asWebviewUri(vscode.Uri.joinPath(media, 'history-view.css'));
 		const js = webview.asWebviewUri(vscode.Uri.joinPath(media, 'panel.js'));
-		const usageScripts = ['effort-slider-setup.js', 'vendor/obsidian-prism/effort-slider-effort-i18n.js', 'vendor/obsidian-prism/effort-slider-upstream-client.js', 'vendor/obsidian-prism/ripple-core.js', 'horizon.js', 'companion.js', 'model-grid.js', 'vendor/obsidian-prism/capsule-skin.js', 'vendor/obsidian-prism/vial-core.js', 'usage-vial.js']
+		const usageScripts = ['i18n.js', 'i18n-vi.js', 'i18n-ko.js', 'effort-slider-setup.js', 'vendor/obsidian-prism/effort-slider-effort-i18n.js', 'vendor/obsidian-prism/effort-slider-upstream-client.js', 'vendor/obsidian-prism/ripple-core.js', 'horizon.js', 'companion-props.js', 'companion.js', 'model-grid.js', 'vendor/obsidian-prism/capsule-skin.js', 'vendor/obsidian-prism/vial-core.js', 'usage-vial.js']
 			.map(file => `<script nonce="${nonce}" src="${webview.asWebviewUri(vscode.Uri.joinPath(media, file))}"></script>`).join('');
 		const slashJs = webview.asWebviewUri(vscode.Uri.joinPath(media, 'slash.js'));
+		const commandsJs = webview.asWebviewUri(vscode.Uri.joinPath(media, 'commands.js'));
 		const checkpointJs = webview.asWebviewUri(vscode.Uri.joinPath(media, 'checkpoint-card.js'));
 		const emblem = webview.asWebviewUri(vscode.Uri.joinPath(media, 'yana-emblem.svg'));
 		const csp = `default-src 'none'; style-src ${webview.cspSource} 'unsafe-inline'; img-src ${webview.cspSource} data: blob: https:; script-src 'nonce-${nonce}'; font-src ${webview.cspSource};`;
@@ -186,7 +217,7 @@ class YanaPanel {
 <meta http-equiv="Content-Security-Policy" content="${csp}">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <link rel="stylesheet" href="${css}"><link rel="stylesheet" href="${fxCss}"><link rel="stylesheet" href="${historyCss}"></head>
-<body data-emblem="${emblem}"><div id="app"></div><script nonce="${nonce}" src="${markdown}"></script><script nonce="${nonce}" src="${assistantsJs}"></script><script nonce="${nonce}" src="${voiceJs}"></script><script nonce="${nonce}" src="${mentionsJs}"></script><script nonce="${nonce}" src="${slashJs}"></script><script nonce="${nonce}" src="${auditViewJs}"></script><script nonce="${nonce}" src="${editsJs}"></script><script nonce="${nonce}" src="${checkpointJs}"></script><script nonce="${nonce}" src="${promptQueueJs}"></script><script nonce="${nonce}" src="${historyJs}"></script>${usageScripts}<script nonce="${nonce}" src="${js}"></script></body></html>`;
+<body data-emblem="${emblem}"><div id="app"></div><script nonce="${nonce}" src="${markdown}"></script><script nonce="${nonce}" src="${assistantsJs}"></script><script nonce="${nonce}" src="${voiceJs}"></script><script nonce="${nonce}" src="${mentionsJs}"></script><script nonce="${nonce}" src="${commandsJs}"></script><script nonce="${nonce}" src="${slashJs}"></script><script nonce="${nonce}" src="${auditViewJs}"></script><script nonce="${nonce}" src="${editsJs}"></script><script nonce="${nonce}" src="${checkpointJs}"></script><script nonce="${nonce}" src="${promptQueueJs}"></script><script nonce="${nonce}" src="${folderTreeJs}"></script><script nonce="${nonce}" src="${historyJs}"></script>${usageScripts}<script nonce="${nonce}" src="${js}"></script></body></html>`;
 	}
 
 	async onMessage(message) {
@@ -207,7 +238,9 @@ class YanaPanel {
 			case 'history.open':
 			case 'history.pin':
 			case 'history.rename':
+			case 'history.folder':
 			case 'history.delete': return this.onHistoryMessage(message);
+			case 'mode.set': return this.setChatMode(message.mode === 'chat' ? 'chat' : 'code');
 			case 'settings': return vscode.commands.executeCommand('yana.settings.open');
 			case 'send': return this.send(String(message.text || ''), Array.isArray(message.images) ? message.images : [], message.mode === 'plan' ? 'plan' : 'act', Array.isArray(message.files) ? message.files : []);
 			case 'decide': return this.decide(String(message.approvalId || ''), message.decision === true);
@@ -263,6 +296,7 @@ class YanaPanel {
 						fullPath = path.join(folder.uri.fsPath, fullPath);
 					}
 					const uri = vscode.Uri.file(fullPath);
+					if (require('./features/viewer').canView(fullPath)) return vscode.commands.executeCommand('yana.viewer.open', uri);
 					return vscode.window.showTextDocument(uri).then(undefined, () => {
 						vscode.commands.executeCommand('vscode.open', uri);
 					});
@@ -272,8 +306,15 @@ class YanaPanel {
 			case 'openSettings': return vscode.commands.executeCommand('yana.modelsRuntime.open');
 			case 'droppedUri': return this.handleDroppedUri(String(message.uri || ''));
 			case 'checkpoint.restore': return this.restoreCheckpoint(String(message.id || ''), message.redoOf ? String(message.redoOf) : undefined);
+			case 'checkpoint.patch': return checkpoints.patch(this.checkpointDir, vscode.workspace.workspaceFolders?.[0]?.uri.fsPath, String(message.id || ''), String(message.path || ''))
+				.then(lines => this.post({ type: 'checkpoint.patch', id: message.id, path: message.path, lines }))
+				.catch(error => this.post({ type: 'checkpoint.patch', id: message.id, path: message.path, lines: [], error: error.message }));
 			case 'checkpoint.diff': return this.diffCheckpoint(String(message.id || ''), String(message.path || ''));
 			case 'worktree.new': return this.newWorktreeAgent();
+			case 'side.ask': return this.askSide(String(message.id || ''), String(message.quote || ''), String(message.question || ''));
+			case 'thinking.diagnose': return this.diagnoseTranslation();
+			case 'thinking.translate': return this.translateThinking(String(message.id || ''), String(message.text || ''));
+			case 'suggest': return this.suggest(String(message.id || ''), String(message.request || ''), String(message.reply || ''));
 			case 'enhance': return this.enhancePrompt(String(message.text || ''));
 			case 'skills.list': return this.post({
 				type: 'skills',
@@ -603,10 +644,10 @@ class YanaPanel {
 		if (!this.binary) {
 			return { error: 'yana-rt not found. Set its path in the yana.runtimePath setting.' };
 		}
-		if (!folder) {
+		if (!folder && !this.chat) {
 			return { error: 'Open a folder before giving Yana a task.' };
 		}
-		if (!vscode.workspace.isTrusted) {
+		if (!this.chat && !vscode.workspace.isTrusted) {
 			return { error: 'This folder is in Restricted Mode. Trust it (Manage in the warning bar) before giving yana-rt a task, because yana-rt can run commands in this folder.' };
 		}
 		const { provider, model, baseUrl } = this.config();
@@ -623,7 +664,7 @@ class YanaPanel {
 		if (models.needsKey(provider) && !(await models.hasKey(provider))) {
 			return { error: `No API key for ${provider}. Run "Yana: Set Provider API Key".` };
 		}
-		return { cwd: folder.uri.fsPath, provider, model, baseUrl, key };
+		return { cwd: this.chat ? this.chatSandbox : folder.uri.fsPath, provider, model, baseUrl, key };
 	}
 
 	// Chế độ Plan, giới hạn độ dài và nhiệt độ. Chỉ gửi khi yana-rt hiểu; bản cũ sẽ từ chối trường lạ và làm hỏng cả lượt chat.
@@ -724,7 +765,7 @@ class YanaPanel {
 			payload.base_url = ready.baseUrl;
 			payload.custom_keyless = !ready.key;
 		}
-		await this.applyTurnControls(payload, mode);
+		await this.applyTurnControls(payload, this.chat ? 'plan' : mode);
 		const summaryLabel = text.trim() || (files.length > 0 ? `[${files.length} Attached File(s)]` : images.length === 1 ? '[Attached Image]' : `[${images.length} Images]`);
 		const checkpoint = await this.takeCheckpoint(ready.cwd, summaryLabel);
 		this.run({ ...ready, resume: false, payload, conversationId: conversation.id, checkpoint }, summaryLabel);
@@ -777,17 +818,59 @@ class YanaPanel {
 	}
 
 	// Rewrites the draft in the composer. Runs away from the project, in Plan Mode.
+	// Options for a read-only model turn away from the project: ready checks, new enough runtime, empty folder.
+	async sideOptions() {
+		const ready = await this.preflight();
+		if (ready.error) throw new Error(ready.error);
+		if (!(await supportsTurnControls(this.binary))) throw new Error('This yana-rt is too old to run it read-only. Install a newer one.');
+		const empty = require('node:path').join(this.context.globalStorageUri.fsPath, 'enhance-sandbox');
+		require('node:fs').mkdirSync(empty, { recursive: true, mode: 0o700 });
+		return { binary: this.binary, ...ready, cwd: empty };
+	}
+
 	async enhancePrompt(text) {
 		try {
-			const ready = await this.preflight();
-			if (ready.error) throw new Error(ready.error);
-			if (!(await supportsTurnControls(this.binary))) throw new Error('This yana-rt is too old to run it read-only. Install a newer one.');
-			const empty = require('node:path').join(this.context.globalStorageUri.fsPath, 'enhance-sandbox');
-			require('node:fs').mkdirSync(empty, { recursive: true, mode: 0o700 });
-			const result = await prompts.enhance(startTurn, { binary: this.binary, ...ready, cwd: empty }, text);
+			const result = await prompts.enhance(startTurn, await this.sideOptions(), text);
 			this.post({ type: 'enhanced', original: text, text: result });
 		} catch (error) {
 			this.post({ type: 'enhanced', original: text, error: error.message });
+		}
+	}
+
+	// A question about selected text, answered on the side: nothing is added to the conversation.
+	async askSide(id, quote, question) {
+		try {
+			this.post({ type: 'side.answer', id, text: await oneshot.askAside(startTurn, await this.sideOptions(), quote, question) });
+		} catch (error) {
+			this.post({ type: 'side.answer', id, error: error.message });
+		}
+	}
+
+	// One-click check behind the thinking translation: reports each step without ever showing a key.
+	async diagnoseTranslation() {
+		const steps = await require('./features/diagnose').run({
+			prepare: () => this.sideOptions(),
+			roundTrip: options => oneshot.translate(startTurn, options, 'Hello', getActiveLanguage())
+		});
+		this.post({ type: 'thinking.diagnosed', steps });
+	}
+
+	// Translates a model's thinking text into the panel language, away from the project and the conversation.
+	async translateThinking(id, text) {
+		try {
+			this.post({ type: 'thinking.translated', id, text: await oneshot.translate(startTurn, await this.sideOptions(), text, getActiveLanguage()) });
+		} catch (error) {
+			this.post({ type: 'thinking.translated', id, error: error.message });
+		}
+	}
+
+	// Follow-up ideas after a reply. Off by default because it costs one more model call per reply.
+	async suggest(id, request, reply) {
+		if (!vscode.workspace.getConfiguration('yana').get('suggestions', false)) return;
+		try {
+			this.post({ type: 'suggestions', id, items: await oneshot.suggestNext(startTurn, await this.sideOptions(), request, reply) });
+		} catch (error) {
+			console.warn('Yana suggestions skipped:', error.message);
 		}
 	}
 
@@ -795,7 +878,7 @@ class YanaPanel {
 
 	// A failed checkpoint never stops the turn; the turn just has no Undo.
 	async takeCheckpoint(cwd, label) {
-		if (!vscode.workspace.getConfiguration('yana').get('checkpoints', true)) return undefined;
+		if (this.chat || !vscode.workspace.getConfiguration('yana').get('checkpoints', true)) return undefined;
 		return checkpoints.snapshot(this.checkpointDir, cwd, `before: ${label}`).catch(error => {
 			console.warn('Yana checkpoint skipped:', error.message);
 			return undefined;
@@ -881,7 +964,7 @@ class YanaPanel {
 					// Lưu cả lượt chỉ dùng công cụ, bị huỷ hoặc báo lỗi (không có chữ trả lời) để mở lại phiên thấy đủ.
 					conversations.appendTurn(options.conversationId, task, reply, { events, status, tokens })
 						.catch(error => vscode.window.showErrorMessage(`Yana: could not save the conversation: ${error.message}`));
-					if (reply && options.cwd) {
+					if (reply && options.cwd && !this.chat) {
 						try {
 							const items = edits.propose(reply, options.cwd);
 							if (items && items.length > 0) {
@@ -913,6 +996,8 @@ function activate(context) {
 			}
 		}),
 		vscode.commands.registerCommand('yana.focus', () => vscode.commands.executeCommand('yana.panel.focus')),
+		vscode.commands.registerCommand('yana.settings.export', () => require('./features/settings-backup').exportSettings(context.extension.packageJSON).catch(error => vscode.window.showErrorMessage(`Backup failed: ${error.message}`))),
+		vscode.commands.registerCommand('yana.settings.import', () => require('./features/settings-backup').importSettings(context.extension.packageJSON).catch(error => vscode.window.showErrorMessage(`Restore failed: ${error.message}`))),
 		vscode.commands.registerCommand('yana.assistants.get', () => ({
 			items: context.globalState.get('yana.assistants.v1', panel.defaultAssistants()),
 			selectedId: context.globalState.get('yana.assistants.selected', ''),

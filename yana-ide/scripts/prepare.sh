@@ -8,6 +8,16 @@ IDE_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 VSCODE_DIR="${1:?usage: prepare.sh <vscode checkout>}"
 VSCODE_DIR="$(cd "$VSCODE_DIR" && pwd)"
 
+# Make DEST a copy of SRC: rsync where it exists (macOS, Linux), the Node stand-in where it does not (Windows runners).
+# Usage: sync_dir SRC DEST [--exclude NAME]
+sync_dir() {
+	if command -v rsync >/dev/null 2>&1; then
+		rsync -a --delete "${@:3}" "$1" "$2"
+	else
+		node "$IDE_DIR/scripts/sync-dir.mjs" "$@"
+	fi
+}
+
 expected_commit="$(grep '^commit=' "$IDE_DIR/upstream.lock" | cut -d= -f2)"
 actual_commit="$(git -C "$VSCODE_DIR" rev-parse HEAD)"
 if [[ "$actual_commit" != "$expected_commit" ]]; then
@@ -24,7 +34,8 @@ done < "$IDE_DIR/removed-extensions.txt"
 
 # Khôi phục đúng những file upstream mà patch, product.json và danh sách trên đụng tới.
 ICON_FILE="resources/darwin/code.icns"
-touched_files=("product.json" "$ICON_FILE")
+WIN_ICON_FILE="resources/win32/code.ico"
+touched_files=("product.json" "$ICON_FILE" "$WIN_ICON_FILE")
 WATERMARK_DIR="src/vs/workbench/browser/parts/editor/media"
 for variant in dark light hcDark hcLight; do
 	touched_files+=("$WATERMARK_DIR/letterpress-$variant.svg")
@@ -69,13 +80,15 @@ echo "[yana-ide] replaced editor watermark"
 
 # Icon app macOS: thay icon VS Code bằng thỏ Yana (branding/yana.icns, sinh từ scripts/make-icon.swift).
 cp "$IDE_DIR/branding/yana.icns" "$VSCODE_DIR/$ICON_FILE"
-echo "[yana-ide] replaced app icon"
+# Windows icon (the Windows build reads this one; on macOS it is simply not used).
+cp "$IDE_DIR/branding/yana.ico" "$VSCODE_DIR/$WIN_ICON_FILE"
+echo "[yana-ide] replaced app icons"
 
 # Mã workbench riêng của Yana (toàn file mới, nên chép vào thay vì viết thành patch).
 for part in "$IDE_DIR"/workbench/*/; do
 	name="$(basename "$part")"
 	mkdir -p "$VSCODE_DIR/src/vs/workbench/contrib/$name"
-	rsync -a --delete "$part" "$VSCODE_DIR/src/vs/workbench/contrib/$name/"
+	sync_dir "$part" "$VSCODE_DIR/src/vs/workbench/contrib/$name/"
 	echo "[yana-ide] copied workbench part $name"
 done
 
@@ -91,7 +104,7 @@ for ext in "$IDE_DIR"/extensions/*/; do
 	name="$(basename "$ext")"
 	mkdir -p "$VSCODE_DIR/extensions/$name"
 	# --delete: file đã xoá ở bản gốc cũng phải biến mất khỏi bản build. .claude/ là trạng thái hook cục bộ, không thuộc extension.
-	rsync -a --delete --exclude '.claude/' "$ext" "$VSCODE_DIR/extensions/$name/"
+	sync_dir "$ext" "$VSCODE_DIR/extensions/$name/" --exclude '.claude/'
 	echo "[yana-ide] copied extension $name"
 done
 

@@ -43,7 +43,7 @@
 		shown = starts.concat(rest).slice(0, LIMIT);
 		index = Math.min(index, Math.max(0, shown.length - 1));
 		popup.replaceChildren(...shown.map(row));
-		if (!shown.length) popup.textContent = skills.length ? 'No matching skill' : 'No skills found (core/skills or .claude/skills)';
+		if (!shown.length) popup.textContent = skills.length ? 'No matching command' : 'No skills found (core/skills or .claude/skills)';
 		popup.hidden = false;
 		popup.querySelector('.on')?.scrollIntoView?.({ block: 'nearest' });
 	}
@@ -66,6 +66,7 @@
 		init(inputElement, host, postMessage) {
 			input = inputElement;
 			post = postMessage;
+			skills = (window.YanaCommands?.LIST || []).slice();
 			popup = document.createElement('div');
 			popup.className = 'slash-popup';
 			popup.setAttribute('role', 'listbox');
@@ -85,7 +86,8 @@
 			input.dispatchEvent(new Event('input'));
 		},
 		set(items) {
-			skills = Array.isArray(items) ? items : [];
+			const builtins = window.YanaCommands?.LIST || [];
+			skills = builtins.concat((Array.isArray(items) ? items : []).filter(item => !builtins.some(command => command.id === item.id)));
 			if (!popup.hidden) render();
 		}
 	};

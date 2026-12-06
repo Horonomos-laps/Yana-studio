@@ -302,6 +302,8 @@
 		}));
 	}
 
+	const backdrop = window.YanaBackdrop?.start({ quiet: true });
+
 	function renderShell() {
 		const shell = el('div', 'settings-shell');
 		const sidebar = el('aside', 'sidebar');
@@ -316,7 +318,10 @@
 			btn.addEventListener('click', () => select(id));
 			group.append(btn);
 		}
-		sidebar.append(group);
+		const mark = el('div', 'wordmark small', 'Yana');
+		mark.setAttribute('role', 'img');
+		mark.setAttribute('aria-label', 'Yana');
+		sidebar.append(mark, group);
 
 		// Workspaces section
 		const wsSection = el('div', 'sidebar-section');
@@ -392,7 +397,10 @@
 	}
 
 	window.addEventListener('message', ({ data }) => {
-		if (data?.type === 'init') {
+		if (data?.type === 'fx') {
+			backdrop?.update(data.fx);
+		} else if (data?.type === 'init') {
+			backdrop?.update(data.fx);
 			if (data.language) currentLang = data.language;
 			renderShell();
 			select(data.tab || current);

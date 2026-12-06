@@ -97,7 +97,7 @@ function getI18n(lang) {
 		allUpToDate: (sVer, rtVer) => `Yana Studio (v${sVer}) and Yana Runtime (v${rtVer || '?'}) are both up to date.`,
 		studioFound: (newVer, curVer) => `A new release of Yana Studio is available: studio-v${newVer} (running: v${curVer})!`,
 		runtimeFound: (newVer, curVer) => `A new Yana Runtime core update is available: rt-v${newVer} (installed: v${curVer || 'none'})!`,
-		btnDownloadStudio: 'Download Installer (DMG / App)',
+		btnDownloadStudio: require('./edition').studioDownloadLabel(process.platform),
 		btnUpdateRuntime: 'Update Core Now',
 		btnChangelog: 'View Details',
 		btnLater: 'Later',
@@ -124,8 +124,8 @@ async function fetchLatestStudioRelease() {
 
 		for (const r of releases) {
 			const tag = r.tag_name || '';
-			const match = tag.match(/^studio-v(\d+\.\d+\.\d+)/i);
-			if (match) {
+			const match = tag.match(require('./edition').studioTagPattern(process.platform));
+			if (match && !r.draft && !r.prerelease && require('./edition').hasPlatformAsset(process.platform, r.assets)) {
 				return {
 					tag,
 					version: match[1],
@@ -199,7 +199,7 @@ async function fetchLatestRuntimeVersion() {
 // Studio shipped inside Yana.app (Contents/Applications/Yana Studio.app) is updated together with Yana by
 // the Yana app's own app-v* check; a separate studio-v* prompt here would offer the wrong download.
 function bundledInYanaApp() {
-	return vscode.env.appRoot.includes('.app/Contents/Applications/');
+	return require('./edition').bundledInApp(process.platform, vscode.env.appRoot);
 }
 
 async function checkStudioUpdate(silent, t) {
@@ -210,6 +210,11 @@ async function checkStudioUpdate(silent, t) {
 	if (!current) return false;
 
 	if (compareSemver(release.version, current) > 0) {
+		// The Windows edition updates itself: download, check, unpack, swap and restart (features/win-update-run.js).
+		if (process.platform === 'win32') {
+			await require('./win-update-run').offer(release, current, getActiveLanguage());
+			return true;
+		}
 		const choice = await vscode.window.showInformationMessage(
 			t.studioFound(release.version, current),
 			t.btnDownloadStudio,
@@ -249,6 +254,11 @@ async function checkRuntimeUpdate(silent, t) {
 }
 
 async function performRuntimeUpdate(targetVersion, t) {
+	// No cargo, bash or ~/.local/bin on the Windows build: show the release with yana-rt.exe and let the user take it from there.
+	if (process.platform === 'win32') {
+		await vscode.env.openExternal(vscode.Uri.parse('https://github.com/Horonomos-laps/Yana-AI/releases/latest'));
+		return;
+	}
 	return vscode.window.withProgress({
 		location: vscode.ProgressLocation.Notification,
 		title: t.updatingRuntime(targetVersion),

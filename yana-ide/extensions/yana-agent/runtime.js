@@ -14,13 +14,7 @@ const TURN_TIMEOUT_MS = 10 * 60 * 1000; // 10 phút mỗi turn, khớp bản Stu
 const KILL_GRACE_MS = 1500; // chờ SIGTERM trước khi SIGKILL
 const TERMINAL_TYPES = ['completed', 'awaiting_approval', 'cancelled', 'error'];
 const BIN_NAME = process.platform === 'win32' ? 'yana-rt.exe' : 'yana-rt';
-const SEARCH_DIRS = [
-	path.join(os.homedir(), '.local', 'bin'),
-	path.join(os.homedir(), '.cargo', 'bin'),
-	'/opt/homebrew/bin',
-	'/usr/local/bin',
-	...(process.resourcesPath ? [path.join(process.resourcesPath, 'runtime')] : [])
-];
+const SEARCH_DIRS = require('./features/edition').runtimeSearchDirs(process.platform, process.env, os.homedir(), process.resourcesPath);
 
 // Số lượt đang chạy, để hình nền (và sau này cầu nối) biết agent có đang làm việc không.
 const activity = new EventEmitter();

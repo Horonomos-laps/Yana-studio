@@ -74,6 +74,9 @@
 			{ "command": "yana.controlCenter.open", "title": "Yana Control Center", "category": "Yana", "icon": "$(dashboard)" },
 			{ "command": "yana.office.open", "title": "Open Office Tools", "category": "Yana", "icon": "$(file-pdf)" },
 			{ "command": "yana.settings.open", "title": "Yana Settings", "category": "Yana", "icon": "$(settings-gear)" },
+			{ "command": "yana.viewer.open", "title": "Open in Yana Viewer", "category": "Yana", "icon": "$(preview)" },
+			{ "command": "yana.settings.export", "title": "Back Up Yana Settings…", "category": "Yana" },
+			{ "command": "yana.settings.import", "title": "Restore Yana Settings…", "category": "Yana" },
 			{ "command": "yana.updates.check", "title": "Check for Updates…", "category": "Yana", "icon": "$(cloud-download)" },
 			{ "command": "yana.account.open", "title": "Account & Profile", "category": "Yana", "icon": "$(account)" },
 			{ "command": "yana.models.open", "title": "Models & Quota", "category": "Yana", "icon": "$(sparkle)" },
@@ -121,6 +124,9 @@
 			{ "command": "yana.tool.cost", "title": "Cost", "category": "Yana" }
 		],
 		"menus": {
+			"explorer/context": [
+				{ "command": "yana.viewer.open", "when": "resourceExtname =~ /^\\.(png|jpe?g|gif|webp|avif|svg|bmp|ico|mp4|webm|mov|m4v|ogv|mp3|wav|ogg|m4a|flac|aac|csv|tsv|jsonl|ndjson|ttf|otf|woff2?)$/i", "group": "navigation@50" }
+			],
 			"view/title": [
 				{ "command": "yana.settings.open", "when": "view == yana.home", "group": "navigation@0" },
 				{ "command": "yana.chat.new", "when": "view == yana.conversations", "group": "navigation@1" },
@@ -204,6 +210,52 @@
 					"default": false,
 					"description": "Dictation never sends audio to Apple. Languages without an on-device model on this Mac (often Korean) then cannot be dictated."
 				},
+				"yana.companion.species": {
+					"type": "string",
+					"default": "rabbit",
+					"enum": ["rabbit", "crab"],
+					"description": "Which little companion sits above the chat box: the Yana rabbit or a pixel crab."
+				},
+				"yana.effects.rim": {
+					"type": "boolean",
+					"default": true,
+					"description": "A prism-coloured rim around the chat box while it has focus."
+				},
+				"yana.look.radius": {
+					"type": "string",
+					"default": "default",
+					"enum": ["sharp", "default", "round"],
+					"description": "Corner radius of buttons, cards and bubbles in Yana's panels."
+				},
+				"yana.look.codeFont": {
+					"type": "string",
+					"default": "editor",
+					"enum": ["editor", "system", "sf-mono", "jetbrains", "fira"],
+					"description": "Monospace font in Yana's panels. 'editor' follows the editor font; the others fall back to the system monospace font when not installed."
+				},
+				"yana.look.ligatures": {
+					"type": "boolean",
+					"default": false,
+					"description": "Draw code ligatures (such as => and !=) in Yana's panels."
+				},
+				"yana.effects.glowStrength": {
+					"type": "string",
+					"default": "normal",
+					"enum": ["low", "normal", "high"],
+					"description": "Brightness of the blue glow under an empty chat."
+				},
+				"yana.effects.motion": {
+					"type": "string",
+					"default": "full",
+					"enum": ["full", "calm", "off"],
+					"description": "Motion preset: full, calm (half the frame rate, no ripples) or off (still images, no animation)."
+				},
+				"yana.effects.accent": {
+					"type": "string",
+					"default": "cobalt",
+					"enum": ["cobalt", "amber", "mono", "iris", "follow"],
+					"description": "Colour of the reasoning effort slider and the usage vial: Yana blue, amber, grey, purple, or follow the model."
+				},
 				"yana.effects.saver": {
 					"type": "boolean",
 					"default": false,
@@ -233,6 +285,11 @@
 					"type": "boolean",
 					"default": true,
 					"description": "Show the Yana rabbit above the chat box."
+				},
+				"yana.suggestions": {
+					"type": "boolean",
+					"default": false,
+					"description": "After each reply, ask the model for three follow-up ideas. Costs one extra model call per reply."
 				},
 				"yana.checkpoints": {
 					"type": "boolean",

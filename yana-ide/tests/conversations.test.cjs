@@ -6,6 +6,7 @@ const path = require('node:path');
 
 const ext = process.argv[2] || path.resolve(__dirname, "../extensions/yana-agent");
 const storage = new Map(); // workspaceState bền qua các lần "khởi động"
+const globalStore = new Map(); // globalState: chế độ Chat không gắn với workspace
 const registered = {};
 const shown = {};
 let provider;
@@ -47,6 +48,7 @@ function boot() {
 	const conversations = require(path.join(ext, 'features/conversations.js'));
 	const context = {
 		workspaceState: { get: (key, fallback) => (storage.has(key) ? storage.get(key) : fallback), update: async (key, value) => { storage.set(key, structuredClone(value)); } },
+		globalState: { get: (key, fallback) => (globalStore.has(key) ? globalStore.get(key) : fallback), update: async (key, value) => { globalStore.set(key, structuredClone(value)); } },
 		subscriptions: [],
 	};
 	conversations.activate(context);
@@ -148,6 +150,35 @@ const check = (name, ok, extra = '') => { (ok ? pass++ : fail++); console.log(ok
 	check('model context drops turns without a reply and keeps order', context.length === 4 && context[0].role === 'user' && context[1].role === 'assistant');
 	check('model context carries only role and content', context.every(m => Object.keys(m).sort().join() === 'content,role'));
 	check('old messages without events still work', c.contextMessages({ messages: [{ role: 'user', content: 'q' }, { role: 'assistant', content: 'a' }] }).length === 2);
+
+	// Folders gather conversations in History; an empty name takes one out; names are cleaned and capped.
+	const target = c.summaries()[0];
+	await c.setFolder(target.id, '  Auth   work  ');
+	check('folder name is cleaned and stored', c.summaries().find(s => s.id === target.id).folder === 'Auth work');
+	await c.setFolder(target.id, 'x'.repeat(100));
+	check('a folder level is capped at 24 characters', c.summaries().find(s => s.id === target.id).folder.length === 24);
+	await c.setFolder(target.id, ' Work/ Clients //Acme/Extra ');
+	check('a folder path keeps three levels', c.summaries().find(s => s.id === target.id).folder === 'Work / Clients / Acme');
+	await c.setFolder(target.id, '');
+	check('empty name takes the conversation out of its folder', c.summaries().find(s => s.id === target.id).folder === '');
+	await c.setFolder('no-such-id', 'Ghost');
+	check('unknown conversation id is ignored', !c.summaries().some(s => s.folder === 'Ghost'));
+
+	// Chat mode keeps its own list, in global state, and the project list is untouched.
+	const projectCount = c.summaries().length;
+	check('starts in code mode', c.getMode() === 'code');
+	await c.setMode('chat');
+	check('chat mode starts with its own empty list', c.getMode() === 'chat' && c.summaries().length === 0 && c.active() === undefined);
+	const talk = await c.create('');
+	await c.appendTurn(talk.id, 'What is a monad?', 'A design pattern.', { status: 'done' });
+	check('chat conversation is stored in global state, not the project', globalStore.has('yana.conversations.chat.v1') && storage.get('yana.conversations.v1').list.length === projectCount);
+	await c.setMode('nonsense');
+	check('an unknown mode is ignored', c.getMode() === 'chat');
+	await c.setMode('code');
+	check('back in code mode the project list is back', c.summaries().length === projectCount && !c.summaries().some(s => s.id === talk.id));
+	await c.setMode('chat');
+	const restarted = boot();
+	check('the chosen mode survives a restart', restarted.getMode() === 'chat' && restarted.summaries().some(s => s.id === talk.id));
 
 	console.log(`${pass} passed, ${fail} failed`);
 	process.exit(fail ? 1 : 0);

@@ -9,6 +9,8 @@ const crypto = require('node:crypto');
 const { YanaTree, infoItem } = require('./tree');
 
 const STATE_KEY = 'yana.conversations.v1';
+const CHAT_KEY = 'yana.conversations.chat.v1'; // Chat mode: not tied to a project, kept across folders
+const MODE_KEY = 'yana.chat.mode';
 const MAX_CONVERSATIONS = 100; // giống giới hạn chats của store.cjs
 const MAX_MESSAGES = 400; // 200 lượt hỏi đáp mỗi hội thoại
 const TITLE_LENGTH = 45; // tiêu đề tạm lấy từ tin nhắn đầu, như app cũ
@@ -25,17 +27,21 @@ const STORED_EVENT_TYPES = new Set(['runtime_event', 'authority_denied', 'error'
 
 let context;
 let tree;
+let mode = 'code';
 const changed = new vscode.EventEmitter();
 
+const stateStore = () => (mode === 'chat' ? context.globalState : context.workspaceState);
+const stateKey = () => (mode === 'chat' ? CHAT_KEY : STATE_KEY);
+
 function load() {
-	const value = context.workspaceState.get(STATE_KEY, EMPTY);
+	const value = stateStore().get(stateKey(), EMPTY);
 	return value && Array.isArray(value.list) ? value : EMPTY;
 }
 
 async function save(state) {
 	const list = [...state.list].sort((a, b) => b.updatedAt - a.updatedAt).slice(0, MAX_CONVERSATIONS);
 	const activeId = list.some(c => c.id === state.activeId) ? state.activeId : '';
-	await context.workspaceState.update(STATE_KEY, { activeId, list });
+	await stateStore().update(stateKey(), { activeId, list });
 	tree?.refresh();
 	changed.fire(active());
 }
@@ -137,9 +143,30 @@ function summaries() {
 			turns: Math.floor(c.messages.length / 2),
 			preview: previewOf(c.messages),
 			pinned: Boolean(c.pinned),
+			folder: c.folder || '',
 			active: c.id === state.activeId,
 		}))
 		.sort((a, b) => Number(b.pinned) - Number(a.pinned) || b.updatedAt - a.updatedAt);
+}
+
+function getMode() {
+	return mode;
+}
+
+async function setMode(next) {
+	if (next !== 'code' && next !== 'chat') return;
+	mode = next;
+	await context.globalState.update(MODE_KEY, mode);
+	tree?.refresh();
+	changed.fire(active());
+}
+
+// A named folder to gather conversations in the History screen; an empty name takes the conversation out again.
+async function setFolder(id, name) {
+	const clean = require('../media/folder-tree.js').normalize(name);
+	const state = load();
+	if (!state.list.some(c => c.id === id)) return;
+	await save({ ...state, list: state.list.map(c => (c.id === id ? { ...c, folder: clean } : c)) });
 }
 
 async function pin(id, pinned) {
@@ -207,6 +234,7 @@ async function removeCommand(item) {
 
 function activate(extensionContext) {
 	context = extensionContext;
+	mode = context.globalState.get(MODE_KEY, 'code') === 'chat' ? 'chat' : 'code';
 	tree = new YanaTree(async () => {
 		const state = load();
 		return state.list.map(c => conversationItem(c, state.activeId));
@@ -223,5 +251,5 @@ function activate(extensionContext) {
 
 module.exports = {
 	id: 'conversations', activate, active, create, ensureActive, appendTurn, contextMessages,
-	summaries, select, pin, rename, remove, setHistoryOpener, onDidChange: changed.event,
+	summaries, select, pin, rename, remove, getMode, setMode, setFolder, setHistoryOpener, onDidChange: changed.event,
 };

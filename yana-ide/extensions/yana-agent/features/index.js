@@ -12,6 +12,7 @@ const FEATURES = [
 	require('./home'),
 	require('./welcome'),
 	require('./guide'),
+	require('./viewer'),
 	require('./ide-preferences'),
 	require('./control-center'),
 	require('./settings'),

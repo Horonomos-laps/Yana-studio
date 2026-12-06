@@ -39,7 +39,7 @@ function open(context, { preserveFocus = false } = {}) {
 	const media = vscode.Uri.joinPath(context.extensionUri, 'media');
 	panel = vscode.window.createWebviewPanel(VIEW_TYPE, 'Yana Guide', { viewColumn: vscode.ViewColumn.Active, preserveFocus }, { enableScripts: true, localResourceRoots: [media] });
 	panel.iconPath = vscode.Uri.joinPath(media, 'yana.svg');
-	panel.webview.html = html(panel.webview, media);
+	panel.webview.html = require('./effects').dress(html(panel.webview, media), panel.webview, media);
 	panel.webview.onDidReceiveMessage(message => {
 		if (message?.type !== 'ready') return;
 		try {

@@ -18,3 +18,11 @@ body.fx-no-flow .wordmark { animation: none; }
 body > #app { position: relative; z-index: 1; }
 .fx-backdrop .glyph-field { z-index: auto; }
 .fx-backdrop .horizon-glow { z-index: auto; }
+.fx-backdrop.fx-quiet { opacity: 0.45; }
+.wordmark.small { margin: 0 0 6px 8px; font-size: 34px; line-height: 1.15; }
+
+/* Thẻ trồi lên lần lượt khi một màn hình hoặc tab được vẽ */
+.fx-in { animation: fx-rise 0.42s cubic-bezier(0.2, 0.8, 0.2, 1) both; animation-delay: calc(var(--fx-i, 0) * 55ms); }
+@keyframes fx-rise { from { opacity: 0; transform: translateY(14px) scale(0.985); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .fx-in { animation: none; } }
+body.fx-saver .fx-in { animation: none; }

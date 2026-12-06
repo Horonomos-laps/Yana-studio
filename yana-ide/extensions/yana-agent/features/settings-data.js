@@ -216,7 +216,7 @@ async function themeTab() {
 	const cfg = vscode.workspace.getConfiguration('workbench');
 	const yana = vscode.workspace.getConfiguration('yana');
 	const fx = Object.fromEntries(['saver', 'glow', 'characters', 'ripples', 'wordmark'].map(name => [name, yana.get(`effects.${name}`, name === 'saver' ? false : true)]));
-	return { colorTheme: cfg.get('colorTheme', ''), language: getActiveLanguage(), fx: { ...fx, companion: yana.get('companion', true) } };
+	return { colorTheme: cfg.get('colorTheme', ''), language: getActiveLanguage(), fx: { ...fx, companion: yana.get('companion', true), accent: yana.get('effects.accent', 'cobalt'), companionSpecies: yana.get('companion.species', 'rabbit'), rim: yana.get('effects.rim', true), radius: yana.get('look.radius', 'default'), codeFont: yana.get('look.codeFont', 'editor'), ligatures: yana.get('look.ligatures', false), glowStrength: yana.get('effects.glowStrength', 'normal'), motion: yana.get('effects.motion', 'full') } };
 }
 
 async function load(tab, context) {
@@ -233,7 +233,7 @@ async function load(tab, context) {
 		case 'tab': result = await tabTab(); break;
 		case 'editor': result = await editorTab(); break;
 		case 'local': result = await localTab(); break;
-		case 'usage': result = usage.summary(context, workspaceRoot()); break;
+		case 'usage': result = { ...usage.summary(context, workspaceRoot()), stats: usage.stats(context) }; break;
 		case 'connections': result = { runtime: await toolsTab() }; break;
 		case 'permissions': result = await permissionsTab(); break;
 		case 'tools': result = await toolsTab(); break;

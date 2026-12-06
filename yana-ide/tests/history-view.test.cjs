@@ -21,7 +21,7 @@ require.cache.vscode = { id: 'vscode', filename: 'vscode', loaded: true, exports
 const conversations = require(path.join(ext, 'features/conversations.js'));
 
 (async () => {
-	conversations.activate({ subscriptions: [], workspaceState: { get: (k, d) => (storage.has(k) ? storage.get(k) : d), update: async (k, v) => storage.set(k, v) } });
+	conversations.activate({ subscriptions: [], workspaceState: { get: (k, d) => (storage.has(k) ? storage.get(k) : d), update: async (k, v) => storage.set(k, v) }, globalState: { get: (k, d) => d, update: async () => undefined } });
 	assert.deepStrictEqual(conversations.summaries(), []);
 	console.log('PASS empty history gives an empty list');
 

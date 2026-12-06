@@ -129,6 +129,17 @@
 					});
 				});
 
+				const FOLD_FROM_LINES = 48; // long blocks can be folded by hand; nothing is ever cut automatically
+				if (body.length >= FOLD_FROM_LINES) {
+					const foldBtn = document.createElement('button');
+					foldBtn.className = 'code-block-fold mono';
+					foldBtn.textContent = 'Fold';
+					foldBtn.addEventListener('click', () => {
+						const folded = wrapper.classList.toggle('folded');
+						foldBtn.textContent = folded ? `Unfold (${body.length} lines)` : 'Fold';
+					});
+					headerActions.append(foldBtn);
+				}
 				headerActions.append(copyBtn);
 				header.append(langLabel, headerActions);
 				wrapper.append(header);

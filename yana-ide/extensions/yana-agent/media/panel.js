@@ -58,7 +58,21 @@
 	const statusText = el('span', 'status-label ellipsis');
 	const versionBadge = el('span', 'badge mono', '…');
 	brand.append(logoIcon, statusDot, statusText, versionBadge);
-	header.append(brand);
+	const modeSwitch = el('div', 'mode-switch');
+	const modeButtons = {
+		code: button('mode-switch-btn', 'Code', () => vscode.postMessage({ type: 'mode.set', mode: 'code' }), 'Work in this project folder'),
+		chat: button('mode-switch-btn', 'Chat', () => vscode.postMessage({ type: 'mode.set', mode: 'chat' }), 'Everyday chat: no project, read-only, its own history')
+	};
+	modeSwitch.append(modeButtons.code, modeButtons.chat);
+	function showMode(chat) {
+		modeButtons.code.setAttribute('aria-pressed', String(!chat));
+		modeButtons.chat.setAttribute('aria-pressed', String(chat));
+		modeButtons.code.classList.toggle('on', !chat);
+		modeButtons.chat.classList.toggle('on', chat);
+		document.body.classList.toggle('chat-mode', chat);
+	}
+	showMode(false);
+	header.append(brand, modeSwitch);
 
 	const modelRow = el('div', 'model-row');
 	const modelButton = button('model-btn mono', '', () => vscode.postMessage({ type: 'pickModel' }), 'Change provider and model');
@@ -359,13 +373,15 @@
 		const value = el('div', 'effort-value');
 		const seatBox = el('div', 'effort-slider-box');
 		const levels = EFFORTS.filter(([id]) => id && (id !== 'xhigh' || ui.effortXhigh));
+		// Their Claude look has its own purple that ignores the chosen colour; it is used only when asked for.
+		const followModel = ui.provider === 'anthropic' && ui.fx?.accent === 'follow';
 		const label = id => (levels.find(([level]) => level === id) || ['', 'Default'])[1];
 		value.textContent = label(ui.effort);
 		effortMenu.append(value, seatBox, reset);
 		try {
 			slider.mountCodexEffortSlider({
 				container: seatBox,
-				seat: { effortLevels: levels.map(([effort, name]) => ({ effort, label: name })), currentEffort: ui.effort || 'medium', baseName: ui.provider === 'anthropic' ? 'claude' : '', isClaude: ui.provider === 'anthropic' },
+				seat: { effortLevels: levels.map(([effort, name]) => ({ effort, label: name })), currentEffort: ui.effort || 'medium', baseName: followModel ? 'claude' : '', isClaude: followModel },
 				onCommit: item => { value.textContent = item.label; setEffort(item.effort); }
 			});
 			seatBox.querySelector('[role="slider"]')?.focus();
@@ -557,7 +573,7 @@
 	composer.append(approvalDock, queueBar, contextRow, composerBox, contextMeter, policyNote);
 	horizon = window.YanaHorizon?.create({ host: document.getElementById('app'), isEmpty: () => empty.isConnected, options: () => ui.fx || {} });
 	new MutationObserver(() => { if (!empty.isConnected) horizon?.sync(); }).observe(feed, { childList: true });
-	companion = window.YanaCompanion?.create({ host: composerBox, image: document.body.dataset.emblem || '', enabled: () => ui.companion !== false });
+	companion = window.YanaCompanion?.create({ host: composerBox, image: document.body.dataset.emblem || '', enabled: () => ui.companion !== false, species: () => ui.fx.companionSpecies });
 	usage = window.YanaUsage?.create({ el, button, anchor: contextMeter, fill: contextFill, text: contextText, post: message => vscode.postMessage(message) });
 
 	app.append(header, feed, composer);
@@ -935,6 +951,9 @@
 	}
 	function sendPayload(payload) {
 		ui.lastEnd = null;
+		ui.lastRequest = payload.text;
+		ui.suggestId = '';
+		suggestRow.remove();
 		ui.turnMode = payload.mode;
 		vscode.postMessage({ type: 'send', text: payload.text, images: payload.images, files: payload.files, mode: payload.mode });
 	}
@@ -955,6 +974,98 @@
 		);
 		append(bar);
 	}
+	// ----- Menu chuột phải trên chữ đã chọn: sao chép, trích vào ô nhập, hỏi nhanh bên lề -----
+	const ctxMenu = el('div', 'ctx-menu');
+	ctxMenu.hidden = true;
+	document.body.append(ctxMenu);
+	const sideCard = el('div', 'side-ask');
+	sideCard.hidden = true;
+	let sideSeq = 0;
+	const closeCtx = () => { ctxMenu.hidden = true; };
+	function ctxItem(label, onClick) {
+		const item = button('ctx-item', label, () => { closeCtx(); onClick(); });
+		item.setAttribute('role', 'menuitem');
+		return item;
+	}
+	function openSide(quote) {
+		const id = 'side' + (++sideSeq);
+		const question = el('input', 'side-input');
+		question.placeholder = 'Ask about this text (nothing is added to the chat)';
+		const answer = el('div', 'side-answer');
+		const ask = button('side-go', 'Ask', () => {
+			if (!question.value.trim()) return;
+			answer.textContent = 'Thinking...';
+			vscode.postMessage({ type: 'side.ask', id, quote, question: question.value });
+		});
+		question.addEventListener('keydown', event => { if (event.key === 'Enter') { event.preventDefault(); ask.click(); } });
+		const use = button('side-use', 'Use in prompt', () => { input.value = (input.value ? input.value + '\n' : '') + answer.textContent; input.focus(); input.dispatchEvent(new Event('input')); });
+		const close = button('side-close', 'Close', () => { sideCard.hidden = true; sideCard.dataset.id = ''; });
+		sideCard.dataset.id = id;
+		sideCard.replaceChildren(el('div', 'side-quote', quote.length > 160 ? quote.slice(0, 159) + '…' : quote), question, el('div', 'side-actions'), answer);
+		sideCard.querySelector('.side-actions').append(ask, use, close);
+		sideCard.hidden = false;
+		composerBox.before(sideCard);
+		question.focus();
+	}
+	function showAside(data) {
+		if (sideCard.dataset.id !== data.id) return;
+		sideCard.querySelector('.side-answer').textContent = data.error ? data.error : data.text;
+	}
+	feed.addEventListener('contextmenu', event => {
+		const selected = String(window.getSelection?.()?.toString() || '').trim();
+		if (!selected || !feed.contains(window.getSelection().anchorNode)) return;
+		event.preventDefault();
+		ctxMenu.replaceChildren(
+			ctxItem('Copy', () => navigator.clipboard?.writeText(selected)),
+			ctxItem('Quote in prompt', () => { input.value = (input.value ? input.value + '\n' : '') + selected.split('\n').map(line => '> ' + line).join('\n') + '\n'; input.focus(); input.dispatchEvent(new Event('input')); }),
+			ctxItem('Ask on the side', () => openSide(selected)));
+		ctxMenu.style.left = Math.min(event.clientX, window.innerWidth - 180) + 'px';
+		ctxMenu.style.top = Math.min(event.clientY, window.innerHeight - 120) + 'px';
+		ctxMenu.hidden = false;
+	});
+	document.addEventListener('click', closeCtx);
+	window.addEventListener('keydown', event => { if (event.key === 'Escape') closeCtx(); });
+
+	// ----- Moving through the turns: Alt+Up / Alt+Down, and Alt+O for an outline -----
+	const turnNodes = () => [...feed.querySelectorAll('.intent, .user-intent, [data-role="user"]')];
+	const outline = el('div', 'turn-outline');
+	outline.hidden = true;
+	document.body.append(outline);
+	function jumpTurn(direction) {
+		const turns = turnNodes();
+		if (!turns.length) return;
+		const top = feed.getBoundingClientRect().top + 8;
+		const current = turns.filter(node => node.getBoundingClientRect().top <= top + 1).length - 1;
+		const target = turns[Math.max(0, Math.min(turns.length - 1, current + direction))];
+		target.scrollIntoView({ block: 'start', behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+	}
+	function toggleOutline() {
+		if (!outline.hidden) { outline.hidden = true; return; }
+		const turns = turnNodes();
+		outline.replaceChildren(...(turns.length ? turns.map((node, index) => button('turn-outline-item', `${index + 1}. ${(node.textContent || '').replace(/^\s*OPERATOR INTENT\s*([\d:.,\sAPMapm]*)/, '').trim().slice(0, 70)}`, () => { outline.hidden = true; node.scrollIntoView({ block: 'start' }); })) : [el('div', 'turn-outline-empty', 'No messages yet')]));
+		outline.hidden = false;
+	}
+	window.addEventListener('keydown', event => {
+		if (!event.altKey || event.ctrlKey || event.metaKey) return;
+		if (event.key === 'ArrowUp' || event.key === 'ArrowDown') { event.preventDefault(); jumpTurn(event.key === 'ArrowUp' ? -1 : 1); }
+		else if (event.key.toLowerCase() === 'o' || event.code === 'KeyO') { event.preventDefault(); toggleOutline(); }
+		else if (event.key === 'Escape') outline.hidden = true;
+	});
+	document.addEventListener('click', event => { if (!outline.contains(event.target)) outline.hidden = true; });
+
+	// ----- Gợi ý câu hỏi tiếp theo (tuỳ chọn yana.suggestions) -----
+	const suggestRow = el('div', 'suggest-row');
+	function showSuggestions(data) {
+		if (data.id !== ui.suggestId || !data.items?.length) return;
+		suggestRow.replaceChildren(...data.items.map(text => button('suggest-chip', text, () => { suggestRow.remove(); input.value = text; input.focus(); input.dispatchEvent(new Event('input')); })));
+		feed.append(suggestRow);
+	}
+	function askForSuggestions() {
+		if (!ui.suggestions || !ui.lastRequest || !ui.replyText) return;
+		ui.suggestId = 'sg' + Date.now();
+		vscode.postMessage({ type: 'suggest', id: ui.suggestId, request: ui.lastRequest, reply: ui.replyText });
+	}
+
 	let enhancing = false;
 	const enhanceBar = el('div', 'plan-run enhance-bar');
 	function showEnhance(text, ...actions) {
@@ -977,7 +1088,50 @@
 		set(data.text);
 		showEnhance('Prompt improved.', button('plan-run-edit', 'Undo', () => { set(data.original); enhanceBar.remove(); }, 'Bring your draft back'));
 	}
+	// ----- Built-in "/" commands (media/commands.js) -----
+	function runBuiltin(command) {
+		const send = (text, plan) => { input.value = text; if (plan !== undefined && plan !== isPlanMode) { isPlanMode = plan; updateModeBadge(); } submit(); };
+		clearComposer();
+		if (command.name === 'plan') {
+			isPlanMode = !isPlanMode;
+			updateModeBadge();
+		} else if (command.name === 'btw') {
+			openSide(ui.replyText ? ui.replyText.slice(0, 600) : 'This conversation');
+			const question = sideCard.querySelector('.side-input');
+			if (command.arg && question) {
+				question.value = command.arg;
+				sideCard.querySelector('.side-go')?.click();
+			}
+		} else if (command.name === 'compact') {
+			ui.compacting = true;
+			send(window.YanaCommands.COMPACT_PROMPT, true);
+		} else if (command.name === 'learn') {
+			send(window.YanaCommands.LEARN_PROMPT, true);
+		} else if (command.name === 'grill-me') {
+			if (command.arg) send(window.YanaCommands.grillPrompt(command.arg), true);
+			else { input.value = '/grill-me '; input.focus(); }
+		}
+	}
+
+	// After /compact: the summary is the last reply; offer a fresh chat that starts from it.
+	function offerCompactHandOver() {
+		if (!ui.compacting) return;
+		ui.compacting = false;
+		const summary = ui.replyText;
+		const row = el('div', 'suggest-row');
+		row.append(button('compact-chip', 'Continue in a new chat with this summary', () => {
+			row.remove();
+			vscode.postMessage({ type: 'reset' });
+			input.value = window.YanaCommands.carryOver(summary);
+			input.focus();
+			input.dispatchEvent(new Event('input'));
+		}));
+		feed.append(row);
+	}
+
 	function submit() {
+		const command = window.YanaCommands?.parse(input.value);
+		if (command && !ui.busy) return runBuiltin(command);
 		enhanceBar.remove();
 		const payload = collectPayload();
 		if (ui.busy) {
@@ -1094,6 +1248,11 @@
 		const wasBusy = ui.busy;
 		ui.busy = state.busy;
 		ui.fx = state.fx || {};
+		if (ui.fx.accent && ui.fx.accent !== 'follow') document.documentElement.setAttribute('data-ag-cs-accent', ui.fx.accent);
+		else document.documentElement.removeAttribute('data-ag-cs-accent');
+		showMode(Boolean(state.chatMode));
+		window.YanaI18n?.set(state.language);
+		ui.suggestions = Boolean(state.suggestions);
 		ui.companion = ui.fx.companion !== false;
 		document.body.classList.toggle('fx-no-flow', ui.fx.wordmark === false);
 		companion?.mount();
@@ -1114,7 +1273,7 @@
 		statusDot.className = state.runtime.found ? 'status-dot ok' : 'status-dot bad';
 		statusText.textContent = state.runtime.found ? 'Ready' : 'No runtime';
 		statusText.title = state.runtime.found ? `yana-rt at ${state.runtime.path}` : 'Set yana.runtimePath in settings';
-		workspaceText.textContent = !state.workspace ? 'no folder' : state.trusted ? state.workspace : `${state.workspace} · restricted`;
+		workspaceText.textContent = state.chatMode ? 'no project' : !state.workspace ? 'no folder' : state.trusted ? state.workspace : `${state.workspace} · restricted`;
 		workspaceText.className = state.workspace && !state.trusted ? 'ellipsis waiting' : 'ellipsis muted';
 		if (state.workspace && !state.trusted) {
 			workspaceText.style.cursor = 'pointer';
@@ -1270,6 +1429,44 @@
 	}
 
 	// force: vẽ lại phiên đã lưu thì luôn vẽ, kể cả khi cờ bôi đen đang bật.
+	// Models that think aloud wrap it in <think>...</think>. It is shown apart from the answer, folded when finished,
+	// with a button that translates it into the panel language. The answer (copy, speak) never includes it.
+	function splitThinking(text) {
+		const match = /^\s*<think>([\s\S]*?)(<\/think>|$)/.exec(text);
+		if (!match) return { thinking: '', answer: text, open: false };
+		return { thinking: match[1].trim(), answer: text.slice(match[0].length).trimStart(), open: !match[2] };
+	}
+	let thinkSeq = 0;
+	function thinkingBlock(thinking, streaming) {
+		const details = el('details', 'thinking');
+		details.open = streaming || ui.thinkOpen === true;
+		details.addEventListener('toggle', () => { if (!streaming) ui.thinkOpen = details.open; });
+		details.append(el('summary', 'thinking-title', 'Thinking'));
+		details.append(el('div', 'thinking-text', thinking));
+		if (!streaming) {
+			const translated = el('div', 'thinking-translated');
+			const go = button('thinking-translate', 'Translate', () => {
+				const id = 'tt' + (++thinkSeq);
+				translated.dataset.id = id;
+				translated.textContent = 'Translating...';
+				vscode.postMessage({ type: 'thinking.translate', id, text: thinking });
+			}, 'Translate this into the panel language');
+			details.append(go, translated);
+		}
+		return details;
+	}
+	function showThinkingTranslation(data) {
+		const target = document.querySelector(`.thinking-translated[data-id="${CSS.escape(String(data.id))}"]`);
+		if (!target) return;
+		target.textContent = data.error || data.text;
+		if (data.error) target.append(button('diagnose-btn', 'Diagnose', () => { target.textContent = 'Checking…'; vscode.postMessage({ type: 'thinking.diagnose' }); ui.diagnoseTarget = target; }, 'Check the runtime, the provider and a tiny round trip'));
+	}
+	function showDiagnosis(data) {
+		const target = ui.diagnoseTarget;
+		if (!target || !target.isConnected) return;
+		target.replaceChildren(...(data.steps || []).map(step => el('div', step.ok ? 'diag-ok' : 'diag-bad', `${step.ok ? '✓' : '✕'} ${step.name}${step.detail ? ': ' + step.detail : ''}`)));
+	}
+
 	function renderReply(force) {
 		renderTimer = 0;
 		if (isUserSelecting && !force) {
@@ -1278,9 +1475,12 @@
 		}
 		const block = replyBlock();
 		const savedSel = getSelectionRangeInfo(block);
-		block.replaceChildren(window.YanaMarkdown.render(ui.replyText));
+		const parts = splitThinking(ui.replyText);
+		block.replaceChildren();
+		if (parts.thinking) block.append(thinkingBlock(parts.thinking, parts.open));
+		block.append(window.YanaMarkdown.render(parts.answer));
 		const actionToolbar = el('div', 'reply-action-bar');
-		const textToCopy = ui.replyText;
+		const textToCopy = parts.answer;
 		const copyBtn = button('reply-action-btn mono', 'Copy', () => {
 			navigator.clipboard.writeText(textToCopy).then(() => {
 				copyBtn.textContent = '✓ Copied';
@@ -1583,7 +1783,9 @@
 			renderApproval(event);
 		} else if (event.type === 'completed') {
 			ui.lastEnd = 'completed';
-			if (ui.turnMode === 'plan') offerPlanRun();
+			if (ui.turnMode === 'plan' && !ui.compacting) offerPlanRun();
+			offerCompactHandOver();
+			askForSuggestions();
 			finishTrace('● Done', 'ok');
 			if (renderPending) { renderPending = false; renderReply(); }
 			if (!ui.replyText && event.message) appendReply(event.message);
@@ -1646,7 +1848,11 @@
 		else if (data?.type === 'event') renderEvent(data.event);
 		else if (data?.type === 'conversation') { historyView?.close(); renderConversation(data); }
 		else if (data?.type === 'history') { renderRecent(data.items); historyView?.update(data.items, data.open === true); }
+		else if (data?.type === 'thinking.translated') { showThinkingTranslation(data); }
+		else if (data?.type === 'thinking.diagnosed') { showDiagnosis(data); }
 		else if (data?.type === 'enhanced') { applyEnhanced(data); }
+		else if (data?.type === 'side.answer') { showAside(data); }
+		else if (data?.type === 'suggestions') { showSuggestions(data); }
 		else if (data?.type === 'prefill') { input.value = data.text || ''; input.focus(); }
 		else if (data?.type === 'attachImage') { attachImageObj(data.image); }
 		else if (data?.type === 'attachFile') { attachFileObj(data.file); }
@@ -1657,6 +1863,7 @@
 		else if (data?.type === 'voice.state') { window.YanaVoice?.updateVoiceState(data); }
 		else if (data?.type === 'voice.transcript') { window.YanaVoice?.handleTranscript(data.text); }
 		else if (data?.type === 'checkpoint') { checkpointCards?.render(data); }
+		else if (data?.type === 'checkpoint.patch') { checkpointCards?.patched(data); }
 		else if (data?.type === 'checkpoint.restored') { checkpointCards?.restored(data); }
 		else if (data?.type === 'checkpoint.redone') { checkpointCards?.redone(data); }
 		else if (data?.type === 'editProposals') { editManager?.render(data.items); }

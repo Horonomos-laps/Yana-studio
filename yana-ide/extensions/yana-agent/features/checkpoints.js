@@ -15,6 +15,7 @@ const GIT = '/usr/bin/git';
 const TIMEOUT_MS = 30_000; // a folder too big to record in this time gets no checkpoint
 const MAX_OUTPUT = 16 * 1024 * 1024;
 const MAX_FILES_LISTED = 200;
+const MAX_PATCH_LINES = 400; // an inline diff longer than this is cut; the full one opens in the editor
 const HASH = /^[0-9a-f]{40}$/;
 // Never recorded: dependency folders, build output and secret files.
 const EXCLUDES = ['node_modules/', '.venv/', 'venv/', 'target/', 'dist/', 'build/', '.next/', '.env', '.env.*', '*.pem', '*.key', '.DS_Store'];
@@ -70,12 +71,32 @@ async function changes(storageDir, root, id) {
 	await git(store, root, ['add', '-A', '--ignore-errors', '.']).catch(error => console.warn('checkpoint add:', error.message));
 	const out = await git(store, root, ['diff', '--cached', '--name-status', '--no-renames', '-z', id]);
 	const parts = out.split('\0').filter(Boolean);
+	const counts = new Map();
+	const stat = (await git(store, root, ['diff', '--cached', '--numstat', '--no-renames', '-z', id])).split('\0').filter(Boolean);
+	for (const entry of stat) {
+		const [added, removed, ...rest] = entry.split('\t');
+		counts.set(rest.join('\t'), { added: Number(added) || 0, removed: Number(removed) || 0, binary: added === '-' });
+	}
 	const files = [];
 	for (let i = 0; i + 1 < parts.length && files.length < MAX_FILES_LISTED; i += 2) {
 		const status = parts[i] === 'A' ? 'added' : parts[i] === 'D' ? 'deleted' : 'modified';
-		files.push({ path: parts[i + 1], status });
+		files.push({ path: parts[i + 1], status, ...(counts.get(parts[i + 1]) || { added: 0, removed: 0, binary: false }) });
 	}
 	return files;
+}
+
+/** The changes of one file since a checkpoint, as diff lines (header removed). Binary files give []. */
+async function patch(storageDir, root, id, relative) {
+	const bad = !HASH.test(id || '') || !relative || path.isAbsolute(relative) || relative.startsWith('-') || relative.split(/[\\/]/).includes('..');
+	if (bad || !usableRoot(root)) return [];
+	const store = storeFor(storageDir, root);
+	const out = await git(store, root, ['diff', '--cached', '--no-color', '--no-renames', '--unified=3', id, '--', relative.split(path.sep).join('/')]);
+	const lines = out.split('\n');
+	const first = lines.findIndex(line => line.startsWith('@@'));
+	if (first < 0) return [];
+	const body = lines.slice(first).filter(line => !line.startsWith('\\ No newline'));
+	if (body.at(-1) === '') body.pop();
+	return body.length > MAX_PATCH_LINES ? [...body.slice(0, MAX_PATCH_LINES), `… ${body.length - MAX_PATCH_LINES} more lines, open the file to see them`] : body;
 }
 
 /** Puts the folder back as it was at the checkpoint. Records the current state first and returns its id (for redo). */
@@ -96,4 +117,4 @@ async function fileAt(storageDir, root, id, relative) {
 	return git(storeFor(storageDir, root), root, ['show', `${id}:${relative.split(path.sep).join('/')}`]).catch(() => '');
 }
 
-module.exports = { snapshot, changes, restore, fileAt, storeFor };
+module.exports = { snapshot, changes, patch, restore, fileAt, storeFor };

@@ -36,6 +36,7 @@
 
 			themeUse: 'Dùng', themeObsidianSub: 'Tối, xám xanh lạnh', themeCharcoalSub: 'Tối, than ấm', themeCrystalSub: 'Sáng, xanh nhạt', themeAlabasterSub: 'Sáng, giấy ấm',
 			effectsTitle: 'Hiệu ứng', effectsSub: 'Nền động và các hiệu ứng ở màn chat trống. Bật Tiết kiệm nếu máy nặng.', fxSaver: 'Chế độ Tiết kiệm', fxSaverSub: 'Tắt tất cả hiệu ứng chuyển động cùng lúc', fxGlow: 'Quầng sáng đáy', fxGlowSub: 'Ánh xanh dưới đáy màn chat trống', fxChars: 'Nền ma trận ký tự', fxCharsSub: 'Chữ mờ chạy phía sau màn chat trống', fxRipples: 'Gợn sóng khi rê chuột', fxRipplesSub: 'Sóng lan trên nền ký tự', fxWordmark: 'Chữ Yana đổi màu', fxWordmarkSub: 'Dải màu chạy vòng trên chữ Yana', fxRabbit: 'Thỏ Yana', fxRabbitSub: 'Con thỏ nhỏ trên mép ô nhập',
+			fxAccent: 'Màu thanh mức suy luận', fxAccentSub: 'Màu của thanh trượt mức suy luận và ống mức dùng', accCobalt: 'Xanh Yana', accAmber: 'Hổ phách', accMono: 'Xám', accIris: 'Tím', accFollow: 'Theo model',
 			appearanceTitle: 'Giao diện & Chủ đề',
 			appearanceSub: 'Chủ đề màu sắc kiểm soát toàn bộ giao diện IDE, bao gồm cả các panel của Yana.',
 			yanaDarkSub: 'Bảng màu buồng lái: nền #0c0e12, trình soạn thảo #12151c, điểm nhấn #4f80ff.',
@@ -136,6 +137,11 @@
 
 			usageTitle: 'Mức dùng Token',
 			usageSub: 'Thống kê lượng token do nhà cung cấp báo về qua yana-rt sau mỗi lượt trao đổi trong IDE.',
+			lookTitle: 'Kiểu dáng & chuyển động', lookSub: 'Bo góc, phông chữ code, độ sáng quầng sáng và mức chuyển động của các panel Yana.', lookRadius: 'Bo góc', lookRadiusSub: 'Độ tròn của nút, thẻ và bong bóng chat', radSharp: 'Vuông', radDefault: 'Mặc định', radRound: 'Tròn', lookFont: 'Phông chữ code', lookFontSub: 'Phông mặc định theo trình soạn thảo; phông chưa cài sẽ dùng phông hệ thống', fontEditor: 'Theo trình soạn thảo', fontSystem: 'Hệ thống', lookLiga: 'Ligature trong code', lookLigaSub: 'Vẽ => và != thành một ký hiệu', lookGlow: 'Độ sáng quầng sáng', lookGlowSub: 'Quầng xanh dưới màn chat trống', glowLow: 'Thấp', glowNormal: 'Vừa', glowHigh: 'Cao', lookMotion: 'Chuyển động', lookMotionSub: 'Đầy đủ, êm (nửa tốc độ, không gợn sóng) hoặc tắt hẳn', motFull: 'Đầy đủ', motCalm: 'Êm', motOff: 'Tắt', backupTitle: 'Sao lưu cài đặt', backupSub: 'Lưu hoặc khôi phục toàn bộ cài đặt Yana bằng một tệp JSON. Khóa API và token không bao giờ được ghi vào tệp.', backupExport: 'Sao lưu…', backupImport: 'Khôi phục…',
+			fxRim: 'Viền lăng kính ô nhập', fxRimSub: 'Dải màu quay quanh ô nhập khi đang gõ',
+			fxSpecies: 'Bạn đồng hành', fxSpeciesSub: 'Con vật nhỏ trên mép ô nhập', speciesRabbit: 'Thỏ Yana', speciesCrab: 'Cua pixel',
+			statsVialNote: 'Ống đầy khi anh đạt nhịp của ngày dùng nhiều nhất.', statsCredit: 'Ống thủy tinh từ Obsidian Prism của RMvdesi (GPL-3.0).',
+			statsTitle: 'Thống kê mức sử dụng', statsSub: 'Token Yana đã dùng trên máy này, tính theo ngày dương lịch.', statsToday: 'Hôm nay', stats7: '7 ngày', stats30: '30 ngày', statsTurns: '{0} lượt · {1} vào / {2} ra', statsChart: '14 ngày gần nhất', statsBusiest: 'Ngày dùng nhiều nhất: {0} ({1} token)', statsNone: 'Chưa có dữ liệu trong 14 ngày qua.', statsNote: 'Số đếm cục bộ từ báo cáo của yana-rt sau mỗi lượt, không phải hóa đơn hay hạn mức của nhà cung cấp.',
 			usageOverviewTitle: 'Tổng quan mức sử dụng Token',
 			usageOverviewSub: 'Số lượng token được ghi nhận cục bộ theo từng phiên làm việc của trợ lý AI.',
 			thisWorkspace: 'Thư mục dự án này',
@@ -184,6 +190,7 @@
 
 			themeUse: '사용', themeObsidianSub: '어두움, 차가운 슬레이트', themeCharcoalSub: '어두움, 따뜻한 숯색', themeCrystalSub: '밝음, 시원한 푸른빛', themeAlabasterSub: '밝음, 따뜻한 종이색',
 			effectsTitle: '효과', effectsSub: '빈 채팅 화면의 배경 애니메이션과 효과입니다. 컴퓨터가 느리면 절전 모드를 켜세요.', fxSaver: '절전 모드', fxSaverSub: '모든 움직이는 효과를 한 번에 끕니다', fxGlow: '하단 글로우', fxGlowSub: '빈 채팅 화면 아래의 푸른 빛', fxChars: '문자 배경', fxCharsSub: '빈 채팅 뒤에 흐르는 흐린 문자', fxRipples: '포인터 물결', fxRipplesSub: '포인터를 움직이면 문자 배경에 물결이 퍼집니다', fxWordmark: 'Yana 글자 색 흐름', fxWordmarkSub: 'Yana 글자 위로 색이 흐릅니다', fxRabbit: 'Yana 토끼', fxRabbitSub: '입력창 위의 작은 토끼',
+			fxAccent: '추론 수준 색상', fxAccentSub: '추론 수준 슬라이더와 사용량 병의 색상', accCobalt: 'Yana 블루', accAmber: '호박색', accMono: '회색', accIris: '보라', accFollow: '모델에 따름',
 			appearanceTitle: '모양 및 테마',
 			appearanceSub: '색 테마는 Yana 패널을 포함한 전체 IDE 모양을 제어합니다.',
 			yanaDarkSub: '조종석 팔레트: 기본 #0c0e12, 편집기 #12151c, 강조 #4f80ff.',
@@ -282,6 +289,8 @@
 
 			usageTitle: '토큰 사용량',
 			usageSub: 'IDE에서 각 채팅 턴 후 yana-rt를 통해 제공자가 보고한 토큰 통계입니다.',
+			statsVialNote: '가장 많이 사용한 날의 속도에 도달하면 관이 가득 찹니다.', statsCredit: '유리관은 RMvdesi의 Obsidian Prism(GPL-3.0)에서 가져왔습니다.',
+			statsTitle: '사용 통계', statsSub: '이 컴퓨터에서 사용한 Yana 토큰(달력 기준 일자)입니다.', statsToday: '오늘', stats7: '7일', stats30: '30일', statsTurns: '{0}턴 · 입력 {1} / 출력 {2}', statsChart: '최근 14일', statsBusiest: '가장 많이 사용한 날: {0} ({1} 토큰)', statsNone: '최근 14일간 데이터가 없습니다.', statsNote: '각 턴 후 yana-rt가 보고한 로컬 집계이며 청구서나 제공자 한도가 아닙니다.',
 			usageOverviewTitle: '토큰 사용량 개요',
 			usageOverviewSub: 'AI 어시스턴트의 각 작업 세션별로 로컬에 기록된 토큰 수입니다.',
 			thisWorkspace: '현재 작업 영역',
@@ -330,6 +339,7 @@
 
 			themeUse: 'Use', themeObsidianSub: 'Cool dark slate', themeCharcoalSub: 'Warm charcoal dark', themeCrystalSub: 'Cool daylight', themeAlabasterSub: 'Warm paper daylight',
 			effectsTitle: 'Effects', effectsSub: 'Animated background and effects on the empty chat. Turn on Saver mode if your computer is slow.', fxSaver: 'Saver mode', fxSaverSub: 'Turn off every moving effect at once', fxGlow: 'Bottom glow', fxGlowSub: 'Blue light at the bottom of an empty chat', fxChars: 'Character background', fxCharsSub: 'Faint characters flowing behind an empty chat', fxRipples: 'Pointer ripples', fxRipplesSub: 'Waves spread over the characters when you move the pointer', fxWordmark: 'Flowing Yana colours', fxWordmarkSub: 'Colours move across the Yana wordmark', fxRabbit: 'Yana rabbit', fxRabbitSub: 'The small rabbit above the chat box',
+			fxAccent: 'Reasoning slider colour', fxAccentSub: 'Colour of the reasoning effort slider and the usage vial', accCobalt: 'Yana blue', accAmber: 'Amber', accMono: 'Grey', accIris: 'Purple', accFollow: 'Follow the model',
 			appearanceTitle: 'Appearance',
 			appearanceSub: 'The theme controls the colors of the whole IDE, including the Yana panels.',
 			yanaDarkSub: 'Cockpit palette: base #0c0e12, editor #12151c, accent #4f80ff.',
@@ -430,6 +440,11 @@
 
 			usageTitle: 'Token Usage',
 			usageSub: 'Tokens reported by the provider through yana-rt, recorded after each chat turn in the IDE.',
+			lookTitle: 'Look & motion', lookSub: 'Corner radius, code font, glow brightness and motion level of the Yana panels.', lookRadius: 'Corner radius', lookRadiusSub: 'Roundness of buttons, cards and chat bubbles', radSharp: 'Sharp', radDefault: 'Default', radRound: 'Round', lookFont: 'Code font', lookFontSub: 'Follows the editor font by default; a font that is not installed falls back to the system one', fontEditor: 'Follow the editor', fontSystem: 'System', lookLiga: 'Code ligatures', lookLigaSub: 'Draw => and != as one symbol', lookGlow: 'Glow brightness', lookGlowSub: 'The blue glow under an empty chat', glowLow: 'Low', glowNormal: 'Normal', glowHigh: 'High', lookMotion: 'Motion', lookMotionSub: 'Full, calm (half speed, no ripples) or off', motFull: 'Full', motCalm: 'Calm', motOff: 'Off', backupTitle: 'Settings backup', backupSub: 'Save or restore all Yana settings as one JSON file. API keys and tokens are never written to the file.', backupExport: 'Back up…', backupImport: 'Restore…',
+			fxRim: 'Prism rim on the chat box', fxRimSub: 'A turning spectrum around the chat box while you type',
+			fxSpecies: 'Companion', fxSpeciesSub: 'The little creature above the chat box', speciesRabbit: 'Yana rabbit', speciesCrab: 'Pixel crab',
+			statsVialNote: 'A tube is full when you match your busiest day.', statsCredit: 'Glass tube from Obsidian Prism by RMvdesi (GPL-3.0).',
+			statsTitle: 'Usage statistics', statsSub: 'Yana tokens used on this machine, by calendar day.', statsToday: 'Today', stats7: '7 days', stats30: '30 days', statsTurns: '{0} turns · {1} in / {2} out', statsChart: 'Last 14 days', statsBusiest: 'Busiest day: {0} ({1} tokens)', statsNone: 'No data in the last 14 days.', statsNote: 'A local count of what yana-rt reported after each turn, not a bill or a provider limit.',
 			usageOverviewTitle: 'Token Usage Overview',
 			usageOverviewSub: 'Number of tokens recorded locally for each AI assistant session.',
 			thisWorkspace: 'This workspace',
@@ -505,16 +520,50 @@
 		]));
 		const fx = data.fx || {};
 		const save = (key, value) => request('updateSetting', { section: 'yana', key, value });
+		const choose = (key, current, options) => {
+			const select = el('select');
+			for (const [id, label] of options) {
+				const option = el('option', '', label);
+				option.value = id;
+				option.selected = current === id;
+				select.append(option);
+			}
+			select.addEventListener('change', () => save(key, select.value));
+			return select;
+		};
 		const effects = card(tr('effectsTitle'), tr('effectsSub'));
+		const accentSelect = el('select');
+		for (const [id, key] of [['cobalt', 'accCobalt'], ['amber', 'accAmber'], ['mono', 'accMono'], ['iris', 'accIris'], ['follow', 'accFollow']]) {
+			const option = el('option', '', tr(key));
+			option.value = id;
+			option.selected = (fx.accent || 'cobalt') === id;
+			accentSelect.append(option);
+		}
+		accentSelect.addEventListener('change', () => save('effects.accent', accentSelect.value));
 		effects.append(list([
+			item(tr('fxAccent'), tr('fxAccentSub'), accentSelect),
 			item(tr('fxSaver'), tr('fxSaverSub'), window.YanaUI.toggle(fx.saver, value => save('effects.saver', value))),
 			item(tr('fxGlow'), tr('fxGlowSub'), window.YanaUI.toggle(fx.glow !== false, value => save('effects.glow', value))),
 			item(tr('fxChars'), tr('fxCharsSub'), window.YanaUI.toggle(fx.characters !== false, value => save('effects.characters', value))),
 			item(tr('fxRipples'), tr('fxRipplesSub'), window.YanaUI.toggle(fx.ripples !== false, value => save('effects.ripples', value))),
 			item(tr('fxWordmark'), tr('fxWordmarkSub'), window.YanaUI.toggle(fx.wordmark !== false, value => save('effects.wordmark', value))),
+			item(tr('fxRim'), tr('fxRimSub'), window.YanaUI.toggle(fx.rim !== false, value => save('effects.rim', value))),
+			item(tr('fxSpecies'), tr('fxSpeciesSub'), choose('companion.species', fx.companionSpecies || 'rabbit', [['rabbit', tr('speciesRabbit')], ['crab', tr('speciesCrab')]])),
 			item(tr('fxRabbit'), tr('fxRabbitSub'), window.YanaUI.toggle(fx.companion !== false, value => save('companion', value))),
 		]));
-		return [node, effects];
+		const look = card(tr('lookTitle'), tr('lookSub'));
+		look.append(list([
+			item(tr('lookRadius'), tr('lookRadiusSub'), choose('look.radius', fx.radius || 'default', [['sharp', tr('radSharp')], ['default', tr('radDefault')], ['round', tr('radRound')]])),
+			item(tr('lookFont'), tr('lookFontSub'), choose('look.codeFont', fx.codeFont || 'editor', [['editor', tr('fontEditor')], ['system', tr('fontSystem')], ['sf-mono', 'SF Mono'], ['jetbrains', 'JetBrains Mono'], ['fira', 'Fira Code']])),
+			item(tr('lookLiga'), tr('lookLigaSub'), window.YanaUI.toggle(fx.ligatures === true, value => save('look.ligatures', value))),
+			item(tr('lookGlow'), tr('lookGlowSub'), choose('effects.glowStrength', fx.glowStrength || 'normal', [['low', tr('glowLow')], ['normal', tr('glowNormal')], ['high', tr('glowHigh')]])),
+			item(tr('lookMotion'), tr('lookMotionSub'), choose('effects.motion', fx.motion || 'full', [['full', tr('motFull')], ['calm', tr('motCalm')], ['off', tr('motOff')]])),
+		]));
+		const backup = card(tr('backupTitle'), tr('backupSub'));
+		const backupActions = el('div', 'row');
+		backupActions.append(button(tr('backupExport'), 'primary', () => request('exportSettings', {})), button(tr('backupImport'), '', () => request('importSettings', {})));
+		backup.append(backupActions);
+		return [node, effects, look, backup];
 	};
 
 	function barRow(label, value, total) {
@@ -533,6 +582,97 @@
 		return row;
 	}
 
+	// Obsidian Prism's glass tube (RMvdesi, GPL-3.0, vendor/obsidian-prism/), one per period, driven by one animation loop.
+	const vials = new Set();
+	const MAX_FRAME_SECONDS = 0.05;
+	let vialFrame = 0;
+	let vialLast = 0;
+
+	function wakeVials() {
+		if (!vialFrame) {
+			vialLast = 0;
+			vialFrame = requestAnimationFrame(stepVials);
+		}
+	}
+
+	function mountVial(entry) {
+		const core = window.__agVialCore;
+		if (!core) return undefined;
+		try {
+			return core.mountPhysicalWaterVial(entry.canvas, {
+				onWake: wakeVials,
+				getState: () => ({ isDark: !document.body.classList.contains('vscode-light'), camp: 'gemini', fill: entry.fill, maxTokens: entry.scale || undefined, streaming: false })
+			});
+		} catch (error) {
+			console.warn('usage vial unavailable:', error.message); // the numbers still show
+			return undefined;
+		}
+	}
+
+	function stepVials(now) {
+		const seconds = Math.min(MAX_FRAME_SECONDS, (now - (vialLast || now)) / 1000);
+		vialLast = now;
+		let busy = false;
+		for (const entry of [...vials]) {
+			if (!entry.canvas.isConnected) {
+				entry.vial?.dispose();
+				vials.delete(entry);
+				continue;
+			}
+			entry.vial ||= mountVial(entry);
+			if (!entry.vial) {
+				entry.canvas.remove();
+				vials.delete(entry);
+				continue;
+			}
+			entry.vial.step(seconds);
+			busy ||= !entry.vial.isSettled();
+		}
+		vialFrame = busy && vials.size ? requestAnimationFrame(stepVials) : 0;
+	}
+
+	function trackVial(canvas, fill, scale) {
+		vials.add({ canvas, fill: Math.max(0, Math.min(1, fill)), scale, vial: undefined });
+		wakeVials();
+	}
+
+	// Usage statistics: totals per period and a 14-day bar chart. Shown even before the first chat turn is recorded.
+	function statsCard(data) {
+		const node = card(tr('statsTitle'), tr('statsSub'));
+		const stats = data.stats || { periods: {}, daily: [], busiest: null };
+		const peak = Math.max(stats.busiest?.total || 0, ...stats.daily.map(day => day.total));
+		const grid = el('div', 'grid3');
+		for (const [id, label] of [['today', tr('statsToday')], ['d7', tr('stats7')], ['d30', tr('stats30')]]) {
+			const period = stats.periods[id] || { total: 0, input: 0, output: 0, rounds: 0 };
+			const days = id === 'today' ? 1 : id === 'd7' ? 7 : 30;
+			const box = el('div', 'box vial-stat');
+			const canvas = el('canvas', 'stat-vial');
+			const text = el('div', 'vial-text');
+			text.append(el('div', 'muted', label), el('div', 'stat', number(period.total)), el('div', 'muted', tr('statsTurns', number(period.rounds), number(period.input), number(period.output))));
+			box.append(canvas, text);
+			grid.append(box);
+			trackVial(canvas, peak ? period.total / (days * peak) : 0, days * peak);
+		}
+		node.append(grid, el('div', 'muted chart-title', tr('statsChart')));
+		if (!peak) {
+			node.append(el('div', 'empty', tr('statsNone')));
+		} else {
+			const chart = el('div', 'chart');
+			for (const day of stats.daily) {
+				const column = el('div', 'chart-col');
+				const bar = el('div', 'chart-bar');
+				bar.style.height = `${day.total ? Math.max(3, Math.round((day.total / peak) * 100)) : 0}%`;
+				column.title = `${day.date}: ${number(day.total)} tokens`;
+				column.append(bar, el('div', 'chart-day', day.date.slice(8)));
+				chart.append(column);
+			}
+			node.append(chart);
+		}
+		if (stats.busiest) node.append(el('div', 'muted', tr('statsBusiest', stats.busiest.date, number(stats.busiest.total))));
+		node.append(notice(`${tr('statsNote')} ${tr('statsVialNote')} ${tr('statsCredit')}`));
+		return node;
+	}
+
 	tabs.usage = data => {
 		if (!data || !data.all?.rounds) {
 			const node = card(tr('usageTitle'), tr('usageSub'));
@@ -543,7 +683,7 @@
 				button(tr('backToModels'), '', () => window.YanaUI.select('models'))
 			);
 			node.append(emptyBox, actions);
-			return node;
+			return [node, statsCard(data || {})];
 		}
 
 		// Card 1: Overview
@@ -580,7 +720,7 @@
 		)));
 		modelsCard.append(modelsList);
 
-		return [overviewCard, ratioCard, modelsCard];
+		return [overviewCard, statsCard(data), ratioCard, modelsCard];
 	};
 
 	tabs.connections = data => {
@@ -618,6 +758,7 @@
 			badge(data.runtime.mcp ? 'Available in runtime' : 'Not in this runtime', data.runtime.mcp ? 'ok' : ''));
 		mcp.append(el('div', 'box mono', 'yana-rt mcp'));
 		const external = card(tr('externalToolsTitle'), tr('externalToolsSub'));
+		const peak = Math.max(stats.busiest?.total || 0, ...stats.daily.map(day => day.total));
 		const grid = el('div', 'grid3');
 		grid.append(...data.externalTools.map(tool => {
 			const box = el('div', 'box');

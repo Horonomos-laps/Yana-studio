@@ -28,11 +28,20 @@ const cp = require('../extensions/yana-agent/features/checkpoints');
 	write('.env', 'SECRET=2\n');
 
 	const changed = await cp.changes(storage, root, id);
-	assert.deepStrictEqual(changed.sort((a, b) => a.path.localeCompare(b.path)), [
-		{ path: 'keep.txt', status: 'deleted' },
-		{ path: 'new file.txt', status: 'added' },
-		{ path: 'src/a.txt', status: 'modified' },
+	assert.deepStrictEqual(changed.map(file => [file.path, file.status]).sort((a, b) => a[0].localeCompare(b[0])), [
+		['keep.txt', 'deleted'],
+		['new file.txt', 'added'],
+		['src/a.txt', 'modified'],
 	]);
+	const byPath = Object.fromEntries(changed.map(file => [file.path, file]));
+	assert.deepStrictEqual([byPath['src/a.txt'].added, byPath['src/a.txt'].removed], [1, 1]);
+	assert.deepStrictEqual([byPath['new file.txt'].added, byPath['new file.txt'].removed], [1, 0]);
+	assert.deepStrictEqual([byPath['keep.txt'].added, byPath['keep.txt'].removed], [0, 1]);
+	const lines = await cp.patch(storage, root, id, 'src/a.txt');
+	assert.deepStrictEqual(lines.filter(line => /^[-+]/.test(line)), ['-one', '+two']);
+	assert.ok(lines[0].startsWith('@@'));
+	for (const bad of ['', '../x', '/etc/passwd', '--stat', 'nope.txt']) assert.deepStrictEqual(await cp.patch(storage, root, id, bad), [], bad);
+	assert.deepStrictEqual(await cp.patch(storage, root, 'HEAD', 'src/a.txt'), []);
 	assert.strictEqual(await cp.fileAt(storage, root, id, 'src/a.txt'), 'one\n');
 	assert.strictEqual(await cp.fileAt(storage, root, id, '../outside'), '');
 	assert.strictEqual(await cp.fileAt(storage, root, id, 'nope.txt'), '');

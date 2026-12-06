@@ -13,7 +13,37 @@ Plan đầy đủ: [`.planning/yana-studio-vscode-base/PLAN.md`](https://github.
 | `patches/` | Patch tối thiểu lên mã upstream |
 | `extensions/yana-theme/` | Theme Yana Dark, lấy màu từ thiết kế Autonomous Runtime Cockpit |
 | `workbench/yanaWallpaper/` | Hình nền động phía sau giao diện, cài đặt ở Yana Settings > Wallpaper ([CREDITS.md](CREDITS.md)) |
-| `scripts/prepare.sh` | Áp tất cả phần trên vào một checkout upstream |
+| `scripts/prepare.sh` | Áp tất cả phần trên vào một checkout upstream (dùng `rsync` nếu có, không thì `scripts/sync-dir.mjs`) |
+| `extensions/yana-agent/` | Tiện ích chính: chat, cài đặt, hiệu ứng, trình xem file, cập nhật, cầu nối |
+| `extensions/yana-agent/features/edition.js` | Chỗ duy nhất quyết định khác biệt giữa bản macOS và bản Windows |
+| `extensions/yana-agent/features/win-update.js`, `win-update-run.js` | Tự cập nhật bản Windows (phần kiểm tra, và phần nối vào VS Code) |
+| `branding/yana.icns`, `branding/yana.ico` | Biểu tượng macOS và Windows |
+| `../.github/workflows/yana-ide-windows.yml` | Dựng bản Windows trên `windows-latest` (chạy tay) |
+
+## Kiến trúc: một mã nguồn, hai bản phát hành
+
+```
+yana-ide/  (một mã nguồn)
+   │  scripts/prepare.sh: patches + branding + extensions lên Code-OSS đúng commit
+   │
+   ├─ macOS ── gulp vscode-darwin-arm64-min ──► Yana Studio.app
+   │              yana-app/scripts/package.sh (Swift app + Studio bên trong)
+   │              ──► Yana-<v>.dmg / .zip ──► release  app-v<v>
+   │              cập nhật: Sparkle (chữ ký EdDSA) trong app Swift
+   │
+   └─ Windows ─ workflow yana-ide-windows.yml (windows-latest, chạy tay)
+                  gulp vscode-win32-x64-min + yana-rt.exe (kiểm SHA-256)
+                  ──► Yana-Studio-<v>-win-x64.zip ──► release  win-v<v>
+                  cập nhật: features/win-update*.js (tải, kiểm tra, thay thư mục, mở lại)
+```
+
+- Hai bản dựng cùng lúc và mang **cùng số phiên bản**, nhưng mỗi bản một release riêng (`app-v` và `win-v`).
+- Bản Windows **chỉ có IDE**, không có app Swift. Cầu nối `app-bridge.js` vẫn có trong IDE: trên Windows nó chỉ
+  chờ một file yêu cầu không bao giờ đến, và việc cài runtime bằng script (`bash`, `brew`, `pipx`) bị chặn.
+- Mọi khác biệt theo hệ điều hành đi qua `features/edition.js` (thư mục trạng thái, nơi tìm `yana-rt`, dòng release,
+  có cài runtime bằng script được không). Hàm đó thuần, có test cho cả macOS, Linux và Windows.
+- Bản Windows chưa ký số: Windows SmartScreen cảnh báo ở lần mở đầu tiên. Chỗ kiểm duy nhất trước khi tự cập nhật
+  là SHA-256 do GitHub báo (và chữ ký Ed25519 nếu sản phẩm có `yanaUpdatePublicKey`).
 
 ## Chạy bản dev (macOS)
 
@@ -39,4 +69,5 @@ npm run compile-client
 - Gallery là Open VSX. Extension độc quyền của Microsoft (Pylance, C# Dev Kit,
   Remote-SSH, Live Share) không dùng được, giống Cursor và Antigravity.
 - Không dùng tên và logo "Visual Studio Code".
-- Bản phát hành được ký ad-hoc và chưa được Apple notarize.
+- Bản phát hành macOS được ký ad-hoc và chưa được Apple notarize. Bản Windows chưa có chữ ký số.
+- Bản Windows chưa chạy thử trên máy Windows thật: workflow dựng và bộ cập nhật mới được test phần logic trên macOS.
