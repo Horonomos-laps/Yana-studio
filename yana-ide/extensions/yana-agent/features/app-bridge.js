@@ -8,7 +8,9 @@ const fs = require('fs');
 const os = require('os');
 const path = require('path');
 
-const STATE_DIR = path.join(os.homedir(), 'Library', 'Application Support', 'YanaApp');
+const edition = require('./edition');
+
+const STATE_DIR = edition.stateDir(process.platform, process.env, os.homedir());
 const REQUEST_FILE = path.join(STATE_DIR, 'ide-request.json');
 const MAX_REQUEST_BYTES = 1024;
 const DEBOUNCE_MS = 300;
@@ -83,6 +85,12 @@ function openModels() {
 }
 
 function runInstallRuntime() {
+	// The script needs bash, brew and pipx. The Windows build has no such thing (and no Swift app to ask for it):
+	// it sends the user to the Models page, which shows the runtime state and where to get yana-rt.exe.
+	if (!edition.canInstallRuntimeByScript(process.platform)) {
+		vscode.window.showInformationMessage('Yana: install yana-rt.exe from the Models page, or download it from the Yana releases page.');
+		return openModels();
+	}
 	const script = path.join(os.tmpdir(), 'yana-install-runtime.sh');
 	fs.writeFileSync(script, INSTALL_RUNTIME_SCRIPT, { mode: 0o700 });
 	const term = vscode.window.createTerminal({ name: 'Yana: cài yana-ai + yana-rt' });

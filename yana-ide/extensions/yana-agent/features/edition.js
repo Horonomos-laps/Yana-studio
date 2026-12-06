@@ -1,0 +1,45 @@
+'use strict';
+// SPDX-License-Identifier: GPL-3.0-only
+// What differs between the Mac build (Yana Studio inside Yana.app, with the Swift app) and the Windows build
+// (Yana Studio alone, no Swift app). Pure functions: the caller passes the platform, so the tests can try them all.
+// On macOS every answer here is exactly what the code used before this file existed.
+
+const path = require('node:path');
+
+/** Folder the Swift app and the IDE share for hand-over files. On Windows there is no Swift app, the folder is simply unused. */
+function stateDir(platform, env, home) {
+	if (platform === 'darwin') return path.join(home, 'Library', 'Application Support', 'YanaApp');
+	if (platform === 'win32') return path.win32.join(env.APPDATA || path.win32.join(home, 'AppData', 'Roaming'), 'YanaApp');
+	return path.join(env.XDG_STATE_HOME || path.join(home, '.local', 'state'), 'YanaApp');
+}
+
+/** Where the IDE looks for yana-rt, in order. The folder next to the app (resources/runtime) comes last, as before. */
+function runtimeSearchDirs(platform, env, home, resourcesPath) {
+	const bundled = resourcesPath ? [path.join(resourcesPath, 'runtime')] : [];
+	if (platform === 'win32') {
+		const local = env.LOCALAPPDATA || path.win32.join(home, 'AppData', 'Local');
+		return [path.win32.join(local, 'Yana', 'bin'), path.win32.join(home, '.cargo', 'bin'), ...bundled];
+	}
+	return [path.join(home, '.local', 'bin'), path.join(home, '.cargo', 'bin'), '/opt/homebrew/bin', '/usr/local/bin', ...bundled];
+}
+
+/** Release tag of the Studio download this build should offer: the Windows build has its own line of releases. */
+function studioTagPattern(platform) {
+	return platform === 'win32' ? /^win-v(\d+\.\d+\.\d+)/i : /^studio-v(\d+\.\d+\.\d+)/i;
+}
+
+function studioDownloadLabel(platform) {
+	return platform === 'win32' ? 'Download ZIP' : 'Download Installer (DMG / App)';
+}
+
+/** Whether Yana Studio is part of a bigger app that updates it (the Mac build inside Yana.app). */
+function bundledInApp(platform, appRoot) {
+	return platform === 'darwin' && String(appRoot).includes('.app/Contents/Applications/');
+}
+
+/** Installing yana-rt by script needs bash, brew and pipx: only the Mac and Linux builds can do that. */
+function canInstallRuntimeByScript(platform) {
+	return platform !== 'win32';
+}
+
+module.exports = { stateDir, runtimeSearchDirs, studioTagPattern, studioDownloadLabel, bundledInApp, canInstallRuntimeByScript };
