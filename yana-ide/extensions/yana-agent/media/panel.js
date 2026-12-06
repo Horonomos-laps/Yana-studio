@@ -1199,7 +1199,7 @@
 		statusDot.className = state.runtime.found ? 'status-dot ok' : 'status-dot bad';
 		statusText.textContent = state.runtime.found ? 'Ready' : 'No runtime';
 		statusText.title = state.runtime.found ? `yana-rt at ${state.runtime.path}` : 'Set yana.runtimePath in settings';
-		workspaceText.textContent = !state.workspace ? 'no folder' : state.trusted ? state.workspace : `${state.workspace} · restricted`;
+		workspaceText.textContent = state.chatMode ? 'no project' : !state.workspace ? 'no folder' : state.trusted ? state.workspace : `${state.workspace} · restricted`;
 		workspaceText.className = state.workspace && !state.trusted ? 'ellipsis waiting' : 'ellipsis muted';
 		if (state.workspace && !state.trusted) {
 			workspaceText.style.cursor = 'pointer';
