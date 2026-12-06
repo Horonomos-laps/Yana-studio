@@ -40,7 +40,9 @@ concurrency:
 
 jobs:
   build:
-    runs-on: windows-latest
+    # Not windows-latest: it is now the image windows-2025-vs2026 (Visual Studio 2026), and Code-OSS 1.141 only accepts
+    # Visual Studio 2022 or 2019 (its npm preinstall stops with "Invalid C/C++ Compiler Toolchain", seen in run 3).
+    runs-on: windows-2022
     timeout-minutes: 150
     defaults:
       run:

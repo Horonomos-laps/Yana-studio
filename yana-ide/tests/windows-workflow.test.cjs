@@ -46,7 +46,8 @@ for (const step of order) {
 	at = next;
 }
 assert.match(workflow, /vscode-win32-x64-min/);
-assert.match(workflow, /runs-on: windows-latest/);
+assert.match(workflow, /^    runs-on: windows-2022$/m, 'the build runs on the image that has Visual Studio 2022 (Code-OSS 1.141 does not accept 2026)');
+assert.ok(!/runs-on: windows-latest/.test(workflow), 'windows-latest is Visual Studio 2026 now, which the Code-OSS preinstall rejects');
 assert.match(workflow, /yana-rt-windows-x64\.exe/);
 assert.match(workflow, /sha256/);
 assert.match(workflow, /core\.longpaths true/);
