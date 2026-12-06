@@ -999,10 +999,7 @@ html body[class] .card.trace { background: transparent; border: 0; box-shadow: n
 .effort-value { padding: 0 10px 6px; font-size: 12px; font-weight: 600; }
 .effort-slider-box { padding: 4px 10px 10px; }
 
-/* Quầng sáng sau màn chat trống */
 #app { position: relative; isolation: isolate; }
-.horizon-glow { position: absolute; left: 0; bottom: 0; width: 100%; z-index: -1; pointer-events: none; }
-.glyph-field { position: absolute; left: 0; top: 0; z-index: -2; pointer-events: none; max-width: none; }
 #app { overflow: hidden; }
 
 /* Thỏ Yana trên mép ô nhập */
@@ -1020,15 +1017,6 @@ html body[class] .card.trace { background: transparent; border: 0; box-shadow: n
 @keyframes companion-zzz { 0% { transform: translateY(0); opacity: 0.8; } 100% { transform: translateY(-8px); opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .companion img, .companion-zzz { animation: none !important; } }
 
-/* Chữ Yana bảy màu chạy ở giữa màn chat trống */
-.wordmark { --w1: #ff4d4d; --w2: #ff9f1c; --w3: #ffd60a; --w4: #34d399; --w5: #22d3ee; --w6: #5b8cff; --w7: #b06cff;
-	margin: 0 auto 14px; width: fit-content; font-family: ui-rounded, "SF Pro Rounded", "Arial Rounded MT Bold", Nunito, "Varela Round", "Segoe UI Variable Display", system-ui, sans-serif; font-size: 72px; line-height: 1.1; font-weight: 700; letter-spacing: 0.02em; user-select: none;
-	background: linear-gradient(90deg, var(--w1), var(--w2), var(--w3), var(--w4), var(--w5), var(--w6), var(--w7), var(--w1)) 0 0 / 2.4em 100% repeat-x;
-	-webkit-background-clip: text; background-clip: text; color: transparent; -webkit-text-fill-color: transparent;
-	animation: wordmark-flow 7s linear infinite; }
-body.vscode-light .wordmark { --w2: #e07b00; --w3: #c99a00; --w4: #0f9d6b; --w5: #0891b2; --w6: #2f5fe0; --w7: #8a3ee0; }
-@keyframes wordmark-flow { to { background-position: 2.4em 0; } }
-@media (prefers-reduced-motion: reduce) { .wordmark { animation: none; } }
 
 /* Bảng chọn model dạng ô lưới */
 .model-menu.as-grid { width: min(440px, calc(100% - 16px)); }
@@ -1043,5 +1031,3 @@ body.vscode-light .wordmark { --w2: #e07b00; --w3: #c99a00; --w4: #0f9d6b; --w5:
 .model-tile-name { font-size: 12px; font-weight: 600; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .model-tile-context { font-size: 10px; opacity: 0.6; }
 .model-grid-none { padding: 12px 4px; font-size: 12px; opacity: 0.7; }
-body.fx-no-flow .wordmark { animation: none; }
-.glyph-field[hidden], .horizon-glow[hidden] { display: none; }

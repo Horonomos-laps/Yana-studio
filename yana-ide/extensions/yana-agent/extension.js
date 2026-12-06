@@ -30,13 +30,7 @@ const MAX_HISTORY_MESSAGES = 40; // 20 lượt hỏi đáp gần nhất gửi k�
 // Chỉ dùng khi yana-rt quá cũ để chặn ghi thật: lúc đó Plan chỉ là lời nhờ model.
 const WORKTREE_TASKS = 'yana.worktree.tasks'; // task text waiting for the window of a new worktree
 
-// The effect switches, with Saver mode overriding all of them.
-function effectOptions() {
-	const cfg = vscode.workspace.getConfiguration('yana');
-	const saver = cfg.get('effects.saver', false);
-	const on = name => !saver && cfg.get(`effects.${name}`, true);
-	return { glow: on('glow'), characters: on('characters'), ripples: on('ripples'), wordmark: on('wordmark'), companion: !saver && cfg.get('companion', true) };
-}
+const effects = require('./features/effects');
 const PLAN_HINT = '[Plan Mode - Do not edit any files or execute write commands. Only analyze and provide a step-by-step plan]';
 
 class YanaPanel {
@@ -69,7 +63,7 @@ class YanaPanel {
 		const size = /^([\d.]+)\s*([KM])$/i.exec(String(entry?.context || ''));
 		this.post({
 			type: 'state',
-			fx: effectOptions(),
+			fx: effects.options(),
 			dictation: dictate.available(),
 			effort: Boolean(this.effortReady) && takesEffort(provider, model),
 			effortXhigh: XHIGH_MODEL.test(model || models.info(provider)?.defaultModel || ''),
@@ -179,6 +173,7 @@ class YanaPanel {
 		const editsJs = webview.asWebviewUri(vscode.Uri.joinPath(media, 'edits.js'));
 		const promptQueueJs = webview.asWebviewUri(vscode.Uri.joinPath(media, 'prompt-queue.js'));
 		const historyJs = webview.asWebviewUri(vscode.Uri.joinPath(media, 'history-view.js'));
+		const fxCss = webview.asWebviewUri(vscode.Uri.joinPath(media, 'fx.css'));
 		const historyCss = webview.asWebviewUri(vscode.Uri.joinPath(media, 'history-view.css'));
 		const js = webview.asWebviewUri(vscode.Uri.joinPath(media, 'panel.js'));
 		const usageScripts = ['effort-slider-setup.js', 'vendor/obsidian-prism/effort-slider-effort-i18n.js', 'vendor/obsidian-prism/effort-slider-upstream-client.js', 'vendor/obsidian-prism/ripple-core.js', 'horizon.js', 'companion.js', 'model-grid.js', 'vendor/obsidian-prism/capsule-skin.js', 'vendor/obsidian-prism/vial-core.js', 'usage-vial.js']
@@ -190,7 +185,7 @@ class YanaPanel {
 		return `<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8">
 <meta http-equiv="Content-Security-Policy" content="${csp}">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<link rel="stylesheet" href="${css}"><link rel="stylesheet" href="${historyCss}"></head>
+<link rel="stylesheet" href="${css}"><link rel="stylesheet" href="${fxCss}"><link rel="stylesheet" href="${historyCss}"></head>
 <body data-emblem="${emblem}"><div id="app"></div><script nonce="${nonce}" src="${markdown}"></script><script nonce="${nonce}" src="${assistantsJs}"></script><script nonce="${nonce}" src="${voiceJs}"></script><script nonce="${nonce}" src="${mentionsJs}"></script><script nonce="${nonce}" src="${slashJs}"></script><script nonce="${nonce}" src="${auditViewJs}"></script><script nonce="${nonce}" src="${editsJs}"></script><script nonce="${nonce}" src="${checkpointJs}"></script><script nonce="${nonce}" src="${promptQueueJs}"></script><script nonce="${nonce}" src="${historyJs}"></script>${usageScripts}<script nonce="${nonce}" src="${js}"></script></body></html>`;
 	}
 

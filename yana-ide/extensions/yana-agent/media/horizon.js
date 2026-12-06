@@ -8,7 +8,7 @@
 	const FRAME_MS = 1000 / 30;
 	const HEIGHT_SHARE = 0.55;
 
-	function create({ host, isEmpty, options = () => ({}) }) {
+	function create({ host, isEmpty, options = () => ({}), listen = host }) {
 		const core = window.__agCsRippleCore;
 		if (!core) return { sync() {} };
 		const canvas = document.createElement('canvas');
@@ -42,7 +42,7 @@
 			field.draw(now, dark() ? { dark: true, ink: [146, 148, 156], wave: [214, 218, 228], fontFamily: 'monospace' } : { dark: false, ink: [100, 110, 130], wave: [37, 99, 235], fontFamily: 'monospace' }, still());
 		}
 
-		host.addEventListener('pointermove', event => {
+		listen.addEventListener('pointermove', event => {
 			if (!waves || still() || !letters.isConnected || options().ripples === false) return;
 			const box = letters.getBoundingClientRect();
 			waves.disturb((event.clientX - box.left) / core.RIPPLE.cellWidth, (event.clientY - box.top) / core.RIPPLE.cellHeight, { wake: true });

@@ -4,6 +4,7 @@
 (function () {
 	const vscode = acquireVsCodeApi();
 	const app = document.getElementById('app');
+	const backdrop = window.YanaBackdrop?.start();
 
 	const I18N = {
 		vi: {
@@ -270,9 +271,9 @@
 
 	function hero() {
 		const node = el('header', 'hero');
-		const logo = el('img', 'emblem');
-		logo.src = document.body.dataset.emblem;
-		logo.alt = '';
+		const logo = el('div', 'wordmark', 'Yana');
+		logo.setAttribute('role', 'img');
+		logo.setAttribute('aria-label', 'Yana');
 		const actions = el('div', 'hero-actions');
 		actions.append(
 			action(t('openFolder'), 'openFolder', 'btn primary'),
@@ -372,7 +373,10 @@
 	}
 
 	window.addEventListener('message', ({ data }) => {
-		if (data?.type === 'status') render(data.status);
+		if (data?.type === 'status') {
+			backdrop?.update(data.status?.fx);
+			render(data.status);
+		}
 	});
 	app.replaceChildren(el('p', 'muted center', 'Loading…'));
 	vscode.postMessage({ type: 'ready' });

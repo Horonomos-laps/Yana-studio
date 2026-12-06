@@ -23,8 +23,8 @@ function html(webview, media) {
 	return `<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8">
 <meta http-equiv="Content-Security-Policy" content="${csp}">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<link rel="stylesheet" href="${uri('onboarding.css')}"><title>Chào mừng bạn đến với Yana Studio</title></head>
-<body data-emblem="${uri('yana-emblem.svg')}" data-logo="${uri('yana.svg')}" data-version="${require('./updates').studioCurrentVersion() || ''}"><div id="app"></div><script nonce="${nonce}" src="${uri('onboarding.js')}"></script></body></html>`;
+<link rel="stylesheet" href="${uri('onboarding.css')}"><link rel="stylesheet" href="${uri('fx.css')}"><title>Chào mừng bạn đến với Yana Studio</title></head>
+<body data-emblem="${uri('yana-emblem.svg')}" data-logo="${uri('yana.svg')}" data-version="${require('./updates').studioCurrentVersion() || ''}"><div id="app"></div><script nonce="${nonce}" src="${uri('vendor/obsidian-prism/ripple-core.js')}"></script><script nonce="${nonce}" src="${uri('horizon.js')}"></script><script nonce="${nonce}" src="${uri('fx-backdrop.js')}"></script><script nonce="${nonce}" src="${uri('onboarding.js')}"></script></body></html>`;
 }
 
 async function getState() {
@@ -34,6 +34,7 @@ async function getState() {
 		mode: cfg.get('mode', 'supervised'),
 		provider: cfg.get('provider', 'ollama'),
 		model: cfg.get('model', ''),
+		fx: require('./effects').options(),
 		completed: false
 	};
 }
