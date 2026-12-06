@@ -21,7 +21,9 @@
 		const zzz = document.createElement('span');
 		zzz.className = 'companion-zzz';
 		zzz.textContent = 'z z';
-		root.append(sprite, zzz);
+		const props = document.createElement('div');
+		props.className = 'companion-props';
+		root.append(sprite, zzz, props);
 
 		let busy = false;
 		let napTimer, hopTimer;
@@ -42,6 +44,42 @@
 			hopTimer = setTimeout(rest, HOP_MS);
 		}
 
+		// Props: three of the day or night set, following the theme. They hop when clicked.
+		function dress() {
+			const dark = !document.body.classList.contains('vscode-light');
+			const names = window.YanaProps?.pick(dark) || [];
+			props.replaceChildren(...names.map(name => {
+				const prop = document.createElement('span');
+				prop.className = 'companion-prop';
+				prop.title = name;
+				prop.append(window.YanaProps.svg(name, document));
+				prop.addEventListener('click', event => {
+					event.stopPropagation();
+					prop.classList.remove('wiggle');
+					void prop.offsetWidth;
+					prop.classList.add('wiggle');
+				});
+				return prop;
+			}));
+		}
+		new MutationObserver(dress).observe(document.body, { attributes: true, attributeFilter: ['class'] });
+
+		// Easter egg: five quick clicks on the rabbit and it wears a rainbow cape for a while.
+		const CAPE_CLICKS = 5;
+		const CAPE_WINDOW_MS = 3000;
+		const CAPE_MS = 8000;
+		let clicks = [];
+		let capeTimer;
+		function maybeCape() {
+			const now = Date.now();
+			clicks = clicks.filter(at => now - at < CAPE_WINDOW_MS).concat(now);
+			if (clicks.length < CAPE_CLICKS) return;
+			clicks = [];
+			root.classList.add('cape');
+			clearTimeout(capeTimer);
+			capeTimer = setTimeout(() => root.classList.remove('cape'), CAPE_MS);
+		}
+		root.addEventListener('click', maybeCape);
 		root.addEventListener('click', hop);
 		for (const type of ['pointermove', 'keydown']) {
 			window.addEventListener(type, () => { if (root.dataset.state === 'asleep') rest(); }, { passive: true });
@@ -49,7 +87,7 @@
 
 		function mount() {
 			if (!enabled()) return root.remove();
-			if (!root.isConnected) host.before(root);
+			if (!root.isConnected) { host.before(root); dress(); }
 			rest();
 		}
 

@@ -1,0 +1,64 @@
+// SPDX-License-Identifier: GPL-3.0-only
+// Eleven small pixel props that sit beside the Yana rabbit: five for day (light themes), six for night (dark themes).
+// Drawn for Yana on 2026-12-06 as 7x7 grids; no art taken from any other project. The DOM is built with createElementNS, never innerHTML.
+(function (root, factory) {
+	if (typeof module === 'object' && module.exports) module.exports = factory();
+	else root.YanaProps = factory();
+}(typeof self !== 'undefined' ? self : this, function () {
+	'use strict';
+
+	// Each sprite: 7 rows of 7 characters; '.' is empty, other letters are looked up in `colors`.
+	const SPRITES = {
+		sun: { colors: { y: '#ffd54a', o: '#ffb300' }, rows: ['...y...', '.y.y.y.', '..yyy..', 'yyyoyyy', '..yyy..', '.y.y.y.', '...y...'] },
+		cloud: { colors: { w: '#e8f1ff', b: '#bcd3f2' }, rows: ['.......', '..www..', '.wwwww.', 'wwwwwww', 'bbbbbbb', '.......', '.......'] },
+		flower: { colors: { p: '#ff7aa8', y: '#ffd54a', g: '#4caf50' }, rows: ['..ppp..', '.ppypp.', '..ppp..', '...g...', '..gg...', '...g...', '...g...'] },
+		butterfly: { colors: { a: '#a78bfa', d: '#4c1d95' }, rows: ['.a...a.', 'aaa.aaa', 'aadadaa', 'aaa.aaa', '.a...a.', '.......', '.......'] },
+		balloon: { colors: { r: '#ff5c5c', s: '#8a8f98' }, rows: ['..rrr..', '.rrrrr.', '.rrrrr.', '.rrrrr.', '..rrr..', '...s...', '...s...'] },
+		moon: { colors: { m: '#f5f0c8', k: '#d8d29a' }, rows: ['..mmm..', '.mm....', 'mm.....', 'mm.....', 'mm.....', '.mmk...', '..mmm..'] },
+		star: { colors: { y: '#ffe27a' }, rows: ['...y...', '...y...', '.yyyyy.', '..yyy..', '..y.y..', '.y...y.', '.......'] },
+		lantern: { colors: { r: '#e0523f', y: '#ffd54a', d: '#6b4423' }, rows: ['...d...', '..ddd..', '.rrrrr.', '.ryyyr.', '.ryyyr.', '.rrrrr.', '..ddd..'] },
+		candle: { colors: { w: '#f4ecd8', f: '#ffb300', y: '#ffe27a' }, rows: ['...y...', '..fyf..', '...f...', '..www..', '..www..', '..www..', '.wwwww.'] },
+		firefly: { colors: { g: '#d4ff5a', k: '#555b66' }, rows: ['.......', '.k...k.', '..kkk..', '..kgk..', '..kkk..', '...g...', '.......'] },
+		telescope: { colors: { b: '#8a94a6', d: '#4b5563' }, rows: ['.....bb', '....bb.', '...bb..', '..dd...', '.d.d...', 'd..d...', '...d...'] }
+	};
+	const DAY = ['sun', 'cloud', 'flower', 'butterfly', 'balloon'];
+	const NIGHT = ['moon', 'star', 'lantern', 'candle', 'firefly', 'telescope'];
+	const SIZE = 7;
+
+	/** Picks `count` different props for the day or the night set; `random` is injectable for tests. */
+	function pick(isDark, count = 3, random = Math.random) {
+		const pool = (isDark ? NIGHT : DAY).slice();
+		const chosen = [];
+		while (chosen.length < count && pool.length) chosen.push(pool.splice(Math.floor(random() * pool.length), 1)[0]);
+		return chosen;
+	}
+
+	/** The pixels of one sprite as { x, y, color } cells (what an SVG draws). */
+	function cells(name) {
+		const sprite = SPRITES[name];
+		if (!sprite) return [];
+		const found = [];
+		sprite.rows.forEach((row, y) => [...row].forEach((letter, x) => { if (letter !== '.') found.push({ x, y, color: sprite.colors[letter] }); }));
+		return found;
+	}
+
+	function svg(name, document) {
+		const ns = 'http://www.w3.org/2000/svg';
+		const node = document.createElementNS(ns, 'svg');
+		node.setAttribute('viewBox', `0 0 ${SIZE} ${SIZE}`);
+		node.setAttribute('shape-rendering', 'crispEdges');
+		node.setAttribute('aria-hidden', 'true');
+		for (const cell of cells(name)) {
+			const rect = document.createElementNS(ns, 'rect');
+			rect.setAttribute('x', String(cell.x));
+			rect.setAttribute('y', String(cell.y));
+			rect.setAttribute('width', '1');
+			rect.setAttribute('height', '1');
+			rect.setAttribute('fill', cell.color);
+			node.append(rect);
+		}
+		return node;
+	}
+
+	return { SPRITES, DAY, NIGHT, SIZE, pick, cells, svg };
+}));
