@@ -12,6 +12,11 @@ const { runJson, binary, workspaceRoot } = require('../cli');
 const { runtimeVersion } = require('../runtime');
 const models = require('./models');
 const usage = require('./usage');
+
+function quotaLimits() {
+	const cfg = vscode.workspace.getConfiguration('yana');
+	return { h5: cfg.get('usage.limit5h', 0), d7: cfg.get('usage.limit7d', 0) };
+}
 const { memorySystem } = require('./project');
 const { getActiveLanguage } = require('./language');
 const wallpaper = require('./wallpaper-settings');
@@ -233,7 +238,7 @@ async function load(tab, context) {
 		case 'tab': result = await tabTab(); break;
 		case 'editor': result = await editorTab(); break;
 		case 'local': result = await localTab(); break;
-		case 'usage': result = usage.summary(context, workspaceRoot()); break;
+		case 'usage': result = { ...usage.summary(context, workspaceRoot()), windows: usage.windows(context, quotaLimits()) }; break;
 		case 'connections': result = { runtime: await toolsTab() }; break;
 		case 'permissions': result = await permissionsTab(); break;
 		case 'tools': result = await toolsTab(); break;

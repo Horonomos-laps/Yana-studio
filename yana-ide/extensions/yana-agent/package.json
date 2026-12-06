@@ -204,6 +204,18 @@
 					"default": false,
 					"description": "Dictation never sends audio to Apple. Languages without an on-device model on this Mac (often Korean) then cannot be dictated."
 				},
+				"yana.usage.limit5h": {
+					"type": "number",
+					"default": 0,
+					"minimum": 0,
+					"description": "Token budget for any rolling 5 hours, shown as a bar in Settings > Token usage. 0 shows the count without a limit."
+				},
+				"yana.usage.limit7d": {
+					"type": "number",
+					"default": 0,
+					"minimum": 0,
+					"description": "Token budget for any rolling 7 days, shown as a bar in Settings > Token usage. 0 shows the count without a limit."
+				},
 				"yana.effects.accent": {
 					"type": "string",
 					"default": "cobalt",

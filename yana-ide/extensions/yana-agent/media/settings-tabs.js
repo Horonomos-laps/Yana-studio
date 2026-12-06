@@ -137,6 +137,7 @@
 
 			usageTitle: 'Mức dùng Token',
 			usageSub: 'Thống kê lượng token do nhà cung cấp báo về qua yana-rt sau mỗi lượt trao đổi trong IDE.',
+			quotaTitle: 'Hạn mức 5 giờ & 7 ngày', quotaSub: 'Token Yana đã dùng trên máy này trong 5 giờ và 7 ngày gần nhất.', quota5h: '5 giờ gần nhất', quota7d: '7 ngày gần nhất', quotaResets: 'Lượt cũ nhất rơi khỏi khung lúc {0}', quotaNoLimit: 'Chưa đặt hạn mức', quotaNote: 'Đây là số đếm cục bộ của Yana, không phải mức của nhà cung cấp. Đặt hạn mức bằng yana.usage.limit5h và yana.usage.limit7d trong Cài đặt VS Code.',
 			usageOverviewTitle: 'Tổng quan mức sử dụng Token',
 			usageOverviewSub: 'Số lượng token được ghi nhận cục bộ theo từng phiên làm việc của trợ lý AI.',
 			thisWorkspace: 'Thư mục dự án này',
@@ -284,6 +285,7 @@
 
 			usageTitle: '토큰 사용량',
 			usageSub: 'IDE에서 각 채팅 턴 후 yana-rt를 통해 제공자가 보고한 토큰 통계입니다.',
+			quotaTitle: '5시간 및 7일 한도', quotaSub: '이 컴퓨터에서 최근 5시간과 7일 동안 사용한 Yana 토큰입니다.', quota5h: '최근 5시간', quota7d: '최근 7일', quotaResets: '가장 오래된 턴이 {0}에 창에서 빠집니다', quotaNoLimit: '한도 미설정', quotaNote: 'Yana의 로컬 집계이며 제공자의 한도가 아닙니다. VS Code 설정의 yana.usage.limit5h, yana.usage.limit7d로 한도를 정하세요.',
 			usageOverviewTitle: '토큰 사용량 개요',
 			usageOverviewSub: 'AI 어시스턴트의 각 작업 세션별로 로컬에 기록된 토큰 수입니다.',
 			thisWorkspace: '현재 작업 영역',
@@ -433,6 +435,7 @@
 
 			usageTitle: 'Token Usage',
 			usageSub: 'Tokens reported by the provider through yana-rt, recorded after each chat turn in the IDE.',
+			quotaTitle: '5-hour & 7-day limits', quotaSub: 'Yana tokens used on this machine in the last 5 hours and 7 days.', quota5h: 'Last 5 hours', quota7d: 'Last 7 days', quotaResets: 'Oldest turn leaves the window at {0}', quotaNoLimit: 'No limit set', quotaNote: 'This is Yana\'s own local count, not the provider\'s meter. Set limits with yana.usage.limit5h and yana.usage.limit7d in VS Code settings.',
 			usageOverviewTitle: 'Token Usage Overview',
 			usageOverviewSub: 'Number of tokens recorded locally for each AI assistant session.',
 			thisWorkspace: 'This workspace',
@@ -592,7 +595,18 @@
 		)));
 		modelsCard.append(modelsList);
 
-		return [overviewCard, ratioCard, modelsCard];
+		// Card 0: rolling 5-hour and 7-day windows (local count)
+		const quotaCard = card(tr('quotaTitle'), tr('quotaSub'));
+		for (const [id, label] of [['h5', tr('quota5h')], ['d7', tr('quota7d')]]) {
+			const windowData = (data.windows || {})[id] || { total: 0, limit: 0, resetsAt: '' };
+			quotaCard.append(windowData.limit
+				? barRow(`${label} · ${number(windowData.total)} / ${number(windowData.limit)}`, Math.min(windowData.total, windowData.limit), windowData.limit)
+				: item(label, tr('quotaNoLimit'), el('span', 'badge ok mono', `${number(windowData.total)} tokens`)));
+			if (windowData.resetsAt) quotaCard.append(el('div', 'muted', tr('quotaResets', new Date(windowData.resetsAt).toLocaleString())));
+		}
+		quotaCard.append(notice(tr('quotaNote')));
+
+		return [overviewCard, quotaCard, ratioCard, modelsCard];
 	};
 
 	tabs.connections = data => {
