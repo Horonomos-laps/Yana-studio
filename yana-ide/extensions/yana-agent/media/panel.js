@@ -14,6 +14,7 @@
 	};
 	let queue = promptQueue.create();
 	let queueSeq = 0;
+	const checkpointCards = window.YanaCheckpoints ? window.YanaCheckpoints.create({ el, button, append, post: msg => vscode.postMessage(msg) }) : null;
 	const editManager = window.yanaEdits ? window.yanaEdits.create({ el, button, append, post: msg => vscode.postMessage(msg) }) : null;
 
 	function el(tag, className, text) {
@@ -74,11 +75,36 @@
 
 	const feed = el('div', 'feed');
 	const empty = el('div', 'empty');
-	const emptyIcon = el('img', 'empty-emblem');
-	emptyIcon.src = document.body.dataset.emblem || '';
-	emptyIcon.alt = '';
-	empty.append(emptyIcon, el('div', 'empty-title', 'Ask Yana'), el('div', 'empty-desc', 'Describe a task. Yana can read the project; any command it wants to run stops here for your approval first.'));
+	// The word Yana in seven colours that flow (CSS only, see .wordmark).
+	const wordmark = el('div', 'wordmark', 'Yana');
+	wordmark.setAttribute('role', 'img');
+	wordmark.setAttribute('aria-label', 'Yana');
+	empty.append(wordmark, el('div', 'empty-title', 'What should we work on?'));
+	const recentList = el('div', 'recent');
+	const suggestions = el('div', 'suggestions');
+	for (const [title, prompt] of [
+		['Explain this project', 'Read this folder and explain what the project does, how it is organized and where to start reading.'],
+		['Look for a likely bug', 'Find the most fragile places in the code, explain why and propose fixes. Change nothing until I agree.'],
+		['Add the missing tests', 'See which parts of the code have no tests, then write tests for the most important one and run them.'],
+		['Check for safety problems', 'Review the code for leaked secrets, unchecked input or dangerous commands, and list them by severity.']
+	]) {
+		suggestions.append(button('suggestion', title, () => { input.value = prompt; input.focus(); input.dispatchEvent(new Event('input')); }));
+	}
+	empty.append(suggestions, recentList);
 	feed.append(empty);
+
+	function renderRecent(items) {
+		const recent = (items || []).filter(item => item.turns > 0).sort((a, b) => b.updatedAt - a.updatedAt).slice(0, 3);
+		recentList.replaceChildren();
+		if (recent.length === 0) return;
+		recentList.append(el('div', 'recent-label', 'Recent'));
+		for (const item of recent) {
+			const row = button('recent-item', '', () => vscode.postMessage({ type: 'history.open', id: item.id }), item.title);
+			row.append(el('span', 'ellipsis', item.title), el('span', 'recent-date', new Date(item.updatedAt).toLocaleDateString([], { day: 'numeric', month: 'short' })));
+			recentList.append(row);
+		}
+		recentList.append(button('recent-all', 'All conversations', () => vscode.postMessage({ type: 'history' })));
+	}
 
 	const composer = el('div', 'composer');
 	const composerBox = el('div', 'composer-box');
@@ -89,7 +115,7 @@
 
 	const input = el('textarea', 'input');
 	input.rows = 2;
-	input.placeholder = 'Ask Yana or give it a task';
+	input.placeholder = 'Work with Yana';
 
 	const fileInput = el('input');
 	fileInput.type = 'file';
@@ -129,17 +155,54 @@
 
 	function createPopoverItem(icon, label, desc, onClick) {
 		const row = el('div', 'popover-item');
-		const iconSpan = el('span', 'popover-item-icon', icon);
+		const iconSpan = el('span', 'popover-item-icon');
+		iconSpan.append(menuIcon(icon));
 		const textCol = el('div', 'popover-item-text');
 		const labelSpan = el('div', 'popover-item-label', label);
 		const descSpan = el('div', 'popover-item-desc', desc);
 		textCol.append(labelSpan, descSpan);
 		row.append(iconSpan, textCol);
+		row.title = desc; // mô tả dài chuyển sang tooltip
+		row.tabIndex = 0;
+		row.setAttribute('role', 'button');
+		row.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); row.click(); } });
 		row.addEventListener('click', e => {
 			e.stopPropagation();
 			onClick();
 		});
 		return row;
+	}
+
+	const MENU_ICONS = {
+		'🗂': 'M6 3h8l4 4v14H6zM14 3v4h4M9 13h6M9 17h6',
+		'📷': 'M4 8h4l2-3h4l2 3h4v11H4zM12 17a3.500 3.500 0 100-7 3.500 3.500 0 000 7z',
+		'📁': 'M3 6h6l2 3h10v10H3z',
+		'💻': 'M4 5h16v14H4zM8 10l3 2-3 2M13 15h3',
+		'🌐': 'M12 21a9 9 0 100-18 9 9 0 000 18zM3 12h18M12 3c3 3 3 15 0 18-3-3-3-15 0-18z',
+		'🚀': 'M12 3l2.5 6.5L21 12l-6.5 2.5L12 21l-2.5-6.5L3 12l6.5-2.5z',
+		'🏠': 'M4 11l8-7 8 7M6 10v10h12V10',
+		'📎': 'M8 12l6-6a3 3 0 014 4l-8 8a5 5 0 01-7-7l8-8',
+		'🎬': 'M3 5h18v12H3zM12 17v4M8 21h8',
+		'📊': 'M5 20V11M12 20V4M19 20v-6',
+		'🎨': 'M4 20l4-1L19 8l-3-3L5 16zM14 7l3 3',
+		'⚡': 'M13 3L5 14h6l-1 7 8-11h-6z',
+		'💡': 'M13 3L5 14h6l-1 7 8-11h-6z',
+		'🤖': 'M12 12a4 4 0 100-8 4 4 0 000 8zM4 21a8 8 0 0116 0',
+		'🎯': 'M9 6h11M9 12h11M9 18h11M4 6h1M4 12h1M4 18h1',
+		'🧠': 'M6 4h12v16H6zM9 8h6M9 12h6M9 16h3',
+		'🛡️': 'M12 3l8 3v6c0 5-3.5 8-8 9-4.500-1-8-4-8-9V6z',
+		'📋': 'M12 21a9 9 0 100-18 9 9 0 000 18zM12 7v5l3 2',
+		'🩺': 'M3 12h4l3-7 4 14 3-7h4',
+		'📖': 'M4 5c3-1 6-1 8 1 2-2 5-2 8-1v14c-3-1-6-1-8 1-2-2-5-2-8-1zM12 6v14'
+	};
+	function menuIcon(name) {
+		const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+		svg.setAttribute('viewBox', '0 0 24 24');
+		svg.setAttribute('aria-hidden', 'true');
+		const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+		path.setAttribute('d', MENU_ICONS[name] || '');
+		svg.append(path);
+		return svg;
 	}
 
 	function buildPopover() {
@@ -150,10 +213,39 @@
 		popover.append(head);
 
 		const sec1 = el('div', 'popover-section');
-		sec1.append(el('div', 'popover-section-label', 'ATTACH & CREATE'));
+		sec1.append(el('div', 'popover-section-label', 'ADD TO THIS CHAT'));
+		const ask = (icon, label, desc, type) => createPopoverItem(icon, label, desc, () => {
+			closeMenu();
+			vscode.postMessage({ type });
+		});
 
 		sec1.append(
-			createPopoverItem('🚀', 'Getting Started Walkthrough', 'Step-by-step introduction and setup wizard', () => {
+			createPopoverItem('📎', 'Files & Images', 'PDF, Word, PowerPoint, Excel, text, code, images', () => {
+				closeMenu();
+				fileInput.click();
+			}),
+			ask('🗂', 'Project Files', 'Pick files from this project', 'addProjectFiles'),
+			ask('📷', 'Screenshot', 'Drag over part of the screen (macOS)', 'screenshot'),
+			ask('📁', 'Change Project Folder', 'Open another folder', 'openFolder'),
+			createPopoverItem('⚡', 'Yana Skills', 'Type / to filter', () => {
+				closeMenu();
+				window.YanaSlash?.open();
+			}),
+			createPopoverItem(isPlanMode ? '💡' : '⚡', isPlanMode ? 'Exit Plan Mode (Act Mode)' : 'Plan Mode (Read-Only)', 'Plan only; commands and file writes blocked', () => {
+				isPlanMode = !isPlanMode;
+				updateModeBadge();
+				closeMenu();
+			}),
+			createPopoverItem('💡', 'Improve Prompt', 'Let the model rewrite your draft; you can undo', () => { closeMenu(); improvePrompt(); }),
+			ask('🤖', 'New Agent in Worktree', 'Runs beside this one, on its own branch', 'worktree.new'),
+			ask('💻', 'Terminal', 'Open a new terminal', 'openTerminal'),
+			ask('🌐', 'Browser', 'Open the built-in browser', 'openBrowser')
+		);
+
+		const secCreate = el('div', 'popover-section');
+		secCreate.append(el('div', 'popover-section-label', 'CREATE & LEARN'));
+		secCreate.append(
+			createPopoverItem('🚀','Getting Started Walkthrough', 'Step-by-step introduction and setup wizard', () => {
 				closeMenu();
 				vscode.postMessage({ type: 'openOnboarding' });
 			}),
@@ -161,11 +253,7 @@
 				closeMenu();
 				vscode.postMessage({ type: 'home' });
 			}),
-			createPopoverItem('📎', 'Files & Documents', 'Attach documents (PDF, PPT, Word), code, or images', () => {
-				closeMenu();
-				fileInput.click();
-			}),
-			createPopoverItem('🎬', 'Interactive Slide Deck', 'Generate 16:9 presentation slides (/deck)', () => {
+			createPopoverItem('🎬','Interactive Slide Deck', 'Generate 16:9 presentation slides (/deck)', () => {
 				closeMenu();
 				input.value = '/deck ';
 				input.focus();
@@ -177,11 +265,6 @@
 			createPopoverItem('🎨', 'Design Canvas', 'Open visual UI design canvas sandbox', () => {
 				closeMenu();
 				vscode.postMessage({ type: 'newCanvas' });
-			}),
-			createPopoverItem(isPlanMode ? '💡' : '⚡', isPlanMode ? 'Exit Plan Mode (Act Mode)' : 'Plan Mode (Read-Only)', 'Plan only; commands and file writes blocked', () => {
-				isPlanMode = !isPlanMode;
-				updateModeBadge();
-				closeMenu();
 			})
 		);
 
@@ -189,7 +272,7 @@
 		sec2.append(el('div', 'popover-section-label', 'PROJECT & GOVERNANCE'));
 
 		sec2.append(
-			createPopoverItem('🤖', 'Assistant Profiles', 'Manage custom assistant personas and prompts', () => {
+			createPopoverItem('🤖', 'Assistant Profiles', 'In use: ' + (window.YanaAssistants?.getSelectedAssistant()?.name || 'Default Assistant'), () => {
 				closeMenu();
 				window.YanaAssistants?.openAssistantManager();
 			}),
@@ -219,7 +302,7 @@
 			})
 		);
 
-		popover.append(sec1, sec2);
+		popover.append(sec1, secCreate, sec2);
 	}
 
 	const composerTools = el('div', 'composer-tools');
@@ -236,83 +319,248 @@
 		const label = el('span', 'mode-badge-text', isPlanMode ? 'Plan' : 'Act');
 		modeBadge.append(icon, label);
 		modeBadge.className = isPlanMode ? 'mode-badge plan' : 'mode-badge act';
+		modeBadge.hidden = !isPlanMode;
 	}
 	updateModeBadge();
 
 	const assistantChip = window.YanaAssistants ? window.YanaAssistants.createSelectorElement() : el('span');
-	const modelPickerBtn = button('model-chip', '', () => vscode.postMessage({ type: 'pickModel' }), 'Change provider and model');
+	const modelPickerBtn = button('model-chip', '', event => {
+		event.stopPropagation();
+		if (modelMenu.isConnected) return modelMenu.remove();
+		vscode.postMessage({ type: 'listModels' });
+	}, 'Change provider and model');
+
+	// Nút mức suy luận: luôn hiện; model không nhận thì các mức bị khoá và có lý do.
+	const EFFORTS = [['', 'Default'], ['low', 'Low'], ['medium', 'Medium'], ['high', 'High'], ['xhigh', 'Extra High']];
+	const effortMenu = el('div', 'composer-popover model-menu effort-menu');
+	const effortBtn = button('model-chip effort-chip', '', event => {
+		event.stopPropagation();
+		if (effortMenu.isConnected) return effortMenu.remove();
+		effortMenu.replaceChildren(el('div', 'model-menu-title', 'Effort'));
+		const slider = ui.effortAvailable ? window.AntigravityCodexEffortSlider : undefined;
+		if (!slider) listEfforts();
+		if (!ui.effortAvailable && ui.effortNote) effortMenu.append(el('div', 'effort-note', ui.effortNote));
+		composerBox.append(effortMenu);
+		if (slider) mountEffortSlider(slider);
+	}, 'Reasoning effort');
+	function listEfforts() {
+		for (const [value, label] of EFFORTS) {
+			const item = button('model-menu-item', '', () => { effortMenu.remove(); setEffort(value); });
+			item.disabled = !ui.effortAvailable || (value === 'xhigh' && !ui.effortXhigh);
+			if (value === 'xhigh' && !ui.effortXhigh) item.title = 'This model does not take Extra High';
+			item.append(el('span', '', label), el('span', 'model-menu-check', ui.effort === value ? '✓' : ''));
+			effortMenu.append(item);
+		}
+	}
+	// Obsidian Prism's slider (vendor/obsidian-prism). It needs to be in the page before it can measure itself.
+	function mountEffortSlider(slider) {
+		const reset = button('model-menu-item', '', () => { effortMenu.remove(); setEffort(''); });
+		reset.append(el('span', '', 'Default'), el('span', 'model-menu-check', ui.effort ? '' : '✓'));
+		const value = el('div', 'effort-value');
+		const seatBox = el('div', 'effort-slider-box');
+		const levels = EFFORTS.filter(([id]) => id && (id !== 'xhigh' || ui.effortXhigh));
+		const label = id => (levels.find(([level]) => level === id) || ['', 'Default'])[1];
+		value.textContent = label(ui.effort);
+		effortMenu.append(value, seatBox, reset);
+		try {
+			slider.mountCodexEffortSlider({
+				container: seatBox,
+				seat: { effortLevels: levels.map(([effort, name]) => ({ effort, label: name })), currentEffort: ui.effort || 'medium', baseName: ui.provider === 'anthropic' ? 'claude' : '', isClaude: ui.provider === 'anthropic' },
+				onCommit: item => { value.textContent = item.label; setEffort(item.effort); }
+			});
+			seatBox.querySelector('[role="slider"]')?.focus();
+		} catch (error) {
+			console.warn('effort slider unavailable:', error.message);
+			value.remove();
+			seatBox.remove();
+			reset.remove();
+			listEfforts();
+		}
+	}
+	document.addEventListener('click', event => { if (!effortMenu.contains(event.target)) effortMenu.remove(); });
+	window.addEventListener('keydown', event => { if (event.key === 'Escape') effortMenu.remove(); });
+	function showEffort() {
+		const label = (EFFORTS.find(([value]) => value === ui.effort) || EFFORTS[0])[1];
+		effortBtn.textContent = ui.effortAvailable && ui.effort ? label + ' ⌄' : 'Effort ⌄';
+		effortBtn.classList.toggle('off', !ui.effortAvailable);
+	}
+	function setEffort(value) {
+		ui.effort = value;
+		try { localStorage.setItem('yana.effort', value); } catch (_) {}
+		vscode.postMessage({ type: 'effort', value });
+		showEffort();
+	}
+	try { ui.effort = localStorage.getItem('yana.effort') || ''; } catch (_) { ui.effort = ''; }
+	vscode.postMessage({ type: 'effort', value: ui.effort });
+
+	// ----- Bảng chọn model nổi trên ô nhập -----
+	const modelMenu = el('div', 'composer-popover model-menu');
+	document.addEventListener('click', event => { if (!modelMenu.contains(event.target)) modelMenu.remove(); });
+	window.addEventListener('keydown', event => { if (event.key === 'Escape') modelMenu.remove(); });
+	window.addEventListener('message', event => {
+		const data = event.data || {};
+		if (data.type !== 'modelMenu') return;
+		const row = (label, checked, onClick) => {
+			const item = button('model-menu-item', '', () => { modelMenu.remove(); onClick(); });
+			item.append(el('span', 'ellipsis', label), el('span', 'model-menu-check', checked ? '✓' : ''));
+			return item;
+		};
+		const choose = model => () => vscode.postMessage({ type: 'selectModel', provider: data.provider, model });
+		const list = el('div', 'model-menu-list');
+		list.append(row('Provider default', !data.current, choose('')));
+		const grid = window.YanaModelGrid?.create({ el, button, onPick: id => { modelMenu.remove(); choose(id)(); } }).render({ models: data.models, details: data.details, current: data.current });
+		if (!grid) for (const id of data.models) list.append(row(id, id === data.current, choose(id)));
+		modelMenu.classList.toggle('as-grid', Boolean(grid));
+		modelMenu.replaceChildren(el('div', 'model-menu-title', data.label), list, ...(grid ? [grid.root] : []),
+			row('Change provider or enter a model…', false, () => vscode.postMessage({ type: 'pickModel' })),
+			row('View usage', false, () => vscode.postMessage({ type: 'openUsage' })));
+		composerBox.append(modelMenu);
+		(grid ? grid.focus() : list.querySelector('button')?.focus());
+	});
 	const keyBtn = button('ghost-chip', 'Key', () => vscode.postMessage({ type: 'setKey' }), 'Save an API key for this provider');
 
 	const toolsRight = el('div', 'composer-tools-right');
 	const footerTokens = el('span', 'muted mono ellipsis tokens-label', '0 in · 0 out');
 	footerTokens.title = 'Tokens reported by the provider for this conversation';
 
-	// Movable microphone button (drag & drop or right-click to reposition left vs right)
-	let micPosition = (typeof localStorage !== 'undefined' && localStorage.getItem('yana.mic.position')) || 'right';
-	const micBtn = button('mic-btn', '🎙️', () => window.YanaVoice?.toggleRecording(), 'Voice input (Whisper / Cloud) · Right-click to move position');
-	micBtn.style.display = 'none'; // hiện lại khi capabilities.voice.input là true (voice.js)
-	micBtn.draggable = true;
-	micBtn.addEventListener('dragstart', e => {
-		e.dataTransfer.setData('text/plain', 'mic');
-		micBtn.classList.add('dragging');
-	});
-	micBtn.addEventListener('dragend', () => {
-		micBtn.classList.remove('dragging');
-	});
-	micBtn.addEventListener('contextmenu', e => {
-		e.preventDefault();
-		micPosition = micPosition === 'right' ? 'left' : 'right';
-		try { localStorage.setItem('yana.mic.position', micPosition); } catch (_) {}
-		placeMicButton();
-	});
+	const micBtn = button('dictate-mic', '', () => startDictation(), 'Dictate on this Mac');
+	// ----- Đọc chính tả (features/dictate.js): mic, ngôn ngữ, huỷ và xong -----
+	const SVG = 'http://www.w3.org/2000/svg';
+	const micIcon = document.createElementNS(SVG, 'svg');
+	micIcon.setAttribute('viewBox', '0 0 24 24');
+	const micPath = document.createElementNS(SVG, 'path');
+	micPath.setAttribute('d', 'M12 3a3 3 0 00-3 3v5a3 3 0 006 0V6a3 3 0 00-3-3zM6 11a6 6 0 0012 0M12 17v4');
+	micIcon.append(micPath);
+	micBtn.append(micIcon);
 
-	function placeMicButton() {
-		micBtn.remove();
-		if (micPosition === 'left') {
-			plusBtn.after(micBtn);
-			micBtn.title = 'Voice input (Whisper / Cloud) · Left position · Right-click to move right';
-		} else {
-			sendBtn.before(micBtn);
-			micBtn.title = 'Voice input (Whisper / Cloud) · Right position · Right-click to move left';
-		}
+	const LANGUAGES = [['vi-VN', 'Tiếng Việt'], ['en-US', 'English'], ['ko-KR', '한국어']];
+	const remember = (key, value) => { try { localStorage.setItem(key, value); } catch (_) {} };
+	const recall = key => { try { return localStorage.getItem(key) || ''; } catch (_) { return ''; } };
+	const audio = {
+		locale: LANGUAGES.some(([id]) => id === recall('yana.dictation.locale')) ? recall('yana.dictation.locale') : 'vi-VN',
+		microphone: recall('yana.dictation.microphone'),
+		speaker: recall('yana.speech.speaker')
+	};
+
+	// ----- Cài đặt âm thanh: micro, ngôn ngữ, loa -----
+	const audioMenu = el('div', 'composer-popover model-menu audio-menu');
+	let devices = { microphones: [], speakers: [] };
+	function renderAudioMenu() {
+		const list = el('div', 'model-menu-list');
+		const section = (title, key, storage, options) => {
+			list.append(el('div', 'model-menu-title', title));
+			for (const [value, label] of options) {
+				const item = button('model-menu-item', '', event => {
+					event.stopPropagation();
+					audio[key] = value;
+					remember(storage, value);
+					renderAudioMenu();
+				});
+				item.append(el('span', 'ellipsis', label), el('span', 'model-menu-check', audio[key] === value ? '✓' : ''));
+				list.append(item);
+			}
+		};
+		section('Microphone', 'microphone', 'yana.dictation.microphone', [['', 'System default'], ...devices.microphones.map(d => [d.id, d.name])]);
+		section('Language', 'locale', 'yana.dictation.locale', LANGUAGES);
+		section('Speaker (Speak button)', 'speaker', 'yana.speech.speaker', [['', 'System default'], ...devices.speakers.map(name => [name, name])]);
+		audioMenu.replaceChildren(list);
 	}
-
-	[toolsLeft, toolsRight].forEach(container => {
-		const isFileDrag = e => Array.from(e.dataTransfer?.types || []).some(t => t === 'Files' || t === 'text/uri-list');
-		container.addEventListener('dragover', e => {
-			if (isFileDrag(e)) return; // file drops are handled by the composer
-			e.preventDefault();
-			container.classList.add('drop-target');
-		});
-		container.addEventListener('dragleave', () => {
-			container.classList.remove('drop-target');
-		});
-		container.addEventListener('drop', e => {
-			if (isFileDrag(e)) return;
-			e.preventDefault();
-			container.classList.remove('drop-target');
-			micPosition = container === toolsLeft ? 'left' : 'right';
-			try { localStorage.setItem('yana.mic.position', micPosition); } catch (_) {}
-			placeMicButton();
-		});
+	const languageBtn = button('dictate-lang', '⌄', event => {
+		event.stopPropagation();
+		if (audioMenu.isConnected) return audioMenu.remove();
+		renderAudioMenu();
+		composerBox.append(audioMenu);
+		vscode.postMessage({ type: 'audio.devices' });
+	}, 'Audio settings: microphone, language, speaker');
+	document.addEventListener('click', event => { if (!audioMenu.contains(event.target)) audioMenu.remove(); });
+	window.addEventListener('keydown', event => { if (event.key === 'Escape') audioMenu.remove(); });
+	window.addEventListener('message', ({ data }) => {
+		if (data?.type !== 'audioDevices') return;
+		devices = data;
+		if (audioMenu.isConnected) renderAudioMenu();
 	});
+	const cancelBtn = button('dictate-action', '✕', () => endDictation(true), 'Cancel dictation');
+	const doneBtn = button('dictate-action', '✓', () => endDictation(false), 'Finish dictation');
+	let dictation = null; // { base, cancelled }
+	function showDictating(active) {
+		cancelBtn.hidden = doneBtn.hidden = !active;
+		micBtn.hidden = languageBtn.hidden = sendBtn.hidden = active;
+		composerBox.classList.toggle('dictating', active);
+	}
+	function startDictation() {
+		if (dictation) return;
+		dictation = { base: input.value, cancelled: false };
+		input.placeholder = 'Starting the microphone...';
+		input.readOnly = true; // chữ đang về không được đè lên chữ gõ tay
+		showDictating(true);
+		vscode.postMessage({ type: 'dictate.start', locale: audio.locale, device: audio.microphone });
+	}
+	function endDictation(cancel) {
+		if (!dictation) return;
+		dictation.cancelled = cancel;
+		if (cancel) input.value = dictation.base;
+		vscode.postMessage({ type: 'dictate.stop' });
+	}
+	function closeDictation(notice) {
+		dictation = null;
+		input.readOnly = false;
+		input.placeholder = notice || 'Work with Yana';
+		showDictating(false);
+		input.dispatchEvent(new Event('input'));
+		input.focus();
+	}
+	window.addEventListener('message', ({ data }) => {
+		if (data?.type !== 'speech' || data.phase !== 'done') return;
+		for (const node of document.querySelectorAll('.speak-active')) { node.textContent = 'Speak'; node.classList.remove('speak-active'); }
+	});
+	window.addEventListener('message', ({ data }) => {
+		if (data?.type !== 'dictation' || !dictation) return;
+		if (data.phase === 'listening') input.placeholder = data.online ? 'Listening (Apple online recognition)...' : 'Listening...';
+		else if (data.phase === 'text' && !dictation.cancelled) {
+			const gap = dictation.base && !/\s$/.test(dictation.base) ? ' ' : '';
+			input.value = dictation.base + gap + data.text;
+		} else if (data.phase === 'done') closeDictation();
+		else if (data.phase === 'error') closeDictation(data.reason === 'no-on-device-model'
+			? 'This language has no on-device model. Turn off yana.dictation.onDeviceOnly or add it in System Settings > Keyboard > Dictation.'
+			: 'Dictation failed: ' + data.reason);
+	});
+	window.addEventListener('keydown', event => { if (event.key === 'Escape' && dictation) endDictation(true); });
 
-	const sendBtn = button('send-btn primary', '↑', submit, 'Send (Enter)');
+	const sendBtn = button('send-btn primary', '→', submit, 'Send (Enter)');
 	sendBtn.title = 'Send (Enter), Shift+Enter for new line';
 
-	toolsLeft.append(plusBtn, modeBadge, assistantChip, modelPickerBtn, keyBtn);
-	toolsRight.append(footerTokens, sendBtn);
-	placeMicButton();
+	showEffort();
+	toolsLeft.append(plusBtn, modelPickerBtn, effortBtn, keyBtn, modeBadge); // Act/Plan và trợ lý đổi trong menu +
+	toolsRight.append(footerTokens, micBtn, languageBtn, cancelBtn, doneBtn, sendBtn);
+	showDictating(false);
+	micBtn.hidden = languageBtn.hidden = true; // hiện khi state báo đọc chính tả dùng được
 
 	composerTools.append(toolsLeft, toolsRight);
 
 	window.YanaVoice?.init(input);
 	window.YanaMentions?.init(input);
+	window.YanaSlash?.init(input, composerBox, message => vscode.postMessage(message));
 
 	composerBox.append(popover, window.YanaVoice ? window.YanaVoice.getIndicatorElement() : el('div'), attachmentsBar, input, composerTools, fileInput);
-	composer.append(queueBar, composerBox);
+	// Dòng ngữ cảnh và chính sách nằm liền ô nhập, như một thẻ phía trên nó.
+	const approvalDock = el('div', 'approval-dock');
+	const contextMeter = el('div', 'context-meter');
+	const contextFill = el('span', 'context-meter-fill');
+	const contextText = el('span', 'context-meter-text');
+	const contextTrack = el('span', 'context-meter-track');
+	contextTrack.append(contextFill);
+	contextMeter.append(contextTrack, contextText);
+	contextMeter.hidden = true;
+	let usage; // created once the meter is in the page, see below
+	let companion; // the rabbit above the chat box
+	let horizon; // the glow behind an empty chat, created below once the feed exists
+	composer.append(approvalDock, queueBar, contextRow, composerBox, contextMeter, policyNote);
+	horizon = window.YanaHorizon?.create({ host: document.getElementById('app'), isEmpty: () => empty.isConnected, options: () => ui.fx || {} });
+	new MutationObserver(() => { if (!empty.isConnected) horizon?.sync(); }).observe(feed, { childList: true });
+	companion = window.YanaCompanion?.create({ host: composerBox, image: document.body.dataset.emblem || '', enabled: () => ui.companion !== false });
+	usage = window.YanaUsage?.create({ el, button, anchor: contextMeter, fill: contextFill, text: contextText, post: message => vscode.postMessage(message) });
 
-	app.append(header, contextRow, policyNote, feed, composer);
+	app.append(header, feed, composer);
 
 	// ----- hành vi đính kèm ảnh & file đa định dạng (ảnh, PDF, PPT, DOC, code) -----
 	let attachedItems = [];
@@ -567,18 +815,25 @@
 		}
 	});
 
+	const dropZone = el('div', 'drop-zone');
+	dropZone.append(el('div', 'drop-zone-label', 'Drop files here to add them to the chat'));
+	document.body.append(dropZone);
 	let dragCounter = 0;
+	function showDropZone(on) {
+		dropZone.classList.toggle('on', on);
+		composerBox.classList.toggle('drag-over', on);
+	}
 	function handleDragDrop(event) {
 		// The mic button drags with text/plain 'mic'; leave that to the toolbar's own drop handler.
 		if (event.dataTransfer?.getData('text/plain') === 'mic') {
 			dragCounter = 0;
-			composerBox.classList.remove('drag-over');
+			showDropZone(false);
 			return;
 		}
 		event.preventDefault();
 		event.stopPropagation();
 		dragCounter = 0;
-		composerBox.classList.remove('drag-over');
+		showDropZone(false);
 
 		const dt = event.dataTransfer;
 		if (!dt) return;
@@ -620,18 +875,18 @@
 	window.addEventListener('dragenter', event => {
 		event.preventDefault();
 		dragCounter++;
-		composerBox.classList.add('drag-over');
+		showDropZone(true);
 	}, true);
 	window.addEventListener('dragover', event => {
 		event.preventDefault();
 		if (event.dataTransfer) event.dataTransfer.dropEffect = 'copy';
-		composerBox.classList.add('drag-over');
+		showDropZone(true);
 	}, true);
 	window.addEventListener('dragleave', () => {
 		dragCounter--;
 		if (dragCounter <= 0) {
 			dragCounter = 0;
-			composerBox.classList.remove('drag-over');
+			showDropZone(false);
 		}
 	}, true);
 	window.addEventListener('drop', handleDragDrop, true);
@@ -680,9 +935,50 @@
 	}
 	function sendPayload(payload) {
 		ui.lastEnd = null;
+		ui.turnMode = payload.mode;
 		vscode.postMessage({ type: 'send', text: payload.text, images: payload.images, files: payload.files, mode: payload.mode });
 	}
+	// After a Plan Mode reply: one button leaves Plan Mode and asks Yana to carry the plan out.
+	function offerPlanRun() {
+		ui.turnMode = null;
+		const bar = el('div', 'plan-run');
+		bar.append(
+			el('span', 'plan-run-text', 'Happy with this plan?'),
+			button('plan-run-go', 'Run this plan', () => {
+				if (ui.busy) return;
+				bar.remove();
+				isPlanMode = false;
+				updateModeBadge();
+				sendPayload({ text: 'Carry out the plan above, step by step.', images: [], files: [], mode: 'act' });
+			}, 'Leave Plan Mode and let Yana make the changes; each command and file write still asks you first'),
+			button('plan-run-edit', 'Keep planning', () => { bar.remove(); input.focus(); }, 'Stay in Plan Mode')
+		);
+		append(bar);
+	}
+	let enhancing = false;
+	const enhanceBar = el('div', 'plan-run enhance-bar');
+	function showEnhance(text, ...actions) {
+		enhanceBar.replaceChildren(el('span', 'plan-run-text', text), ...actions);
+		composerBox.before(enhanceBar);
+	}
+	function improvePrompt() {
+		if (enhancing) return;
+		if (!input.value.trim()) return showEnhance('Write a draft first, then choose Improve Prompt.');
+		enhancing = true;
+		showEnhance('Improving your prompt...');
+		vscode.postMessage({ type: 'enhance', text: input.value });
+	}
+	function applyEnhanced(data) {
+		enhancing = false;
+		if (data.error) return showEnhance(data.error);
+		// The person may have kept typing: never overwrite that.
+		if (input.value !== data.original) return showEnhance('Your draft changed, so it was left as it is.');
+		const set = text => { input.value = text; input.focus(); input.dispatchEvent(new Event('input')); };
+		set(data.text);
+		showEnhance('Prompt improved.', button('plan-run-edit', 'Undo', () => { set(data.original); enhanceBar.remove(); }, 'Bring your draft back'));
+	}
 	function submit() {
+		enhanceBar.remove();
 		const payload = collectPayload();
 		if (ui.busy) {
 			// Đang chạy: có nội dung thì xếp hàng, không có thì là lệnh Dừng. Trước đây Enter ở đây huỷ cả lượt.
@@ -780,6 +1076,9 @@
 
 	function resetFeed() {
 		feed.replaceChildren(empty);
+		queueMicrotask(() => horizon?.sync());
+		approvalDock.replaceChildren();
+		usage?.reset();
 		ui.trace = ui.reply = ui.approval = ui.pendingCall = null;
 		ui.replyText = '';
 		ui.tokens = { input: 0, output: 0 };
@@ -794,6 +1093,11 @@
 	function renderState(state) {
 		const wasBusy = ui.busy;
 		ui.busy = state.busy;
+		ui.fx = state.fx || {};
+		ui.companion = ui.fx.companion !== false;
+		document.body.classList.toggle('fx-no-flow', ui.fx.wordmark === false);
+		companion?.mount();
+		companion?.busy(Boolean(state.busy));
 		// Lượt mới bắt đầu thì quên cách lượt trước kết thúc; nếu lượt này tắt mà không có sự kiện kết thúc, hàng đợi tạm dừng thay vì tự gửi.
 		if (!wasBusy && state.busy) ui.lastEnd = null;
 		if (state.capabilities) {
@@ -801,6 +1105,11 @@
 			window.YanaVoice?.updateCapabilities(state.capabilities);
 			window.YanaMentions?.updateCapabilities(state.capabilities);
 		}
+		ui.contextLimit = state.contextLimit || 0;
+		ui.provider = state.provider;
+				horizon?.sync();
+		if (!dictation) micBtn.hidden = languageBtn.hidden = !state.dictation;
+		renderMeter();
 		versionBadge.textContent = state.runtime.found ? `v${state.runtime.version || '?'}` : '—';
 		statusDot.className = state.runtime.found ? 'status-dot ok' : 'status-dot bad';
 		statusText.textContent = state.runtime.found ? 'Ready' : 'No runtime';
@@ -821,15 +1130,24 @@
 		const cleanModel = rawModel.includes('/') ? rawModel.split('/').pop() : rawModel;
 		const pName = el('span', 'font-semibold model-provider', state.provider || 'ollama');
 		const mName = el('span', 'model-tag', cleanModel);
+		ui.effortAvailable = Boolean(state.effort);
+		ui.effortXhigh = Boolean(state.effortXhigh);
+		ui.effortNote = state.effortNote || '';
+		showEffort();
 		modelPickerBtn.append(pName, el('span', 'sep', '·'), mName, el('span', 'caret', '▾'));
 		modelPickerBtn.title = `${state.provider || 'ollama'} · ${rawModel} (Click to change model)`;
 		keyBtn.style.display = (state.provider === 'ollama' || !state.provider) ? 'none' : '';
-		sendBtn.textContent = state.busy ? '■' : '↑';
+		sendBtn.textContent = state.busy ? '■' : '→';
 		sendBtn.className = state.busy ? 'send-btn danger' : 'send-btn primary';
 		if (wasBusy && !state.busy) onTurnEnded();
 	}
 
+	function renderMeter() {
+		usage?.configure(ui.contextLimit, ui.provider);
+	}
+
 	function renderIntent(text, at, images, files) {
+		for (const waiting of [...approvalDock.children]) feed.append(waiting); // lượt mới: thẻ cũ không che ô nhập
 		const card = el('div', 'card intent');
 		const head = el('div', 'card-head mono');
 		head.append(el('span', 'label', 'OPERATOR INTENT'), el('span', 'muted', at ? new Date(at).toLocaleTimeString() : ''));
@@ -963,12 +1281,12 @@
 		block.replaceChildren(window.YanaMarkdown.render(ui.replyText));
 		const actionToolbar = el('div', 'reply-action-bar');
 		const textToCopy = ui.replyText;
-		const copyBtn = button('reply-action-btn mono', '📋 Copy', () => {
+		const copyBtn = button('reply-action-btn mono', 'Copy', () => {
 			navigator.clipboard.writeText(textToCopy).then(() => {
 				copyBtn.textContent = '✓ Copied';
 				copyBtn.classList.add('copied');
 				setTimeout(() => {
-					copyBtn.textContent = '📋 Copy';
+					copyBtn.textContent = 'Copy';
 					copyBtn.classList.remove('copied');
 				}, 2000);
 			}).catch(() => {
@@ -982,14 +1300,18 @@
 					copyBtn.textContent = '✓ Copied';
 					copyBtn.classList.add('copied');
 					setTimeout(() => {
-						copyBtn.textContent = '📋 Copy';
+						copyBtn.textContent = 'Copy';
 						copyBtn.classList.remove('copied');
 					}, 2000);
 				} catch (_) {}
 			});
 		}, 'Copy response to clipboard');
-		const speakBtn = button('reply-action-btn mono', '🔊 Speak', () => {
-			window.YanaVoice?.speakText('', textToCopy);
+		const speakBtn = button('reply-action-btn mono', 'Speak', () => {
+			if (speakBtn.textContent === 'Stop') return vscode.postMessage({ type: 'speak.stop' });
+			for (const other of document.querySelectorAll('.speak-active')) { other.textContent = 'Speak'; other.classList.remove('speak-active'); }
+			speakBtn.textContent = 'Stop';
+			speakBtn.classList.add('speak-active');
+			vscode.postMessage({ type: 'speak', text: textToCopy, locale: audio.locale, speaker: audio.speaker });
 		}, 'Read this response aloud');
 		actionToolbar.append(copyBtn, speakBtn);
 		block.append(actionToolbar);
@@ -1059,11 +1381,18 @@
 		const card = el('div', 'card trace');
 		const head = el('div', 'card-head mono');
 		const title = el('span', 'running', '● Agent running…');
-		head.append(title);
+		const count = el('span', 'trace-count muted');
+		head.append(title, count);
 		const rows = el('div', 'trace-rows');
 		card.append(head, rows);
+		// Bấm vào đầu thẻ để gập hoặc mở danh sách bước.
+		head.tabIndex = 0;
+		head.setAttribute('role', 'button');
+		const toggle = () => card.classList.toggle('collapsed');
+		head.addEventListener('click', toggle);
+		head.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggle(); } });
 		append(card);
-		ui.trace = { card, title, rows, byCall: new Map() };
+		ui.trace = { card, title, count, rows, byCall: new Map() };
 		return ui.trace;
 	}
 	function traceRow(callId, icon, text, badge, badgeClass) {
@@ -1087,6 +1416,7 @@
 		}
 		row.badge.textContent = badge || '';
 		row.badge.className = badge ? `chip ${badgeClass}` : 'chip';
+		trace.count.textContent = `${trace.rows.childElementCount} step${trace.rows.childElementCount === 1 ? '' : 's'}`;
 		feed.scrollTop = feed.scrollHeight;
 	}
 
@@ -1164,7 +1494,7 @@
 	function renderApproval(event) {
 		const card = el('div', 'card approval');
 		const head = el('div', 'approval-head');
-		head.append(el('div', 'approval-title mono', '⚠ Approval needed'));
+		head.append(el('div', 'approval-title mono', 'Approval needed'));
 
 		// 30-minute countdown expiration timer
 		let remainingSec = 30 * 60;
@@ -1217,27 +1547,32 @@
 			ui.reply = null;
 			ui.replyText = '';
 			vscode.postMessage({ type: 'decide', approvalId: event.approval_id, decision });
+			append(card); // đã quyết thì thẻ trở về dòng chảy hội thoại
 		};
 		const approveBtn = button('approve mono', 'Approve', () => decide(true));
 		const denyBtn = button('deny mono', 'Deny', () => decide(false));
 		actions.append(approveBtn, denyBtn);
 		card.append(actions);
-		append(card);
+		approvalDock.append(card);
 	}
 
 	function finishTrace(label, cls) {
 		if (!ui.trace) return;
 		ui.trace.title.textContent = label;
 		ui.trace.title.className = cls;
+		// Chạy xong suôn sẻ thì gập lại; có bước bị từ chối hoặc lỗi thì để mở cho thấy.
+		if (cls === 'ok' && !ui.trace.rows.querySelector('.chip.bad')) ui.trace.card.classList.add('collapsed');
 	}
 
 	function renderEvent(event) {
 		if (event.type === 'text_delta') {
+			usage?.textDelta();
 			appendReply(event.text || '');
 		} else if (event.type === 'metrics') {
 			ui.tokens.input += event.input_tokens || 0;
 			ui.tokens.output += event.output_tokens || 0;
 			footerTokens.textContent = `${ui.tokens.input} in · ${ui.tokens.output} out`;
+			usage?.metrics(event);
 		} else if (event.type === 'runtime_event') {
 			renderRuntimeEvent(event);
 		} else if (event.type === 'authority_denied') {
@@ -1248,6 +1583,7 @@
 			renderApproval(event);
 		} else if (event.type === 'completed') {
 			ui.lastEnd = 'completed';
+			if (ui.turnMode === 'plan') offerPlanRun();
 			finishTrace('● Done', 'ok');
 			if (renderPending) { renderPending = false; renderReply(); }
 			if (!ui.replyText && event.message) appendReply(event.message);
@@ -1264,7 +1600,7 @@
 			errCard.append(msgDiv);
 			if (/restricted mode|trust it|trust this folder/i.test(msg)) {
 				const actionRow = el('div', 'restricted-actions');
-				const trustBtn = button('btn-trust primary mono', '🛡️ Trust Workspace (Tin cậy thư mục)', () => {
+				const trustBtn = button('btn-trust primary mono', 'Trust Workspace', () => {
 					vscode.postMessage({ type: 'manageTrust' });
 				}, 'Open Workspace Trust dialog to allow running commands and editing files');
 				actionRow.append(trustBtn);
@@ -1309,17 +1645,23 @@
 		else if (data?.type === 'intent') renderIntent(data.text, data.at, data.images, data.files);
 		else if (data?.type === 'event') renderEvent(data.event);
 		else if (data?.type === 'conversation') { historyView?.close(); renderConversation(data); }
-		else if (data?.type === 'history') historyView?.update(data.items, data.open === true);
+		else if (data?.type === 'history') { renderRecent(data.items); historyView?.update(data.items, data.open === true); }
+		else if (data?.type === 'enhanced') { applyEnhanced(data); }
 		else if (data?.type === 'prefill') { input.value = data.text || ''; input.focus(); }
 		else if (data?.type === 'attachImage') { attachImageObj(data.image); }
 		else if (data?.type === 'attachFile') { attachFileObj(data.file); }
 		else if (data?.type === 'insertText') { insertTextAtCursor(data.text); }
 		else if (data?.type === 'assistants') { window.YanaAssistants?.setAssistantsData(data.items, data.selectedId); }
+		else if (data?.type === 'skills') { window.YanaSlash?.set(data.items); }
 		else if (data?.type === 'mentions') { window.YanaMentions?.setSuggestions(data); }
 		else if (data?.type === 'voice.state') { window.YanaVoice?.updateVoiceState(data); }
 		else if (data?.type === 'voice.transcript') { window.YanaVoice?.handleTranscript(data.text); }
+		else if (data?.type === 'checkpoint') { checkpointCards?.render(data); }
+		else if (data?.type === 'checkpoint.restored') { checkpointCards?.restored(data); }
+		else if (data?.type === 'checkpoint.redone') { checkpointCards?.redone(data); }
 		else if (data?.type === 'editProposals') { editManager?.render(data.items); }
 		else if (data?.type === 'editResult') { editManager?.status(data); }
 	});
 	vscode.postMessage({ type: 'ready' });
+	vscode.postMessage({ type: 'history.list' });
 })();

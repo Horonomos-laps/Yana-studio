@@ -302,7 +302,7 @@ struct AboutSettings: View {
 	@EnvironmentObject private var appUpdater: AppUpdater
 	private static let repo = URL(string: "https://github.com/Horonomos-laps/Yana-AI")!
 	private static let releases = URL(string: "https://github.com/Horonomos-laps/Yana-studio/releases")!
-	private static let license = URL(string: "https://www.apache.org/licenses/LICENSE-2.0")!
+	private static let license = URL(string: "https://www.gnu.org/licenses/gpl-3.0.html")!
 	private static let contactEmail = "phamlongh230@gmail.com"
 	private static let contactMail = URL(string: "mailto:phamlongh230@gmail.com")!
 
@@ -360,7 +360,7 @@ struct AboutSettings: View {
 			}
 
 			Section(L("about.legal")) {
-				LabeledContent(L("about.license")) { Link("Apache License 2.0", destination: Self.license) }
+				LabeledContent(L("about.license")) { Link("GNU GPL 3.0", destination: Self.license) }
 				LabeledContent(L("about.credits")) { Link("notchd (Apache 2.0)", destination: URL(string: "https://github.com/notchd-app/notchd")!) }
 				LabeledContent(L("about.author"), value: "Vũ Văn Tâm")
 				LabeledContent(L("about.privacy"), value: L("about.privacyValue"))

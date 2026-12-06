@@ -204,4 +204,28 @@ function forgetProbe() {
 	probeCache.clear();
 }
 
-module.exports = { resolveBinary, runtimeVersion, startTurn, supportsTurnControls, forgetProbe, activity };
+const effortCache = new Map();
+function supportsEffort(binary) {
+	if (!binary) return Promise.resolve(false);
+	if (!effortCache.has(binary)) {
+		effortCache.set(binary, new Promise(resolve => {
+			let out = '';
+			let child;
+			try {
+				child = spawn(binary, ['chat', '--headless', '--provider', 'ollama'], { stdio: ['pipe', 'pipe', 'ignore'] });
+			} catch {
+				resolve(false);
+				return;
+			}
+			const timer = setTimeout(() => { child.kill(); resolve(false); }, PROBE_TIMEOUT_MS);
+			child.stdout.on('data', chunk => { out = (out + chunk).slice(-2000); });
+			child.on('error', () => { clearTimeout(timer); resolve(false); });
+			child.on('close', () => { clearTimeout(timer); resolve(out.includes('high or xhigh')); });
+			child.stdin.on('error', () => {});
+			child.stdin.end(JSON.stringify({ task: 'probe', mode: '__probe__', effort: '__probe__' }));
+		}));
+	}
+	return effortCache.get(binary);
+}
+
+module.exports = { supportsEffort, resolveBinary, runtimeVersion, startTurn, supportsTurnControls, forgetProbe, activity };

@@ -571,3 +571,10 @@ html, body, body.vscode-light { background-color: color-mix(in srgb, var(--bg) v
 	html body[class] .card, html body[class] .card:hover, html body[class] .list, html body[class] .onboarding-banner, html body[class] .onboarding-step { background: color-mix(in srgb, var(--card-surface) var(--vscode-yana-wallpaper-card, 100%), transparent); }
 	html body[class] .onboarding-step:hover, html body[class] .btn:not(.primary), html body[class] .lang-pill:not(.active) { background: color-mix(in srgb, var(--card) var(--vscode-yana-wallpaper-card, 100%), transparent); }
 }
+
+/* Cùng phong cách bảng chat mới: phẳng, bo góc lớn, ít viền, nút chính xanh Yana */
+.card, body.vscode-light .card { border-color: transparent; border-radius: 16px; background: color-mix(in srgb, var(--vscode-foreground, #e2e8f0) 5%, transparent); box-shadow: none; }
+.card:hover, body.vscode-light .card:hover { background: color-mix(in srgb, var(--vscode-foreground, #e2e8f0) 9%, transparent); transform: none; box-shadow: none; }
+.btn, body.vscode-light .btn, .lang-pill, body.vscode-light .lang-pill { border-radius: 999px; border-color: transparent; background: color-mix(in srgb, var(--vscode-foreground, #e2e8f0) 9%, transparent); box-shadow: none; transform: none; }
+.btn.primary, .btn.primary:hover, .lang-pill.active, body.vscode-light .lang-pill.active { background: #1470f0; color: #fff; }
+body, body.vscode-light { background-image: none; }

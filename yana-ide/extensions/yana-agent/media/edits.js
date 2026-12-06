@@ -13,6 +13,26 @@
 			if (ok) cards.delete(id);
 		}
 
+		// Several proposals at once: one bar to apply or reject all that are still waiting.
+		function renderBatch(ids) {
+			const bar = el('div', 'edit-batch');
+			const waiting = () => ids.filter(id => cards.has(id));
+			const each = (label, type, after) => button('mono', label, () => {
+				for (const id of waiting()) {
+					after(id);
+					post({ type, id });
+				}
+				bar.remove();
+			});
+			bar.append(
+				el('span', 'edit-batch-text', `${ids.length} proposed file changes`),
+				each(`Apply all (${ids.length})`, 'editApply', id => cards.get(id).actions.replaceChildren(el('span', 'info mono', 'Applying…'))),
+				each('Reject all', 'editReject', id => setStatus(id, false, '✕ Rejected'))
+			);
+			bar.querySelector('button').classList.add('approve');
+			append(bar);
+		}
+
 		function renderCard(item) {
 			const card = el('div', 'diff-card mono');
 			const head = el('div', 'diff-head');
@@ -80,7 +100,11 @@
 		}
 
 		return {
-			render(items) { (items || []).forEach(renderCard); },
+			render(items) {
+				(items || []).forEach(renderCard);
+				const ready = (items || []).filter(item => item.ok && cards.has(item.id));
+				if (ready.length >= 2) renderBatch(ready.map(item => item.id));
+			},
 			status(data) { setStatus(data.id, data.ok, data.ok ? '✓ Applied' : `✕ ${data.error || 'Failed'}`); },
 		};
 	}

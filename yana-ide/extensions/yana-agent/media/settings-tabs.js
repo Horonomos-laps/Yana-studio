@@ -3,7 +3,7 @@
 (function () {
 	const { el, button, badge, card, notice, number, bytes, request, t } = window.YanaUI;
 	const tabs = window.YanaSettingsTabs = window.YanaSettingsTabs || {};
-	const YANA_THEMES = ['Yana Dark', 'Yana Light', 'Yana High Contrast', 'Yana High Contrast Light'];
+	const YANA_THEMES = ['Yana Dark', 'Yana Light', 'Yana High Contrast', 'Yana High Contrast Light', 'Yana Obsidian', 'Yana Charcoal', 'Yana Crystal', 'Yana Alabaster'];
 
 	const TAB_I18N = {
 		vi: {
@@ -34,6 +34,8 @@
 			telemetry: 'Mức độ đo từ xa (Telemetry)',
 			telemetrySub: 'Yana Studio hoạt động ở chế độ tôn trọng quyền riêng tư tuyệt đối.',
 
+			themeUse: 'Dùng', themeObsidianSub: 'Tối, xám xanh lạnh', themeCharcoalSub: 'Tối, than ấm', themeCrystalSub: 'Sáng, xanh nhạt', themeAlabasterSub: 'Sáng, giấy ấm',
+			effectsTitle: 'Hiệu ứng', effectsSub: 'Nền động và các hiệu ứng ở màn chat trống. Bật Tiết kiệm nếu máy nặng.', fxSaver: 'Chế độ Tiết kiệm', fxSaverSub: 'Tắt tất cả hiệu ứng chuyển động cùng lúc', fxGlow: 'Quầng sáng đáy', fxGlowSub: 'Ánh xanh dưới đáy màn chat trống', fxChars: 'Nền ma trận ký tự', fxCharsSub: 'Chữ mờ chạy phía sau màn chat trống', fxRipples: 'Gợn sóng khi rê chuột', fxRipplesSub: 'Sóng lan trên nền ký tự', fxWordmark: 'Chữ Yana đổi màu', fxWordmarkSub: 'Dải màu chạy vòng trên chữ Yana', fxRabbit: 'Thỏ Yana', fxRabbitSub: 'Con thỏ nhỏ trên mép ô nhập',
 			appearanceTitle: 'Giao diện & Chủ đề',
 			appearanceSub: 'Chủ đề màu sắc kiểm soát toàn bộ giao diện IDE, bao gồm cả các panel của Yana.',
 			yanaDarkSub: 'Bảng màu buồng lái: nền #0c0e12, trình soạn thảo #12151c, điểm nhấn #4f80ff.',
@@ -180,6 +182,8 @@
 			telemetry: '원격 측정 수준 (Telemetry)',
 			telemetrySub: 'Yana Studio는 개인 정보 보호 모드로 작동합니다.',
 
+			themeUse: '사용', themeObsidianSub: '어두움, 차가운 슬레이트', themeCharcoalSub: '어두움, 따뜻한 숯색', themeCrystalSub: '밝음, 시원한 푸른빛', themeAlabasterSub: '밝음, 따뜻한 종이색',
+			effectsTitle: '효과', effectsSub: '빈 채팅 화면의 배경 애니메이션과 효과입니다. 컴퓨터가 느리면 절전 모드를 켜세요.', fxSaver: '절전 모드', fxSaverSub: '모든 움직이는 효과를 한 번에 끕니다', fxGlow: '하단 글로우', fxGlowSub: '빈 채팅 화면 아래의 푸른 빛', fxChars: '문자 배경', fxCharsSub: '빈 채팅 뒤에 흐르는 흐린 문자', fxRipples: '포인터 물결', fxRipplesSub: '포인터를 움직이면 문자 배경에 물결이 퍼집니다', fxWordmark: 'Yana 글자 색 흐름', fxWordmarkSub: 'Yana 글자 위로 색이 흐릅니다', fxRabbit: 'Yana 토끼', fxRabbitSub: '입력창 위의 작은 토끼',
 			appearanceTitle: '모양 및 테마',
 			appearanceSub: '색 테마는 Yana 패널을 포함한 전체 IDE 모양을 제어합니다.',
 			yanaDarkSub: '조종석 팔레트: 기본 #0c0e12, 편집기 #12151c, 강조 #4f80ff.',
@@ -324,6 +328,8 @@
 			telemetry: 'Telemetry Level',
 			telemetrySub: 'Yana Studio operates in privacy-first mode.',
 
+			themeUse: 'Use', themeObsidianSub: 'Cool dark slate', themeCharcoalSub: 'Warm charcoal dark', themeCrystalSub: 'Cool daylight', themeAlabasterSub: 'Warm paper daylight',
+			effectsTitle: 'Effects', effectsSub: 'Animated background and effects on the empty chat. Turn on Saver mode if your computer is slow.', fxSaver: 'Saver mode', fxSaverSub: 'Turn off every moving effect at once', fxGlow: 'Bottom glow', fxGlowSub: 'Blue light at the bottom of an empty chat', fxChars: 'Character background', fxCharsSub: 'Faint characters flowing behind an empty chat', fxRipples: 'Pointer ripples', fxRipplesSub: 'Waves spread over the characters when you move the pointer', fxWordmark: 'Flowing Yana colours', fxWordmarkSub: 'Colours move across the Yana wordmark', fxRabbit: 'Yana rabbit', fxRabbitSub: 'The small rabbit above the chat box',
 			appearanceTitle: 'Appearance',
 			appearanceSub: 'The theme controls the colors of the whole IDE, including the Yana panels.',
 			yanaDarkSub: 'Cockpit palette: base #0c0e12, editor #12151c, accent #4f80ff.',
@@ -491,9 +497,24 @@
 			item('Yana Dark (Cockpit)', tr('yanaDarkSub'), button(data.colorTheme === 'Yana Dark' ? tr('active') : tr('useYanaDark'), data.colorTheme === 'Yana Dark' ? '' : 'primary', () => request('useYanaTheme', {}))),
 			item('Yana Light', tr('yanaLightSub'), button(data.colorTheme === 'Yana Light' ? tr('active') : tr('useYanaLight'), '', () => request('useYanaLightTheme', {}))),
 			item('Yana High Contrast', tr('yanaHcSub'), button(data.colorTheme === 'Yana High Contrast' ? tr('active') : tr('useYanaHc'), '', () => request('useYanaHcTheme', {}))),
+			item('Yana Obsidian', tr('themeObsidianSub'), button(data.colorTheme === 'Yana Obsidian' ? tr('active') : tr('themeUse'), '', () => request('useYanaObsidianTheme', {}))),
+			item('Yana Charcoal', tr('themeCharcoalSub'), button(data.colorTheme === 'Yana Charcoal' ? tr('active') : tr('themeUse'), '', () => request('useYanaCharcoalTheme', {}))),
+			item('Yana Crystal', tr('themeCrystalSub'), button(data.colorTheme === 'Yana Crystal' ? tr('active') : tr('themeUse'), '', () => request('useYanaCrystalTheme', {}))),
+			item('Yana Alabaster', tr('themeAlabasterSub'), button(data.colorTheme === 'Yana Alabaster' ? tr('active') : tr('themeUse'), '', () => request('useYanaAlabasterTheme', {}))),
 			item(tr('chooseTheme'), tr('yanaOtherSub'), button(tr('chooseTheme'), '', () => request('pickTheme', {}))),
 		]));
-		return node;
+		const fx = data.fx || {};
+		const save = (key, value) => request('updateSetting', { section: 'yana', key, value });
+		const effects = card(tr('effectsTitle'), tr('effectsSub'));
+		effects.append(list([
+			item(tr('fxSaver'), tr('fxSaverSub'), window.YanaUI.toggle(fx.saver, value => save('effects.saver', value))),
+			item(tr('fxGlow'), tr('fxGlowSub'), window.YanaUI.toggle(fx.glow !== false, value => save('effects.glow', value))),
+			item(tr('fxChars'), tr('fxCharsSub'), window.YanaUI.toggle(fx.characters !== false, value => save('effects.characters', value))),
+			item(tr('fxRipples'), tr('fxRipplesSub'), window.YanaUI.toggle(fx.ripples !== false, value => save('effects.ripples', value))),
+			item(tr('fxWordmark'), tr('fxWordmarkSub'), window.YanaUI.toggle(fx.wordmark !== false, value => save('effects.wordmark', value))),
+			item(tr('fxRabbit'), tr('fxRabbitSub'), window.YanaUI.toggle(fx.companion !== false, value => save('companion', value))),
+		]));
+		return [node, effects];
 	};
 
 	function barRow(label, value, total) {

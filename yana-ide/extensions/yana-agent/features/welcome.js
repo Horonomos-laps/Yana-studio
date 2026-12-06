@@ -74,6 +74,7 @@ async function status() {
 		local: local.map(entry => ({ name: entry.name, endpoint: entry.endpoint, ready: entry.status === 'ready', models: entry.models.length })),
 		folder: workspaceRoot() ? workspaceRoot().split('/').pop() : '',
 		language: getActiveLanguage(),
+		fx: require('./effects').options(),
 		recent: await recentFolders(),
 	};
 }
@@ -85,8 +86,8 @@ function html(webview, media) {
 	return `<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8">
 <meta http-equiv="Content-Security-Policy" content="${csp}">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<link rel="stylesheet" href="${uri('welcome.css')}"><title>Yana Home</title></head>
-<body data-emblem="${uri('yana-emblem.svg')}"><div id="app"></div><script nonce="${nonce}" src="${uri('welcome.js')}"></script></body></html>`;
+<link rel="stylesheet" href="${uri('welcome.css')}"><link rel="stylesheet" href="${uri('fx.css')}"><title>Yana Home</title></head>
+<body data-emblem="${uri('yana-emblem.svg')}"><div id="app"></div><script nonce="${nonce}" src="${uri('vendor/obsidian-prism/ripple-core.js')}"></script><script nonce="${nonce}" src="${uri('horizon.js')}"></script><script nonce="${nonce}" src="${uri('fx-backdrop.js')}"></script><script nonce="${nonce}" src="${uri('welcome.js')}"></script></body></html>`;
 }
 
 const { applyLanguage, getActiveLanguage } = require('./language');

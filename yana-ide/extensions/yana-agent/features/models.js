@@ -251,6 +251,23 @@ async function setCustomEndpoint() {
 	return true;
 }
 
+// Dữ liệu cho bảng chọn model mở ngay trên ô chat: model đã lấy từ tài khoản, nếu chưa có thì danh sách gợi ý.
+function modelMenu() {
+	const { provider: id, model } = config();
+	const provider = info(id);
+	const live = getCachedModels(id);
+	const ids = live.length ? live : (provider?.modelCatalog || []).map(item => item.id);
+	const details = (provider?.modelCatalog || []).map(item => ({ id: item.id, context: item.context || '', tags: item.tags || [] }));
+	return { provider: id, label: provider?.label || id, current: model, models: ids, details };
+}
+
+// Chỉ nhận model có trong bảng vừa gửi cho webview.
+async function selectFromMenu(provider, model) {
+	const menu = modelMenu();
+	if (provider !== menu.provider || (model !== '' && !menu.models.includes(model))) return;
+	await select(provider, model);
+}
+
 // Provider picker (Cloud vs Local AI)
 async function pickModel() {
 	const keyed = new Set(await configuredKeys());
@@ -425,6 +442,7 @@ module.exports = {
 	needsKey,
 	select,
 	syncedModels,
+	modelMenu, selectFromMenu,
 	setApiKey,
 	removeKey,
 	configuredKeys,

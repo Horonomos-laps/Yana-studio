@@ -5,8 +5,17 @@
 const vscode = require('vscode');
 const crypto = require('node:crypto');
 const path = require('node:path');
-const { resolveBinary, runtimeVersion, startTurn, supportsTurnControls } = require('./runtime');
+const { resolveBinary, runtimeVersion, startTurn, supportsTurnControls, supportsEffort } = require('./runtime');
 const models = require('./features/models');
+const dictate = require('./features/dictate');
+const composerActions = require('./features/composer-actions');
+const skills = require('./features/skills');
+const checkpoints = require('./features/checkpoints');
+const worktrees = require('./features/worktrees');
+const prompts = require('./features/enhance');
+const EFFORT_MODEL = /^claude-(opus-4-[5-8]|opus-5|sonnet-5|sonnet-4-6|haiku-5|fable-5)/;
+const XHIGH_MODEL = /^claude-(opus-4-[78]|opus-5|sonnet-5|haiku-5|fable-5)/;
+const takesEffort = (provider, model) => provider === 'anthropic' && EFFORT_MODEL.test(model || models.info(provider)?.defaultModel || '');
 const { memorySystem } = require('./features/project');
 const { instructionsOf, composeSystem } = require('./features/assistant-system');
 const usage = require('./features/usage');
@@ -19,6 +28,9 @@ const { EDIT_INSTRUCTIONS } = require('./features/edit-protocol');
 const MAX_RAW_EVENTS_PER_TURN = 2000; // trần số sự kiện giữ trong bộ nhớ trong một lượt (lưu bền chỉ giữ 200 đầu)
 const MAX_HISTORY_MESSAGES = 40; // 20 lượt hỏi đáp gần nhất gửi kèm làm ngữ cảnh
 // Chỉ dùng khi yana-rt quá cũ để chặn ghi thật: lúc đó Plan chỉ là lời nhờ model.
+const WORKTREE_TASKS = 'yana.worktree.tasks'; // task text waiting for the window of a new worktree
+
+const effects = require('./features/effects');
 const PLAN_HINT = '[Plan Mode - Do not edit any files or execute write commands. Only analyze and provide a step-by-step plan]';
 
 class YanaPanel {
@@ -39,14 +51,25 @@ class YanaPanel {
 	async refreshRuntime() {
 		this.binary = resolveBinary(this.config().runtimePath);
 		this.version = await runtimeVersion(this.binary);
+		this.effortReady = await supportsEffort(this.binary);
 		this.postState();
 	}
 
 	postState() {
 		const { provider, model } = this.config();
 		const folder = vscode.workspace.workspaceFolders?.[0];
+		const known = models.info(provider);
+		const entry = known?.modelCatalog?.find(item => item.id === (model || known.defaultModel));
+		const size = /^([\d.]+)\s*([KM])$/i.exec(String(entry?.context || ''));
 		this.post({
 			type: 'state',
+			fx: effects.options(),
+			dictation: dictate.available(),
+			effort: Boolean(this.effortReady) && takesEffort(provider, model),
+			effortXhigh: XHIGH_MODEL.test(model || models.info(provider)?.defaultModel || ''),
+			effortNote: !takesEffort(provider, model) ? 'This model does not take an effort level. Choose a Claude model that does.'
+				: !this.effortReady ? 'This yana-rt is too old for effort levels. Update the runtime.' : '',
+			contextLimit: size ? Math.round(Number(size[1]) * (size[2].toUpperCase() === 'M' ? 1e6 : 1e3)) : 0,
 			runtime: { found: Boolean(this.binary), version: this.version, path: this.binary },
 			provider,
 			model,
@@ -150,15 +173,20 @@ class YanaPanel {
 		const editsJs = webview.asWebviewUri(vscode.Uri.joinPath(media, 'edits.js'));
 		const promptQueueJs = webview.asWebviewUri(vscode.Uri.joinPath(media, 'prompt-queue.js'));
 		const historyJs = webview.asWebviewUri(vscode.Uri.joinPath(media, 'history-view.js'));
+		const fxCss = webview.asWebviewUri(vscode.Uri.joinPath(media, 'fx.css'));
 		const historyCss = webview.asWebviewUri(vscode.Uri.joinPath(media, 'history-view.css'));
 		const js = webview.asWebviewUri(vscode.Uri.joinPath(media, 'panel.js'));
+		const usageScripts = ['effort-slider-setup.js', 'vendor/obsidian-prism/effort-slider-effort-i18n.js', 'vendor/obsidian-prism/effort-slider-upstream-client.js', 'vendor/obsidian-prism/ripple-core.js', 'horizon.js', 'companion.js', 'model-grid.js', 'vendor/obsidian-prism/capsule-skin.js', 'vendor/obsidian-prism/vial-core.js', 'usage-vial.js']
+			.map(file => `<script nonce="${nonce}" src="${webview.asWebviewUri(vscode.Uri.joinPath(media, file))}"></script>`).join('');
+		const slashJs = webview.asWebviewUri(vscode.Uri.joinPath(media, 'slash.js'));
+		const checkpointJs = webview.asWebviewUri(vscode.Uri.joinPath(media, 'checkpoint-card.js'));
 		const emblem = webview.asWebviewUri(vscode.Uri.joinPath(media, 'yana-emblem.svg'));
 		const csp = `default-src 'none'; style-src ${webview.cspSource} 'unsafe-inline'; img-src ${webview.cspSource} data: blob: https:; script-src 'nonce-${nonce}'; font-src ${webview.cspSource};`;
 		return `<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8">
 <meta http-equiv="Content-Security-Policy" content="${csp}">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<link rel="stylesheet" href="${css}"><link rel="stylesheet" href="${historyCss}"></head>
-<body data-emblem="${emblem}"><div id="app"></div><script nonce="${nonce}" src="${markdown}"></script><script nonce="${nonce}" src="${assistantsJs}"></script><script nonce="${nonce}" src="${voiceJs}"></script><script nonce="${nonce}" src="${mentionsJs}"></script><script nonce="${nonce}" src="${auditViewJs}"></script><script nonce="${nonce}" src="${editsJs}"></script><script nonce="${nonce}" src="${promptQueueJs}"></script><script nonce="${nonce}" src="${historyJs}"></script><script nonce="${nonce}" src="${js}"></script></body></html>`;
+<link rel="stylesheet" href="${css}"><link rel="stylesheet" href="${fxCss}"><link rel="stylesheet" href="${historyCss}"></head>
+<body data-emblem="${emblem}"><div id="app"></div><script nonce="${nonce}" src="${markdown}"></script><script nonce="${nonce}" src="${assistantsJs}"></script><script nonce="${nonce}" src="${voiceJs}"></script><script nonce="${nonce}" src="${mentionsJs}"></script><script nonce="${nonce}" src="${slashJs}"></script><script nonce="${nonce}" src="${auditViewJs}"></script><script nonce="${nonce}" src="${editsJs}"></script><script nonce="${nonce}" src="${checkpointJs}"></script><script nonce="${nonce}" src="${promptQueueJs}"></script><script nonce="${nonce}" src="${historyJs}"></script>${usageScripts}<script nonce="${nonce}" src="${js}"></script></body></html>`;
 	}
 
 	async onMessage(message) {
@@ -166,6 +194,7 @@ class YanaPanel {
 			case 'ready': {
 				this.showConversation(true);
 				this.postAssistants();
+				await this.offerWorktreeTask();
 				return this.refreshRuntime();
 			}
 			case 'home': return vscode.commands.executeCommand('yana.welcome.open');
@@ -202,6 +231,27 @@ class YanaPanel {
 				return;
 			}
 			case 'reset': return this.newConversation();
+			case 'listModels': return this.post({ type: 'modelMenu', ...models.modelMenu() });
+			case 'selectModel': {
+				await models.selectFromMenu(String(message.provider), String(message.model));
+				return this.postState();
+			}
+			case 'dictate.start': return dictate.start(String(message.locale), event => this.post(event), message.device, vscode.workspace.getConfiguration('yana').get('dictation.onDeviceOnly', false));
+			case 'audio.devices': {
+				const [microphones, speakers] = await Promise.all([dictate.microphones(), dictate.speakers()]);
+				return this.post({ type: 'audioDevices', microphones, speakers });
+			}
+			case 'speak': return dictate.speak(String(message.text || ''), String(message.locale), String(message.speaker || ''), event => this.post(event));
+			case 'speak.stop': {
+				dictate.hush();
+				return this.post({ type: 'speech', phase: 'done' });
+			}
+			case 'dictate.stop': return dictate.stop();
+			case 'effort': {
+				this.effort = ['low', 'medium', 'high', 'xhigh'].includes(message.value) ? message.value : '';
+				return undefined;
+			}
+			case 'openUsage': return vscode.commands.executeCommand('yana.settings.open', 'usage');
 			case 'pickModel': return vscode.commands.executeCommand('yana.pickModel');
 			case 'setKey': return vscode.commands.executeCommand('yana.setApiKey');
 			case 'manageTrust': return vscode.commands.executeCommand('workbench.trust.manage');
@@ -221,6 +271,19 @@ class YanaPanel {
 			}
 			case 'openSettings': return vscode.commands.executeCommand('yana.modelsRuntime.open');
 			case 'droppedUri': return this.handleDroppedUri(String(message.uri || ''));
+			case 'checkpoint.restore': return this.restoreCheckpoint(String(message.id || ''), message.redoOf ? String(message.redoOf) : undefined);
+			case 'checkpoint.diff': return this.diffCheckpoint(String(message.id || ''), String(message.path || ''));
+			case 'worktree.new': return this.newWorktreeAgent();
+			case 'enhance': return this.enhancePrompt(String(message.text || ''));
+			case 'skills.list': return this.post({
+				type: 'skills',
+				items: skills.list(vscode.workspace.workspaceFolders?.[0]?.uri.fsPath).map(({ id, description }) => ({ id, description }))
+			});
+			case 'addProjectFiles':
+			case 'screenshot':
+			case 'openFolder':
+			case 'openTerminal':
+			case 'openBrowser': return composerActions.handle(message.type, uri => this.handleDroppedUri(uri));
 			case 'exportPresentation':
 			case 'exportPresentationHtml': return this.exportPresentation(message.deck);
 			case 'openOffice': return vscode.commands.executeCommand('yana.office.open');
@@ -642,6 +705,8 @@ class YanaPanel {
 		}
 
 		const payload = { task: task || 'Analyze the attached image(s)', history: conversations.contextMessages(conversation).slice(-MAX_HISTORY_MESSAGES), session_id: conversation.id };
+		const { provider: turnProvider, model: turnModel } = this.config();
+		if (this.effortReady && this.effort && takesEffort(turnProvider, turnModel)) payload.effort = this.effort;
 		if (ready.key) {
 			payload.api_key = ready.key;
 		}
@@ -653,13 +718,16 @@ class YanaPanel {
 		if (conversation.system) {
 			payload.system = conversation.system;
 		}
+		const skill = skills.instructionsFor(text.trim(), ready.cwd);
+		if (skill) payload.system = [payload.system, skill].filter(Boolean).join('\n\n');
 		if (ready.provider === 'custom') {
 			payload.base_url = ready.baseUrl;
 			payload.custom_keyless = !ready.key;
 		}
 		await this.applyTurnControls(payload, mode);
 		const summaryLabel = text.trim() || (files.length > 0 ? `[${files.length} Attached File(s)]` : images.length === 1 ? '[Attached Image]' : `[${images.length} Images]`);
-		this.run({ ...ready, resume: false, payload, conversationId: conversation.id }, summaryLabel);
+		const checkpoint = await this.takeCheckpoint(ready.cwd, summaryLabel);
+		this.run({ ...ready, resume: false, payload, conversationId: conversation.id, checkpoint }, summaryLabel);
 	}
 
 	async decideNow(approvalId, decision) {
@@ -681,7 +749,89 @@ class YanaPanel {
 			payload.api_key = key;
 		}
 		this.pendingTurn = undefined;
-		this.run({ ...ready, provider, model: pending.model || ready.model, key, resume: true, retry: pending, payload, conversationId: pending.conversationId, priorReply: pending.reply, priorEvents: pending.events }, pending.task || '');
+		this.run({ ...ready, provider, model: pending.model || ready.model, key, resume: true, retry: pending, payload, conversationId: pending.conversationId, checkpoint: pending.checkpoint, priorReply: pending.reply, priorEvents: pending.events }, pending.task || '');
+	}
+
+	async newWorktreeAgent() {
+		const cwd = vscode.workspace.workspaceFolders?.[0]?.uri.fsPath;
+		if (!cwd || !vscode.workspace.isTrusted) return vscode.window.showErrorMessage('Yana: open and trust a project folder first.');
+		const task = (await vscode.window.showInputBox({ title: 'New agent in its own worktree', prompt: 'What should this agent do? A new branch and folder are made beside this project.', ignoreFocusOut: true }))?.trim();
+		if (!task) return;
+		try {
+			const made = await worktrees.create(cwd, task);
+			await this.context.globalState.update(WORKTREE_TASKS, { ...this.context.globalState.get(WORKTREE_TASKS, {}), [made.folder]: task });
+			if (made.dirty) vscode.window.showWarningMessage(`Yana: uncommitted changes stay here. The new worktree (${made.branch}) starts from the last commit.`);
+			await vscode.commands.executeCommand('vscode.openFolder', vscode.Uri.file(made.folder), { forceNewWindow: true });
+		} catch (error) {
+			vscode.window.showErrorMessage(`Yana: could not create the worktree. ${error.message}`);
+		}
+	}
+
+	// In the new window: put the task in the composer once. It is not sent; the person presses Send.
+	async offerWorktreeTask() {
+		const cwd = vscode.workspace.workspaceFolders?.[0]?.uri.fsPath;
+		const { [cwd]: task, ...rest } = this.context.globalState.get(WORKTREE_TASKS, {});
+		if (!task) return;
+		await this.context.globalState.update(WORKTREE_TASKS, rest);
+		this.post({ type: 'prefill', text: task });
+	}
+
+	// Rewrites the draft in the composer. Runs away from the project, in Plan Mode.
+	async enhancePrompt(text) {
+		try {
+			const ready = await this.preflight();
+			if (ready.error) throw new Error(ready.error);
+			if (!(await supportsTurnControls(this.binary))) throw new Error('This yana-rt is too old to run it read-only. Install a newer one.');
+			const empty = require('node:path').join(this.context.globalStorageUri.fsPath, 'enhance-sandbox');
+			require('node:fs').mkdirSync(empty, { recursive: true, mode: 0o700 });
+			const result = await prompts.enhance(startTurn, { binary: this.binary, ...ready, cwd: empty }, text);
+			this.post({ type: 'enhanced', original: text, text: result });
+		} catch (error) {
+			this.post({ type: 'enhanced', original: text, error: error.message });
+		}
+	}
+
+	get checkpointDir() { return this.context.globalStorageUri.fsPath; }
+
+	// A failed checkpoint never stops the turn; the turn just has no Undo.
+	async takeCheckpoint(cwd, label) {
+		if (!vscode.workspace.getConfiguration('yana').get('checkpoints', true)) return undefined;
+		return checkpoints.snapshot(this.checkpointDir, cwd, `before: ${label}`).catch(error => {
+			console.warn('Yana checkpoint skipped:', error.message);
+			return undefined;
+		});
+	}
+
+	reportChanges(cwd, id) {
+		checkpoints.changes(this.checkpointDir, cwd, id)
+			.then(files => { if (files.length) this.post({ type: 'checkpoint', id, files }); })
+			.catch(error => console.warn('Yana checkpoint changes:', error.message));
+	}
+
+	async restoreCheckpoint(id, redoOf) {
+		const cwd = vscode.workspace.workspaceFolders?.[0]?.uri.fsPath;
+		const reply = redoOf ? { type: 'checkpoint.redone', redoOf } : { type: 'checkpoint.restored', id };
+		if (this.active) return this.post({ ...reply, error: 'Wait for the current turn to finish first.' });
+		const files = await checkpoints.changes(this.checkpointDir, cwd, id).catch(() => []);
+		if (!files.length) return this.post({ ...reply, error: 'Nothing to change: the files already match.' });
+		const verb = redoOf ? 'Bring back' : 'Undo';
+		const ok = await vscode.window.showWarningMessage(`${verb} changes in ${files.length} file(s)? Unsaved edits in open editors may be overwritten.`, { modal: true }, verb);
+		if (ok !== verb) return;
+		try {
+			await vscode.workspace.saveAll(false);
+			const redo = await checkpoints.restore(this.checkpointDir, cwd, id);
+			this.post({ ...reply, redo });
+		} catch (error) {
+			this.post({ ...reply, error: `Could not restore: ${error.message}` });
+		}
+	}
+
+	async diffCheckpoint(id, relative) {
+		const folder = vscode.workspace.workspaceFolders?.[0];
+		if (!folder || !relative) return;
+		const before = vscode.Uri.from({ scheme: 'yana-checkpoint', path: '/' + relative, query: new URLSearchParams({ id, root: folder.uri.fsPath }).toString() });
+		const now = vscode.Uri.joinPath(folder.uri, relative);
+		await vscode.commands.executeCommand('vscode.diff', before, now, `${relative} (before this turn ↔ now)`);
 	}
 
 	run(options, task) {
@@ -723,8 +873,11 @@ class YanaPanel {
 				if (stillWaiting && options.retry) {
 					this.pendingTurn = options.retry;
 				} else if (paused) {
-					this.pendingTurn = { conversationId: options.conversationId, task, reply, events, provider: options.provider, model: options.model };
-				} else if (task && options.conversationId && (reply || events.length > 0)) {
+					this.pendingTurn = { conversationId: options.conversationId, task, reply, events, provider: options.provider, model: options.model, checkpoint: options.checkpoint };
+				} else if (options.checkpoint) {
+					this.reportChanges(options.cwd, options.checkpoint);
+				}
+				if (!paused && !(stillWaiting && options.retry) && task && options.conversationId && (reply || events.length > 0)) {
 					// Lưu cả lượt chỉ dùng công cụ, bị huỷ hoặc báo lỗi (không có chữ trả lời) để mở lại phiên thấy đủ.
 					conversations.appendTurn(options.conversationId, task, reply, { events, status, tokens })
 						.catch(error => vscode.window.showErrorMessage(`Yana: could not save the conversation: ${error.message}`));
@@ -753,6 +906,12 @@ function activate(context) {
 	conversations.setHistoryOpener(() => panel.openHistory());
 	context.subscriptions.push(
 		vscode.window.registerWebviewViewProvider('yana.panel', panel, { webviewOptions: { retainContextWhenHidden: true } }),
+		vscode.workspace.registerTextDocumentContentProvider('yana-checkpoint', {
+			provideTextDocumentContent: uri => {
+				const query = new URLSearchParams(uri.query);
+				return checkpoints.fileAt(panel.checkpointDir, query.get('root') || '', query.get('id') || '', uri.path.slice(1));
+			}
+		}),
 		vscode.commands.registerCommand('yana.focus', () => vscode.commands.executeCommand('yana.panel.focus')),
 		vscode.commands.registerCommand('yana.assistants.get', () => ({
 			items: context.globalState.get('yana.assistants.v1', panel.defaultAssistants()),

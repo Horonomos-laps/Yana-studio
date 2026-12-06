@@ -1,0 +1,14 @@
+diff --git a/src/vs/workbench/contrib/webviewView/browser/webviewViewPane.ts b/src/vs/workbench/contrib/webviewView/browser/webviewViewPane.ts
+index e0e4456..694460f 100644
+--- a/src/vs/workbench/contrib/webviewView/browser/webviewViewPane.ts
++++ b/src/vs/workbench/contrib/webviewView/browser/webviewViewPane.ts
+@@ -201,7 +201,8 @@ export class WebviewViewPane extends ViewPane {
+ 			}));
+ 		}
+ 
+-		this._webviewDisposables.add(new WebviewWindowDragMonitor(getWindow(this.element), () => this._webview.value));
++		// Yana: the chat panel takes dropped files itself, so drags over it are not blocked and no Shift is needed.
++		this._webviewDisposables.add(new WebviewWindowDragMonitor(getWindow(this.element), () => this.id === 'yana.panel' ? undefined : this._webview.value));
+ 
+ 		const source = this._webviewDisposables.add(new CancellationTokenSource());
+ 

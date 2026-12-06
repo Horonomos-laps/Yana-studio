@@ -3,7 +3,7 @@ name = "yana-terminal"
 version = "0.1.0"
 edition = "2021"
 description = "Terminal-native local AI workspace for Yana"
-license = "Apache-2.0"
+license = "GPL-3.0-only"
 authors = ["Vũ Văn Tâm"]
 
 [dependencies]

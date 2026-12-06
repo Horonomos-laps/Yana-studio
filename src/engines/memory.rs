@@ -1,5 +1,5 @@
 // SPDX-FileCopyrightText: 2026 Vũ Văn Tâm
-// SPDX-License-Identifier: Apache-2.0
+// SPDX-License-Identifier: GPL-3.0-only
 
 // Zero-Memory UI: no LLM, no backend. Static sample data only, so the
 // Memory panel has something real to render. See docs/UI_REWRITE_SPEC.md.

@@ -98,3 +98,10 @@ textarea.prompt { border-radius: 10px; }
 
 /* Hình nền Yana: workbench đặt biến này về 0% khi hình nền bật, nên nền trang trong suốt; tắt thì giữ như cũ. */
 body { background-color: color-mix(in srgb, var(--y-bg) var(--vscode-yana-wallpaper-body, 100%), transparent); }
+
+/* Cùng phong cách bảng chat mới: phẳng, bo góc lớn, ít viền, nút chính xanh Yana */
+.btn, .tab { border-radius: 999px; border-color: transparent; background: color-mix(in srgb, var(--vscode-foreground, #e2e8f0) 9%, transparent); box-shadow: none; transform: none; }
+.btn.primary, .btn.primary:hover:not(:disabled), .tab.active { background: #1470f0; color: #fff; }
+select, input[type=text], textarea { border-radius: 12px; border-color: color-mix(in srgb, var(--vscode-foreground, #e2e8f0) 12%, transparent); }
+.side { border-right-color: color-mix(in srgb, var(--vscode-foreground, #e2e8f0) 12%, transparent); }
+.chat-item { border-radius: 10px; }

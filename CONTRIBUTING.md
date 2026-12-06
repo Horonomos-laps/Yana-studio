@@ -101,7 +101,7 @@ One topic per PR, from the latest `main`. Several people or agents at once: one 
 
 ## License
 
-Contributions are licensed under Apache-2.0, the license of this repository. Keep upstream attribution (`yana-studio/ACKNOWLEDGEMENTS.md`).
+Contributions are licensed under GPL-3.0-only, the license of this repository. Keep upstream attribution (`yana-studio/ACKNOWLEDGEMENTS.md`).
 
 ---
 
@@ -122,4 +122,4 @@ Repo này chứa các ứng dụng desktop của hệ sinh thái Yana. Runtime `
 
 **Quy tắc code:** không hardcode màu hex; file quá 300 dòng hoặc hàm quá 50 dòng cần nêu lý do; không commit output build. Commit theo `type(scope): mô tả ngắn`, mỗi PR một chủ đề, không push tag.
 
-Đóng góp được cấp phép Apache-2.0, giấy phép của repo này.
+Đóng góp được cấp phép GPL-3.0-only, giấy phép của repo này.

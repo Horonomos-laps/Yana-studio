@@ -3,6 +3,7 @@
 (function () {
 	const vscode = acquireVsCodeApi();
 	const app = document.getElementById('app');
+	const backdrop = window.YanaBackdrop?.start();
 	const emblemUri = document.body.dataset.emblem || '';
 	const logoUri = document.body.dataset.logo || '';
 	const studioVersion = document.body.dataset.version || '';
@@ -479,6 +480,7 @@
 		const msg = event.data;
 		if (msg?.type === 'state' && msg.state) {
 			Object.assign(state, msg.state);
+			backdrop?.update(msg.state.fx);
 			render();
 		}
 	});
