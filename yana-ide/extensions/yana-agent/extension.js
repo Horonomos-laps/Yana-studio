@@ -208,6 +208,7 @@ class YanaPanel {
 		const usageScripts = ['i18n.js', 'i18n-vi.js', 'i18n-ko.js', 'effort-slider-setup.js', 'vendor/obsidian-prism/effort-slider-effort-i18n.js', 'vendor/obsidian-prism/effort-slider-upstream-client.js', 'vendor/obsidian-prism/ripple-core.js', 'horizon.js', 'companion.js', 'model-grid.js', 'vendor/obsidian-prism/capsule-skin.js', 'vendor/obsidian-prism/vial-core.js', 'usage-vial.js']
 			.map(file => `<script nonce="${nonce}" src="${webview.asWebviewUri(vscode.Uri.joinPath(media, file))}"></script>`).join('');
 		const slashJs = webview.asWebviewUri(vscode.Uri.joinPath(media, 'slash.js'));
+		const commandsJs = webview.asWebviewUri(vscode.Uri.joinPath(media, 'commands.js'));
 		const checkpointJs = webview.asWebviewUri(vscode.Uri.joinPath(media, 'checkpoint-card.js'));
 		const emblem = webview.asWebviewUri(vscode.Uri.joinPath(media, 'yana-emblem.svg'));
 		const csp = `default-src 'none'; style-src ${webview.cspSource} 'unsafe-inline'; img-src ${webview.cspSource} data: blob: https:; script-src 'nonce-${nonce}'; font-src ${webview.cspSource};`;
@@ -215,7 +216,7 @@ class YanaPanel {
 <meta http-equiv="Content-Security-Policy" content="${csp}">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <link rel="stylesheet" href="${css}"><link rel="stylesheet" href="${fxCss}"><link rel="stylesheet" href="${historyCss}"></head>
-<body data-emblem="${emblem}"><div id="app"></div><script nonce="${nonce}" src="${markdown}"></script><script nonce="${nonce}" src="${assistantsJs}"></script><script nonce="${nonce}" src="${voiceJs}"></script><script nonce="${nonce}" src="${mentionsJs}"></script><script nonce="${nonce}" src="${slashJs}"></script><script nonce="${nonce}" src="${auditViewJs}"></script><script nonce="${nonce}" src="${editsJs}"></script><script nonce="${nonce}" src="${checkpointJs}"></script><script nonce="${nonce}" src="${promptQueueJs}"></script><script nonce="${nonce}" src="${historyJs}"></script>${usageScripts}<script nonce="${nonce}" src="${js}"></script></body></html>`;
+<body data-emblem="${emblem}"><div id="app"></div><script nonce="${nonce}" src="${markdown}"></script><script nonce="${nonce}" src="${assistantsJs}"></script><script nonce="${nonce}" src="${voiceJs}"></script><script nonce="${nonce}" src="${mentionsJs}"></script><script nonce="${nonce}" src="${commandsJs}"></script><script nonce="${nonce}" src="${slashJs}"></script><script nonce="${nonce}" src="${auditViewJs}"></script><script nonce="${nonce}" src="${editsJs}"></script><script nonce="${nonce}" src="${checkpointJs}"></script><script nonce="${nonce}" src="${promptQueueJs}"></script><script nonce="${nonce}" src="${historyJs}"></script>${usageScripts}<script nonce="${nonce}" src="${js}"></script></body></html>`;
 	}
 
 	async onMessage(message) {

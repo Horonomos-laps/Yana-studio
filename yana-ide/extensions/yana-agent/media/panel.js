@@ -1026,6 +1026,33 @@
 	document.addEventListener('click', closeCtx);
 	window.addEventListener('keydown', event => { if (event.key === 'Escape') closeCtx(); });
 
+	// ----- Moving through the turns: Alt+Up / Alt+Down, and Alt+O for an outline -----
+	const turnNodes = () => [...feed.querySelectorAll('.intent, .user-intent, [data-role="user"]')];
+	const outline = el('div', 'turn-outline');
+	outline.hidden = true;
+	document.body.append(outline);
+	function jumpTurn(direction) {
+		const turns = turnNodes();
+		if (!turns.length) return;
+		const top = feed.getBoundingClientRect().top + 8;
+		const current = turns.filter(node => node.getBoundingClientRect().top <= top + 1).length - 1;
+		const target = turns[Math.max(0, Math.min(turns.length - 1, current + direction))];
+		target.scrollIntoView({ block: 'start', behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+	}
+	function toggleOutline() {
+		if (!outline.hidden) { outline.hidden = true; return; }
+		const turns = turnNodes();
+		outline.replaceChildren(...(turns.length ? turns.map((node, index) => button('turn-outline-item', `${index + 1}. ${(node.textContent || '').replace(/^\s*OPERATOR INTENT\s*([\d:.,\sAPMapm]*)/, '').trim().slice(0, 70)}`, () => { outline.hidden = true; node.scrollIntoView({ block: 'start' }); })) : [el('div', 'turn-outline-empty', 'No messages yet')]));
+		outline.hidden = false;
+	}
+	window.addEventListener('keydown', event => {
+		if (!event.altKey || event.ctrlKey || event.metaKey) return;
+		if (event.key === 'ArrowUp' || event.key === 'ArrowDown') { event.preventDefault(); jumpTurn(event.key === 'ArrowUp' ? -1 : 1); }
+		else if (event.key.toLowerCase() === 'o' || event.code === 'KeyO') { event.preventDefault(); toggleOutline(); }
+		else if (event.key === 'Escape') outline.hidden = true;
+	});
+	document.addEventListener('click', event => { if (!outline.contains(event.target)) outline.hidden = true; });
+
 	// ----- Gợi ý câu hỏi tiếp theo (tuỳ chọn yana.suggestions) -----
 	const suggestRow = el('div', 'suggest-row');
 	function showSuggestions(data) {
@@ -1061,7 +1088,50 @@
 		set(data.text);
 		showEnhance('Prompt improved.', button('plan-run-edit', 'Undo', () => { set(data.original); enhanceBar.remove(); }, 'Bring your draft back'));
 	}
+	// ----- Built-in "/" commands (media/commands.js) -----
+	function runBuiltin(command) {
+		const send = (text, plan) => { input.value = text; if (plan !== undefined && plan !== isPlanMode) { isPlanMode = plan; updateModeBadge(); } submit(); };
+		clearComposer();
+		if (command.name === 'plan') {
+			isPlanMode = !isPlanMode;
+			updateModeBadge();
+		} else if (command.name === 'btw') {
+			openSide(ui.replyText ? ui.replyText.slice(0, 600) : 'This conversation');
+			const question = sideCard.querySelector('.side-input');
+			if (command.arg && question) {
+				question.value = command.arg;
+				sideCard.querySelector('.side-go')?.click();
+			}
+		} else if (command.name === 'compact') {
+			ui.compacting = true;
+			send(window.YanaCommands.COMPACT_PROMPT, true);
+		} else if (command.name === 'learn') {
+			send(window.YanaCommands.LEARN_PROMPT, true);
+		} else if (command.name === 'grill-me') {
+			if (command.arg) send(window.YanaCommands.grillPrompt(command.arg), true);
+			else { input.value = '/grill-me '; input.focus(); }
+		}
+	}
+
+	// After /compact: the summary is the last reply; offer a fresh chat that starts from it.
+	function offerCompactHandOver() {
+		if (!ui.compacting) return;
+		ui.compacting = false;
+		const summary = ui.replyText;
+		const row = el('div', 'suggest-row');
+		row.append(button('compact-chip', 'Continue in a new chat with this summary', () => {
+			row.remove();
+			vscode.postMessage({ type: 'reset' });
+			input.value = window.YanaCommands.carryOver(summary);
+			input.focus();
+			input.dispatchEvent(new Event('input'));
+		}));
+		feed.append(row);
+	}
+
 	function submit() {
+		const command = window.YanaCommands?.parse(input.value);
+		if (command && !ui.busy) return runBuiltin(command);
 		enhanceBar.remove();
 		const payload = collectPayload();
 		if (ui.busy) {
@@ -1706,7 +1776,8 @@
 			renderApproval(event);
 		} else if (event.type === 'completed') {
 			ui.lastEnd = 'completed';
-			if (ui.turnMode === 'plan') offerPlanRun();
+			if (ui.turnMode === 'plan' && !ui.compacting) offerPlanRun();
+			offerCompactHandOver();
 			askForSuggestions();
 			finishTrace('● Done', 'ok');
 			if (renderPending) { renderPending = false; renderReply(); }
