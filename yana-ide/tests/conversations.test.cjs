@@ -156,7 +156,9 @@ const check = (name, ok, extra = '') => { (ok ? pass++ : fail++); console.log(ok
 	await c.setFolder(target.id, '  Auth   work  ');
 	check('folder name is cleaned and stored', c.summaries().find(s => s.id === target.id).folder === 'Auth work');
 	await c.setFolder(target.id, 'x'.repeat(100));
-	check('folder name is capped at 40 characters', c.summaries().find(s => s.id === target.id).folder.length === 40);
+	check('a folder level is capped at 24 characters', c.summaries().find(s => s.id === target.id).folder.length === 24);
+	await c.setFolder(target.id, ' Work/ Clients //Acme/Extra ');
+	check('a folder path keeps three levels', c.summaries().find(s => s.id === target.id).folder === 'Work / Clients / Acme');
 	await c.setFolder(target.id, '');
 	check('empty name takes the conversation out of its folder', c.summaries().find(s => s.id === target.id).folder === '');
 	await c.setFolder('no-such-id', 'Ghost');
