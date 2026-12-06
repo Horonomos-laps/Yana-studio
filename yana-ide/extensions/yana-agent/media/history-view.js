@@ -4,8 +4,9 @@
 	'use strict';
 
 	const DAY_MS = 24 * 60 * 60 * 1000;
+	const collapsed = new Set(); // folder paths the user folded
 	const MAX_TITLE = 120; // khớp giới hạn của conversations.rename
-	const MAX_FOLDER = 40; // khớp conversations.setFolder
+	const MAX_FOLDER = window.YanaFolders?.MAX_NAME || 80; // khớp conversations.setFolder
 
 	function el(tag, className, text) {
 		const node = document.createElement(tag);
@@ -126,7 +127,7 @@
 			const input = el('input', 'hv-rename');
 			input.value = item.folder || '';
 			input.maxLength = MAX_FOLDER;
-			input.placeholder = 'Folder name (empty to remove)';
+			input.placeholder = 'Folder, or Work / Clients / Acme (up to 3 levels)';
 			input.setAttribute('aria-label', 'Folder name');
 			const names = [...new Set(items.map(entry => entry.folder).filter(Boolean))];
 			const listId = 'hv-folders';
@@ -206,14 +207,27 @@
 				return;
 			}
 			// Named folders first (A to Z), then the day groups for conversations that are in no folder.
-			const folders = new Map();
-			shown.filter(item => item.folder).forEach(item => folders.set(item.folder, [...(folders.get(item.folder) || []), item]));
-			for (const name of [...folders.keys()].sort((a, b) => a.localeCompare(b))) {
-				const head = el('div', 'hv-group hv-folder', '📁 ');
-				head.append(el('span', 'hv-folder-name', name), el('span', 'hv-folder-count', ` ${folders.get(name).length}`));
+			// Folder names may be paths ("Work / Clients / Acme", up to three levels): a tree that folds by branch.
+			const tree = window.YanaFolders.buildTree(shown);
+			const searching = query.trim() !== '';
+			const drawBranch = node => {
+				const open = searching || !collapsed.has(node.path);
+				const head = el('div', 'hv-group hv-folder', open ? '▾ 📁 ' : '▸ 📁 ');
+				head.style.paddingLeft = `${node.depth * 14}px`;
+				head.tabIndex = 0;
+				head.setAttribute('role', 'button');
+				head.setAttribute('aria-expanded', String(open));
+				head.append(el('span', 'hv-folder-name', node.name), el('span', 'hv-folder-count', ` ${node.count}`));
+				const toggle = () => { if (collapsed.has(node.path)) collapsed.delete(node.path); else collapsed.add(node.path); render(); };
+				head.addEventListener('click', toggle);
+				head.addEventListener('keydown', event => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); toggle(); } });
 				list.append(head);
-				folders.get(name).forEach(item => list.append(row(item, now)));
-			}
+				if (!open) return;
+				node.children.forEach(drawBranch);
+				node.items.forEach(item => list.append(row(item, now)));
+			};
+			tree.forEach(drawBranch);
+			const folders = { size: tree.length };
 			const groups = new Map(BUCKETS.map(name => [name, []]));
 			shown.filter(item => !item.folder).forEach(item => groups.get(bucketOf(item, now)).push(item));
 			for (const [name, members] of groups) {

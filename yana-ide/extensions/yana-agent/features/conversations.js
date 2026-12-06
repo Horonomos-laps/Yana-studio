@@ -11,7 +11,6 @@ const { YanaTree, infoItem } = require('./tree');
 const STATE_KEY = 'yana.conversations.v1';
 const CHAT_KEY = 'yana.conversations.chat.v1'; // Chat mode: not tied to a project, kept across folders
 const MODE_KEY = 'yana.chat.mode';
-const MAX_FOLDER_CHARS = 40;
 const MAX_CONVERSATIONS = 100; // giống giới hạn chats của store.cjs
 const MAX_MESSAGES = 400; // 200 lượt hỏi đáp mỗi hội thoại
 const TITLE_LENGTH = 45; // tiêu đề tạm lấy từ tin nhắn đầu, như app cũ
@@ -164,7 +163,7 @@ async function setMode(next) {
 
 // A named folder to gather conversations in the History screen; an empty name takes the conversation out again.
 async function setFolder(id, name) {
-	const clean = String(name || '').replace(/\s+/g, ' ').trim().slice(0, MAX_FOLDER_CHARS);
+	const clean = require('../media/folder-tree.js').normalize(name);
 	const state = load();
 	if (!state.list.some(c => c.id === id)) return;
 	await save({ ...state, list: state.list.map(c => (c.id === id ? { ...c, folder: clean } : c)) });
