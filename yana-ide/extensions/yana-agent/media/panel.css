@@ -1019,3 +1019,13 @@ html body[class] .card.trace { background: transparent; border: 0; box-shadow: n
 @keyframes companion-hop { 0% { transform: translateY(0); } 30% { transform: translateY(-16px); } 55% { transform: translateY(0) scaleY(0.9); } 70% { transform: translateY(-6px); } 100% { transform: translateY(0); } }
 @keyframes companion-zzz { 0% { transform: translateY(0); opacity: 0.8; } 100% { transform: translateY(-8px); opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .companion img, .companion-zzz { animation: none !important; } }
+
+/* Chữ Yana bảy màu chạy ở giữa màn chat trống */
+.wordmark { --w1: #ff4d4d; --w2: #ff9f1c; --w3: #ffd60a; --w4: #34d399; --w5: #22d3ee; --w6: #5b8cff; --w7: #b06cff;
+	margin: 0 auto 14px; width: fit-content; font-size: 68px; line-height: 1.1; font-weight: 800; letter-spacing: 0.04em; user-select: none;
+	background: linear-gradient(90deg, var(--w1), var(--w2), var(--w3), var(--w4), var(--w5), var(--w6), var(--w7), var(--w1)) 0 0 / 2.4em 100% repeat-x;
+	-webkit-background-clip: text; background-clip: text; color: transparent; -webkit-text-fill-color: transparent;
+	animation: wordmark-flow 7s linear infinite; }
+body.vscode-light .wordmark { --w2: #e07b00; --w3: #c99a00; --w4: #0f9d6b; --w5: #0891b2; --w6: #2f5fe0; --w7: #8a3ee0; }
+@keyframes wordmark-flow { to { background-position: 2.4em 0; } }
+@media (prefers-reduced-motion: reduce) { .wordmark { animation: none; } }

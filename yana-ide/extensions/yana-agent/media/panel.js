@@ -75,10 +75,11 @@
 
 	const feed = el('div', 'feed');
 	const empty = el('div', 'empty');
-	const emptyIcon = el('img', 'empty-emblem');
-	emptyIcon.src = document.body.dataset.emblem || '';
-	emptyIcon.alt = '';
-	empty.append(emptyIcon, el('div', 'empty-title', 'What should we work on?'));
+	// The word Yana in seven colours that flow (CSS only, see .wordmark).
+	const wordmark = el('div', 'wordmark', 'Yana');
+	wordmark.setAttribute('role', 'img');
+	wordmark.setAttribute('aria-label', 'Yana');
+	empty.append(wordmark, el('div', 'empty-title', 'What should we work on?'));
 	const recentList = el('div', 'recent');
 	const suggestions = el('div', 'suggestions');
 	for (const [title, prompt] of [
