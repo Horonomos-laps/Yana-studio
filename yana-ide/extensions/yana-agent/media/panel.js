@@ -573,7 +573,7 @@
 	composer.append(approvalDock, queueBar, contextRow, composerBox, contextMeter, policyNote);
 	horizon = window.YanaHorizon?.create({ host: document.getElementById('app'), isEmpty: () => empty.isConnected, options: () => ui.fx || {} });
 	new MutationObserver(() => { if (!empty.isConnected) horizon?.sync(); }).observe(feed, { childList: true });
-	companion = window.YanaCompanion?.create({ host: composerBox, image: document.body.dataset.emblem || '', enabled: () => ui.companion !== false });
+	companion = window.YanaCompanion?.create({ host: composerBox, image: document.body.dataset.emblem || '', enabled: () => ui.companion !== false, species: () => ui.fx.companionSpecies });
 	usage = window.YanaUsage?.create({ el, button, anchor: contextMeter, fill: contextFill, text: contextText, post: message => vscode.postMessage(message) });
 
 	app.append(header, feed, composer);

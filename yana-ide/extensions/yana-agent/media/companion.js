@@ -8,16 +8,45 @@
 
 	const NAP_MS = 90_000;
 	const HOP_MS = 700;
+	const MAX_LEAN_DEG = 7; // how far it leans towards the pointer
+	const WANDER_MIN_MS = 25_000; // a side step every so often while it is idle
+	const WANDER_SPAN_MS = 20_000;
+	const STEP_MS = 1300;
 
-	function create({ host, image, enabled = () => true }) {
+	/** Lean angle in degrees for a pointer at `pointerX`, from a companion centred on `centerX`: -MAX..MAX. */
+	function leanFor(pointerX, centerX, reach = 360) {
+		if (!Number.isFinite(pointerX) || !Number.isFinite(centerX)) return 0;
+		const share = Math.max(-1, Math.min(1, (pointerX - centerX) / reach));
+		return Math.round(share * MAX_LEAN_DEG * 10) / 10;
+	}
+
+	const motionAllowed = () => !matchMedia('(prefers-reduced-motion: reduce)').matches && !['off', 'calm'].includes(document.documentElement.dataset.motion);
+
+	function create({ host, image, enabled = () => true, species = () => 'rabbit' }) {
 		const root = document.createElement('div');
 		root.className = 'companion';
 		root.setAttribute('role', 'img');
 		root.setAttribute('aria-label', 'Yana rabbit');
-		const sprite = document.createElement('img');
-		sprite.src = image;
-		sprite.alt = '';
-		sprite.draggable = false;
+		const rabbitImage = () => {
+			const node = document.createElement('img');
+			node.src = image;
+			node.alt = '';
+			node.draggable = false;
+			return node;
+		};
+		let sprite = rabbitImage();
+		let current = 'rabbit';
+		// Swap the drawing when the setting changes; the states and animations stay the same.
+		function skin() {
+			const wanted = species() === 'crab' && window.YanaProps ? 'crab' : 'rabbit';
+			if (wanted === current) return;
+			const next = wanted === 'crab' ? window.YanaProps.svg('crab', document) : rabbitImage();
+			if (wanted === 'crab') next.classList.add('crab');
+			sprite.replaceWith(next);
+			sprite = next;
+			current = wanted;
+			root.setAttribute('aria-label', wanted === 'crab' ? 'Yana crab' : 'Yana rabbit');
+		}
 		const zzz = document.createElement('span');
 		zzz.className = 'companion-zzz';
 		zzz.textContent = 'z z';
@@ -79,6 +108,34 @@
 			clearTimeout(capeTimer);
 			capeTimer = setTimeout(() => root.classList.remove('cape'), CAPE_MS);
 		}
+		// Leaning towards the pointer: one frame at most, nothing while the motion preset is calm or off.
+		let leanFrame = 0;
+		window.addEventListener('pointermove', event => {
+			if (leanFrame || !root.isConnected) return;
+			const x = event.clientX;
+			leanFrame = requestAnimationFrame(() => {
+				leanFrame = 0;
+				const box = root.getBoundingClientRect();
+				root.style.setProperty('--lean', `${motionAllowed() ? leanFor(x, box.left + box.width / 2) : 0}deg`);
+			});
+		}, { passive: true });
+
+		// Every 25 to 45 seconds of being idle it takes a small step to one side and back.
+		let wanderTimer;
+		let stepTimer;
+		function wander() {
+			clearTimeout(wanderTimer);
+			wanderTimer = setTimeout(() => {
+				if (root.dataset.state === 'idle' && root.isConnected && motionAllowed()) {
+					root.dataset.dir = Math.random() < 0.5 ? 'l' : 'r';
+					root.classList.add('step');
+					clearTimeout(stepTimer);
+					stepTimer = setTimeout(() => root.classList.remove('step'), STEP_MS);
+				}
+				wander();
+			}, WANDER_MIN_MS + Math.random() * WANDER_SPAN_MS);
+		}
+
 		root.addEventListener('click', maybeCape);
 		root.addEventListener('click', hop);
 		for (const type of ['pointermove', 'keydown']) {
@@ -86,8 +143,9 @@
 		}
 
 		function mount() {
-			if (!enabled()) return root.remove();
-			if (!root.isConnected) { host.before(root); dress(); }
+			if (!enabled()) { clearTimeout(wanderTimer); return root.remove(); }
+			skin();
+			if (!root.isConnected) { host.before(root); dress(); wander(); }
 			rest();
 		}
 
@@ -103,5 +161,5 @@
 		};
 	}
 
-	window.YanaCompanion = { create };
+	window.YanaCompanion = { create, leanFor };
 }());

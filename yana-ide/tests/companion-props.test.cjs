@@ -30,3 +30,15 @@ for (const dark of [true, false]) {
 assert.strictEqual(props.pick(false, 99).length, 5, 'never more than the set holds');
 assert.deepStrictEqual(props.pick(true, 0), []);
 console.log('companion-props: PASS');
+
+// the crab companion: an original 13x9 drawing
+const crab = props.CREATURES.crab;
+assert.strictEqual(crab.rows.length, 9, 'crab: 9 rows');
+for (const row of crab.rows) {
+	assert.strictEqual(row.length, 13, 'crab: rows are 13 wide');
+	assert.strictEqual(row, [...row].reverse().join(''), 'crab: drawn symmetric: ' + row);
+	for (const letter of row) assert.ok(letter === '.' || crab.colors[letter], 'crab: letter ' + letter + ' has a colour');
+}
+assert.ok(props.cells('crab').length > 60, 'crab draws a body');
+assert.ok(!Object.keys(props.SPRITES).includes('crab'), 'the crab is a companion, not one of the eleven props');
+console.log('companion-props: crab PASS');

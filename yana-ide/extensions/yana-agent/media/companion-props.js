@@ -21,6 +21,13 @@
 		firefly: { colors: { g: '#d4ff5a', k: '#555b66' }, rows: ['.......', '.k...k.', '..kkk..', '..kgk..', '..kkk..', '...g...', '.......'] },
 		telescope: { colors: { b: '#8a94a6', d: '#4b5563' }, rows: ['.....bb', '....bb.', '...bb..', '..dd...', '.d.d...', 'd..d...', '...d...'] }
 	};
+	// Larger companions, drawn for Yana: they stand where the rabbit stands.
+	const CREATURES = {
+		crab: {
+			colors: { c: '#ff7a85', d: '#d9485a', k: '#2b2b3a' },
+			rows: ['cc..k...k..cc', 'cdc.d...d.cdc', '.dcccccccccd.', '..ccccccccc..', '..cccdddccc..', '..ccccccccc..', '...ccccccc...', '.d..d.d.d..d.', 'd..d.....d..d']
+		}
+	};
 	const DAY = ['sun', 'cloud', 'flower', 'butterfly', 'balloon'];
 	const NIGHT = ['moon', 'star', 'lantern', 'candle', 'firefly', 'telescope'];
 	const SIZE = 7;
@@ -35,7 +42,7 @@
 
 	/** The pixels of one sprite as { x, y, color } cells (what an SVG draws). */
 	function cells(name) {
-		const sprite = SPRITES[name];
+		const sprite = SPRITES[name] || CREATURES[name];
 		if (!sprite) return [];
 		const found = [];
 		sprite.rows.forEach((row, y) => [...row].forEach((letter, x) => { if (letter !== '.') found.push({ x, y, color: sprite.colors[letter] }); }));
@@ -45,7 +52,8 @@
 	function svg(name, document) {
 		const ns = 'http://www.w3.org/2000/svg';
 		const node = document.createElementNS(ns, 'svg');
-		node.setAttribute('viewBox', `0 0 ${SIZE} ${SIZE}`);
+		const rows = (SPRITES[name] || CREATURES[name] || { rows: [] }).rows;
+		node.setAttribute('viewBox', `0 0 ${rows[0]?.length || SIZE} ${rows.length || SIZE}`);
 		node.setAttribute('shape-rendering', 'crispEdges');
 		node.setAttribute('aria-hidden', 'true');
 		for (const cell of cells(name)) {
@@ -60,5 +68,5 @@
 		return node;
 	}
 
-	return { SPRITES, DAY, NIGHT, SIZE, pick, cells, svg };
+	return { SPRITES, CREATURES, DAY, NIGHT, SIZE, pick, cells, svg };
 }));

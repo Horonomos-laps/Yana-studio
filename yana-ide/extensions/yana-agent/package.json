@@ -210,6 +210,12 @@
 					"default": false,
 					"description": "Dictation never sends audio to Apple. Languages without an on-device model on this Mac (often Korean) then cannot be dictated."
 				},
+				"yana.companion.species": {
+					"type": "string",
+					"default": "rabbit",
+					"enum": ["rabbit", "crab"],
+					"description": "Which little companion sits above the chat box: the Yana rabbit or a pixel crab."
+				},
 				"yana.effects.rim": {
 					"type": "boolean",
 					"default": true,
