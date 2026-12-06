@@ -13,6 +13,7 @@ const skills = require('./features/skills');
 const checkpoints = require('./features/checkpoints');
 const worktrees = require('./features/worktrees');
 const prompts = require('./features/enhance');
+const oneshot = require('./features/oneshot');
 const EFFORT_MODEL = /^claude-(opus-4-[5-8]|opus-5|sonnet-5|sonnet-4-6|haiku-5|fable-5)/;
 const XHIGH_MODEL = /^claude-(opus-4-[78]|opus-5|sonnet-5|haiku-5|fable-5)/;
 const takesEffort = (provider, model) => provider === 'anthropic' && EFFORT_MODEL.test(model || models.info(provider)?.defaultModel || '');
@@ -64,6 +65,7 @@ class YanaPanel {
 		this.post({
 			type: 'state',
 			fx: effects.options(),
+			suggestions: vscode.workspace.getConfiguration('yana').get('suggestions', false),
 			dictation: dictate.available(),
 			effort: Boolean(this.effortReady) && takesEffort(provider, model),
 			effortXhigh: XHIGH_MODEL.test(model || models.info(provider)?.defaultModel || ''),
@@ -274,6 +276,8 @@ class YanaPanel {
 			case 'checkpoint.restore': return this.restoreCheckpoint(String(message.id || ''), message.redoOf ? String(message.redoOf) : undefined);
 			case 'checkpoint.diff': return this.diffCheckpoint(String(message.id || ''), String(message.path || ''));
 			case 'worktree.new': return this.newWorktreeAgent();
+			case 'side.ask': return this.askSide(String(message.id || ''), String(message.quote || ''), String(message.question || ''));
+			case 'suggest': return this.suggest(String(message.id || ''), String(message.request || ''), String(message.reply || ''));
 			case 'enhance': return this.enhancePrompt(String(message.text || ''));
 			case 'skills.list': return this.post({
 				type: 'skills',
@@ -777,17 +781,41 @@ class YanaPanel {
 	}
 
 	// Rewrites the draft in the composer. Runs away from the project, in Plan Mode.
+	// Options for a read-only model turn away from the project: ready checks, new enough runtime, empty folder.
+	async sideOptions() {
+		const ready = await this.preflight();
+		if (ready.error) throw new Error(ready.error);
+		if (!(await supportsTurnControls(this.binary))) throw new Error('This yana-rt is too old to run it read-only. Install a newer one.');
+		const empty = require('node:path').join(this.context.globalStorageUri.fsPath, 'enhance-sandbox');
+		require('node:fs').mkdirSync(empty, { recursive: true, mode: 0o700 });
+		return { binary: this.binary, ...ready, cwd: empty };
+	}
+
 	async enhancePrompt(text) {
 		try {
-			const ready = await this.preflight();
-			if (ready.error) throw new Error(ready.error);
-			if (!(await supportsTurnControls(this.binary))) throw new Error('This yana-rt is too old to run it read-only. Install a newer one.');
-			const empty = require('node:path').join(this.context.globalStorageUri.fsPath, 'enhance-sandbox');
-			require('node:fs').mkdirSync(empty, { recursive: true, mode: 0o700 });
-			const result = await prompts.enhance(startTurn, { binary: this.binary, ...ready, cwd: empty }, text);
+			const result = await prompts.enhance(startTurn, await this.sideOptions(), text);
 			this.post({ type: 'enhanced', original: text, text: result });
 		} catch (error) {
 			this.post({ type: 'enhanced', original: text, error: error.message });
+		}
+	}
+
+	// A question about selected text, answered on the side: nothing is added to the conversation.
+	async askSide(id, quote, question) {
+		try {
+			this.post({ type: 'side.answer', id, text: await oneshot.askAside(startTurn, await this.sideOptions(), quote, question) });
+		} catch (error) {
+			this.post({ type: 'side.answer', id, error: error.message });
+		}
+	}
+
+	// Follow-up ideas after a reply. Off by default because it costs one more model call per reply.
+	async suggest(id, request, reply) {
+		if (!vscode.workspace.getConfiguration('yana').get('suggestions', false)) return;
+		try {
+			this.post({ type: 'suggestions', id, items: await oneshot.suggestNext(startTurn, await this.sideOptions(), request, reply) });
+		} catch (error) {
+			console.warn('Yana suggestions skipped:', error.message);
 		}
 	}
 

@@ -935,6 +935,9 @@
 	}
 	function sendPayload(payload) {
 		ui.lastEnd = null;
+		ui.lastRequest = payload.text;
+		ui.suggestId = '';
+		suggestRow.remove();
 		ui.turnMode = payload.mode;
 		vscode.postMessage({ type: 'send', text: payload.text, images: payload.images, files: payload.files, mode: payload.mode });
 	}
@@ -955,6 +958,71 @@
 		);
 		append(bar);
 	}
+	// ----- Menu chuột phải trên chữ đã chọn: sao chép, trích vào ô nhập, hỏi nhanh bên lề -----
+	const ctxMenu = el('div', 'ctx-menu');
+	ctxMenu.hidden = true;
+	document.body.append(ctxMenu);
+	const sideCard = el('div', 'side-ask');
+	sideCard.hidden = true;
+	let sideSeq = 0;
+	const closeCtx = () => { ctxMenu.hidden = true; };
+	function ctxItem(label, onClick) {
+		const item = button('ctx-item', label, () => { closeCtx(); onClick(); });
+		item.setAttribute('role', 'menuitem');
+		return item;
+	}
+	function openSide(quote) {
+		const id = 'side' + (++sideSeq);
+		const question = el('input', 'side-input');
+		question.placeholder = 'Ask about this text (nothing is added to the chat)';
+		const answer = el('div', 'side-answer');
+		const ask = button('side-go', 'Ask', () => {
+			if (!question.value.trim()) return;
+			answer.textContent = 'Thinking...';
+			vscode.postMessage({ type: 'side.ask', id, quote, question: question.value });
+		});
+		question.addEventListener('keydown', event => { if (event.key === 'Enter') { event.preventDefault(); ask.click(); } });
+		const use = button('side-use', 'Use in prompt', () => { input.value = (input.value ? input.value + '\n' : '') + answer.textContent; input.focus(); input.dispatchEvent(new Event('input')); });
+		const close = button('side-close', 'Close', () => { sideCard.hidden = true; sideCard.dataset.id = ''; });
+		sideCard.dataset.id = id;
+		sideCard.replaceChildren(el('div', 'side-quote', quote.length > 160 ? quote.slice(0, 159) + '…' : quote), question, el('div', 'side-actions'), answer);
+		sideCard.querySelector('.side-actions').append(ask, use, close);
+		sideCard.hidden = false;
+		composerBox.before(sideCard);
+		question.focus();
+	}
+	function showAside(data) {
+		if (sideCard.dataset.id !== data.id) return;
+		sideCard.querySelector('.side-answer').textContent = data.error ? data.error : data.text;
+	}
+	feed.addEventListener('contextmenu', event => {
+		const selected = String(window.getSelection?.()?.toString() || '').trim();
+		if (!selected || !feed.contains(window.getSelection().anchorNode)) return;
+		event.preventDefault();
+		ctxMenu.replaceChildren(
+			ctxItem('Copy', () => navigator.clipboard?.writeText(selected)),
+			ctxItem('Quote in prompt', () => { input.value = (input.value ? input.value + '\n' : '') + selected.split('\n').map(line => '> ' + line).join('\n') + '\n'; input.focus(); input.dispatchEvent(new Event('input')); }),
+			ctxItem('Ask on the side', () => openSide(selected)));
+		ctxMenu.style.left = Math.min(event.clientX, window.innerWidth - 180) + 'px';
+		ctxMenu.style.top = Math.min(event.clientY, window.innerHeight - 120) + 'px';
+		ctxMenu.hidden = false;
+	});
+	document.addEventListener('click', closeCtx);
+	window.addEventListener('keydown', event => { if (event.key === 'Escape') closeCtx(); });
+
+	// ----- Gợi ý câu hỏi tiếp theo (tuỳ chọn yana.suggestions) -----
+	const suggestRow = el('div', 'suggest-row');
+	function showSuggestions(data) {
+		if (data.id !== ui.suggestId || !data.items?.length) return;
+		suggestRow.replaceChildren(...data.items.map(text => button('suggest-chip', text, () => { suggestRow.remove(); input.value = text; input.focus(); input.dispatchEvent(new Event('input')); })));
+		feed.append(suggestRow);
+	}
+	function askForSuggestions() {
+		if (!ui.suggestions || !ui.lastRequest || !ui.replyText) return;
+		ui.suggestId = 'sg' + Date.now();
+		vscode.postMessage({ type: 'suggest', id: ui.suggestId, request: ui.lastRequest, reply: ui.replyText });
+	}
+
 	let enhancing = false;
 	const enhanceBar = el('div', 'plan-run enhance-bar');
 	function showEnhance(text, ...actions) {
@@ -1094,6 +1162,7 @@
 		const wasBusy = ui.busy;
 		ui.busy = state.busy;
 		ui.fx = state.fx || {};
+		ui.suggestions = Boolean(state.suggestions);
 		ui.companion = ui.fx.companion !== false;
 		document.body.classList.toggle('fx-no-flow', ui.fx.wordmark === false);
 		companion?.mount();
@@ -1584,6 +1653,7 @@
 		} else if (event.type === 'completed') {
 			ui.lastEnd = 'completed';
 			if (ui.turnMode === 'plan') offerPlanRun();
+			askForSuggestions();
 			finishTrace('● Done', 'ok');
 			if (renderPending) { renderPending = false; renderReply(); }
 			if (!ui.replyText && event.message) appendReply(event.message);
@@ -1647,6 +1717,8 @@
 		else if (data?.type === 'conversation') { historyView?.close(); renderConversation(data); }
 		else if (data?.type === 'history') { renderRecent(data.items); historyView?.update(data.items, data.open === true); }
 		else if (data?.type === 'enhanced') { applyEnhanced(data); }
+		else if (data?.type === 'side.answer') { showAside(data); }
+		else if (data?.type === 'suggestions') { showSuggestions(data); }
 		else if (data?.type === 'prefill') { input.value = data.text || ''; input.focus(); }
 		else if (data?.type === 'attachImage') { attachImageObj(data.image); }
 		else if (data?.type === 'attachFile') { attachFileObj(data.file); }

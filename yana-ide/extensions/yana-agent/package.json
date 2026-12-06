@@ -234,6 +234,11 @@
 					"default": true,
 					"description": "Show the Yana rabbit above the chat box."
 				},
+				"yana.suggestions": {
+					"type": "boolean",
+					"default": false,
+					"description": "After each reply, ask the model for three follow-up ideas. Costs one extra model call per reply."
+				},
 				"yana.checkpoints": {
 					"type": "boolean",
 					"default": true,
