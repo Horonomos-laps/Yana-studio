@@ -15,21 +15,21 @@
 		kite: { colors: { r: '#ff6b81', d: '#d94560', w: '#ffe3e8', s: '#8a8f98' }, rows: ['.....r.....', '....rwd....', '...rrwdd...', '..rrrwddd..', '.rrrrwdddd.', '..rrrwddd..', '...rrwdd...', '....rwd....', '.....d.....', '....s......', '.....s.....'] },
 		balloon: { colors: { r: '#ff5c5c', s: '#8a8f98' }, rows: ['..rrr..', '.rrrrr.', '.rrrrr.', '.rrrrr.', '..rrr..', '...s...', '...s...'] },
 		moon: { colors: { m: '#f5f0c8', k: '#d8d29a' }, rows: ['..mmm..', '.mm....', 'mm.....', 'mm.....', 'mm.....', '.mmk...', '..mmm..'] },
-		star: { colors: { y: '#ffe27a' }, rows: ['...y...', '...y...', '.yyyyy.', '..yyy..', '..y.y..', '.y...y.', '.......'] },
+		star: { colors: { y: '#ffd84a', w: '#fff6c8' }, rows: ['.....y.....', '.....y.....', '....yyy....', '....ywy....', '..yyyyyyy..', 'yyyywwwyyyy', '..yyyyyyy..', '....ywy....', '....yyy....', '.....y.....', '.....y.....'] },
 		lantern: { colors: { r: '#e0523f', y: '#ffd54a', d: '#6b4423' }, rows: ['...d...', '..ddd..', '.rrrrr.', '.ryyyr.', '.ryyyr.', '.rrrrr.', '..ddd..'] },
 		candle: { colors: { w: '#f4ecd8', f: '#ffb300', y: '#ffe27a' }, rows: ['...y...', '..fyf..', '...f...', '..www..', '..www..', '..www..', '.wwwww.'] },
 		mug: { colors: { w: '#f4ecd8', s: '#cdbfa3', c: '#7b4a2d', h: '#f4ecd8' }, rows: ['...s..s....', '....s..s...', '...s..s....', '.wwwwwwww..', '.wccccccwhh', '.wwwwwwww.h', '.wwwwwwwwhh', '.wwwwwwww..', '..swwwwws..', '...sssss...', '...........'] },
-		planet: { colors: { p: '#f0a95b', q: '#c9803a', r: '#e8dcb0', t: '#b5a47a' }, rows: ['...........', '...ppppp...', '..ppppppp..', '.pppppppqp.', '.pppppppqp.', 'rrrrrrrrrrr', 'ttttttttttt', '.pppqqqqqp.', '..pqqqqqp..', '...ppppp...', '...........'] }
+		rocket: { colors: { w: '#f2f5fb', s: '#c3cad8', r: '#e0523f', b: '#4aa3ff', o: '#ffb300', y: '#ffe27a' }, rows: ['.....r.....', '....rrr....', '...wwwws...', '...wwbws...', '...wwbws...', '...wwwws...', '..rwwwwsr..', '.rrwwwwsrr.', '.rr.ooo.rr.', '....ooo....', '.....y.....'] }
 	};
 	// Larger companions, drawn for Yana: they stand where the rabbit stands.
 	const CREATURES = {
 		crab: {
-			colors: { c: '#ff7a85', d: '#d9485a', k: '#2b2b3a' },
+			colors: { c: '#f2894f', d: '#c4602b', k: '#2b2b3a' },
 			rows: ['cc..k...k..cc', 'cdc.d...d.cdc', '.dcccccccccd.', '..ccccccccc..', '..cccdddccc..', '..ccccccccc..', '...ccccccc...', '.d..d.d.d..d.', 'd..d.....d..d']
 		}
 	};
 	const DAY = ['sun', 'cloud', 'flower', 'kite', 'balloon'];
-	const NIGHT = ['moon', 'star', 'lantern', 'candle', 'mug', 'planet'];
+	const NIGHT = ['moon', 'star', 'lantern', 'candle', 'mug', 'rocket'];
 	const SIZE = 7;
 
 	/** Picks `count` different props for the day or the night set; `random` is injectable for tests. */
