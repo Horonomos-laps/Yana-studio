@@ -31,11 +31,11 @@ assert.strictEqual(props.pick(false, 99).length, 5, 'never more than the set hol
 assert.deepStrictEqual(props.pick(true, 0), []);
 console.log('companion-props: PASS');
 
-// the crab companion: an original 13x9 drawing
+// the crab companion: an original 14x9 drawing
 const crab = props.CREATURES.crab;
 assert.strictEqual(crab.rows.length, 9, 'crab: 9 rows');
 for (const row of crab.rows) {
-	assert.strictEqual(row.length, 13, 'crab: rows are 13 wide');
+	assert.strictEqual(row.length, 14, 'crab: rows are 14 wide');
 	assert.strictEqual(row, [...row].reverse().join(''), 'crab: drawn symmetric: ' + row);
 	for (const letter of row) assert.ok(letter === '.' || crab.colors[letter], 'crab: letter ' + letter + ' has a colour');
 }

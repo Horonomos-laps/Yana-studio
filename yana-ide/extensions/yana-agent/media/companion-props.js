@@ -21,11 +21,11 @@
 		mug: { colors: { w: '#f4ecd8', s: '#cdbfa3', c: '#7b4a2d', h: '#f4ecd8' }, rows: ['...s..s....', '....s..s...', '...s..s....', '.wwwwwwww..', '.wccccccwhh', '.wwwwwwww.h', '.wwwwwwwwhh', '.wwwwwwww..', '..swwwwws..', '...sssss...', '...........'] },
 		rocket: { colors: { w: '#f2f5fb', s: '#c3cad8', r: '#e0523f', b: '#4aa3ff', o: '#ffb300', y: '#ffe27a' }, rows: ['.....r.....', '....rrr....', '...wwwws...', '...wwbws...', '...wwbws...', '...wwwws...', '..rwwwwsr..', '.rrwwwwsrr.', '.rr.ooo.rr.', '....ooo....', '.....y.....'] }
 	};
-	// Larger companions, drawn for Yana: they stand where the rabbit stands.
+	// Larger companions, drawn for Yana: they stand where the rabbit stands. The crab is a blocky orange creature with two eye slits.
 	const CREATURES = {
 		crab: {
-			colors: { c: '#f2894f', d: '#c4602b', k: '#2b2b3a' },
-			rows: ['cc..k...k..cc', 'cdc.d...d.cdc', '.dcccccccccd.', '..ccccccccc..', '..cccdddccc..', '..ccccccccc..', '...ccccccc...', '.d..d.d.d..d.', 'd..d.....d..d']
+			colors: { c: '#e17b52', d: '#b85a35', k: '#1c1c1b' },
+			rows: ['..cccccccccc..', '..cccccccccc..', '..ckcccccckc..', '..ckcccccckc..', '..cccccccccc..', 'cccccccccccccc', 'cccccccccccccc', '..dddddddddd..', '...c.c..c.c...']
 		}
 	};
 	const DAY = ['sun', 'cloud', 'flower', 'kite', 'balloon'];
