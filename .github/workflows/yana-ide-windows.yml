@@ -65,6 +65,17 @@ jobs:
           git config --global core.longpaths true
           git config --global core.autocrlf false
 
+      # Run 5 of this workflow died in npm ci with ENOTEMPTY (-4051) on C:\v\extensions\node_modules: Windows Defender or a
+      # tool holding a file while npm removes the folder. The build folders are left out of real-time scanning; this
+      # only helps, so a failure here must not stop the build.
+      - name: Keep the virus scanner out of the build folders
+        shell: pwsh
+        continue-on-error: true
+        run: |
+          Add-MpPreference -ExclusionPath 'C:\v'
+          Add-MpPreference -ExclusionPath 'C:\npm'
+          Add-MpPreference -ExclusionPath "$env:GITHUB_WORKSPACE"
+
       - name: Checkout Yana Studio
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
@@ -121,9 +132,18 @@ jobs:
       - name: Install the office tools dependencies (Windows binaries)
         run: npm ci --prefix "$VSCODE_DIR/extensions/yana-agent/office"
 
+      # Code-OSS installs many folders at once; on Windows that sometimes loses a file-locking race (ENOTEMPTY). A second
+      # npm ci starts clean and gets through. Three tries, then it fails for real.
       - name: Install Code-OSS dependencies
         working-directory: C:/v
-        run: npm ci
+        run: |
+          for attempt in 1 2 3; do
+            if npm ci; then exit 0; fi
+            echo "::warning::npm ci attempt $attempt failed, trying again"
+            sleep 20
+          done
+          echo "npm ci failed three times"
+          exit 1
 
       - name: Build the Windows app
         working-directory: C:/v

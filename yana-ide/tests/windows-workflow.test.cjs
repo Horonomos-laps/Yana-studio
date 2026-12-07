@@ -70,6 +70,16 @@ assert.match(workflow, /if: steps\.code-oss-cache\.outputs\.cache-hit != 'true'/
 assert.ok(workflow.indexOf('Restore the cached Code-OSS') < workflow.indexOf('Get Code-OSS at the pinned commit'), 'restore comes before the download');
 assert.match(workflow, /GIT_HTTP_LOW_SPEED_TIME: '600'/, 'a silent connection gets ten minutes, not two');
 
+// npm ci on Windows can lose a file-locking race (ENOTEMPTY, seen in run 5): scanner exclusions and a few tries
+const scanner = /- name: Keep the virus scanner out of the build folders\n([\s\S]*?)\n      - name:/.exec(workflow)?.[1] || '';
+assert.match(scanner, /continue-on-error: true/, 'the exclusion is a help, never a reason to stop');
+assert.match(scanner, /Add-MpPreference -ExclusionPath 'C:\\v'/);
+assert.ok(!/DisableRealtimeMonitoring|Set-MpPreference/.test(workflow), 'the scanner is not switched off, only the build folders are excluded');
+const install = /- name: Install Code-OSS dependencies\n([\s\S]*?)\n      - name:/.exec(workflow)?.[1] || '';
+assert.match(install, /for attempt in 1 2 3/, 'npm ci has three tries');
+assert.match(install, /if npm ci; then exit 0; fi/);
+assert.match(install, /npm ci failed three times\n\s+exit 1/, 'after three failures the step fails, it never passes silently');
+
 // Mac-only files must not ride along into the Windows zip: the job checks for them by name.
 assert.match(workflow, /-name '\*darwin\*'/);
 
