@@ -37,7 +37,8 @@ main() {
 	else
 		retry "${YANA_FETCH_ATTEMPTS:-4}" "${YANA_FETCH_WAIT:-60}" git -C "$dir" fetch --depth 1 origin "$commit"
 	fi
-	git -C "$dir" checkout -q --detach "$commit"
+	# -f: a cached .git already points at this commit, and without it git sees "nothing to switch" and writes no files
+	git -C "$dir" checkout -q -f --detach "$commit"
 	actual="$(git -C "$dir" rev-parse HEAD)"
 	if [[ "$actual" != "$commit" ]]; then
 		echo "[fetch-upstream] got $actual, upstream.lock pins $commit" >&2

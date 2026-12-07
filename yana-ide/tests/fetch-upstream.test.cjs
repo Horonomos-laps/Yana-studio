@@ -60,6 +60,15 @@ try {
 	assert.match(gone.stdout, /no download needed/, 'it says it used what was there');
 	assert.strictEqual(fs.readFileSync(path.join(dir, 'out-LF', 'a.txt'), 'utf8'), 'one');
 
+	// the cache keeps only .git (run 7: 19,940 files missing): the checkout must put the files back, not trust the index
+	const cached = path.join(dir, 'out-cached');
+	fs.mkdirSync(cached);
+	fs.cpSync(path.join(dir, 'out-LF', '.git'), path.join(cached, '.git'), { recursive: true });
+	assert.ok(!fs.existsSync(path.join(cached, 'a.txt')), 'the test starts with no files, only .git');
+	const restored = fetchInto('out-cached', { YANA_UPSTREAM_REPO: `file://${path.join(dir, 'does-not-exist')}` });
+	assert.strictEqual(restored.status, 0, restored.stderr);
+	assert.strictEqual(fs.readFileSync(path.join(cached, 'a.txt'), 'utf8'), 'one', 'the files come back from .git alone');
+
 	// refusals: a pin that is not a full commit, and a pin the repository does not have
 	lock('\n', 'main');
 	run = fetchInto('out-bad', { YANA_UPSTREAM_REPO: `file://${origin}` });
