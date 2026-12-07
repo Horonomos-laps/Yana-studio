@@ -78,7 +78,7 @@ assert.ok(!/DisableRealtimeMonitoring|Set-MpPreference/.test(workflow), 'the sca
 const install = /- name: Install Code-OSS dependencies\n([\s\S]*?)\n      - name:/.exec(workflow)?.[1] || '';
 assert.match(install, /for attempt in 1 2 3/, 'npm ci has three tries');
 assert.match(install, /if npm ci; then exit 0; fi/);
-assert.match(install, /npm ci failed three times\n\s+exit 1/, 'after three failures the step fails, it never passes silently');
+assert.match(install, /npm ci failed three times"\n\s+exit 1/, 'after three failures the step fails, it never passes silently');
 
 // Mac-only files must not ride along into the Windows zip: the job checks for them by name.
 assert.match(workflow, /-name '\*darwin\*'/);
