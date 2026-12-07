@@ -65,7 +65,10 @@ assert.ok(!/steps\.lock\.outputs\.(repo|commit)/.test(workflow), 'no leftover pi
 // The Code-OSS repository is cached per pinned commit and saved only when it was not found
 assert.match(workflow, /actions\/cache\/restore@[0-9a-f]{40}/);
 assert.match(workflow, /actions\/cache\/save@[0-9a-f]{40}/);
-assert.strictEqual((workflow.match(/key: code-oss-git-\$\{\{ hashFiles\('yana-ide\/upstream\.lock'\) \}\}/g) || []).length, 2, 'both steps use the key made from upstream.lock');
+assert.strictEqual((workflow.match(/key: code-oss-git-\$\{\{ hashFiles\('yana-ide\/upstream\.lock'\) \}\}/g) || []).length, 3, 'restore, save and the probe job all use the key made from upstream.lock');
+assert.match(workflow, /^    if: \$\{\{ !inputs\.probe \}\}$/m, 'the build job is skipped in probe mode');
+assert.match(workflow, /^    if: \$\{\{ inputs\.probe \}\}$/m, 'the probe job runs only in probe mode');
+assert.match(workflow, /^      probe:\n(?:.*\n){1,4}?        default: false/m, 'probe is off by default');
 assert.match(workflow, /if: steps\.code-oss-cache\.outputs\.cache-hit != 'true'/, 'it saves only after a miss');
 assert.ok(workflow.indexOf('Restore the cached Code-OSS') < workflow.indexOf('Get Code-OSS at the pinned commit'), 'restore comes before the download');
 assert.match(workflow, /GIT_HTTP_LOW_SPEED_TIME: '600'/, 'a silent connection gets ten minutes, not two');

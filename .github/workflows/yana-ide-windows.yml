@@ -30,6 +30,11 @@ on:
         required: true
         default: v1.5.6
         type: string
+      probe:
+        description: Only try npm ci in Code-OSS extensions/ (about 15 minutes, finds the Windows install failure faster); builds nothing
+        required: true
+        default: false
+        type: boolean
 
 permissions:
   contents: read
@@ -40,6 +45,7 @@ concurrency:
 
 jobs:
   build:
+    if: ${{ !inputs.probe }}
     # Not windows-latest: it is now the image windows-2025-vs2026 (Visual Studio 2026), and Code-OSS 1.141 only accepts
     # Visual Studio 2022 or 2019 (its npm preinstall stops with "Invalid C/C++ Compiler Toolchain", seen in run 3).
     runs-on: windows-2022
@@ -156,6 +162,12 @@ jobs:
           echo "--- npm settings that decide a build from source"
           env | grep -i -E '^npm_config_(build_from_source|runtime|target|disturl|arch)' || true
           npm config list || true
+          echo "--- npm debug logs that name a file-locking error (first 40 lines after the first error)"
+          for f in $(grep -l -E 'ENOTEMPTY|EBUSY|EPERM' /c/npm/cache/_logs/*.log 2>/dev/null | head -3); do
+            echo "=== $f"
+            grep -n -m1 -E ' error | verbose stack' "$f" || true
+            grep -n -E 'error|ENOTEMPTY|EBUSY|EPERM' "$f" | head -40 | cut -c1-240
+          done
 
       - name: Build the Windows app
         working-directory: C:/v
@@ -205,6 +217,78 @@ jobs:
           retention-days: 14
 
   # A separate job on purpose: it is the only one with write access, and it only runs when the owner asked for it.
+  # Quick check for the Windows install failure: only the folder that failed in runs 5 to 8 (extensions/), nothing else.
+  probe:
+    if: ${{ inputs.probe }}
+    runs-on: windows-2022
+    timeout-minutes: 45
+    defaults:
+      run:
+        shell: bash
+    env:
+      VSCODE_DIR: C:/v
+      NODE_OPTIONS: --max-old-space-size=8192
+    steps:
+      - name: Git settings for a huge tree
+        run: |
+          git config --global core.longpaths true
+          git config --global core.autocrlf false
+
+      - name: Keep the virus scanner out of the build folders
+        shell: pwsh
+        continue-on-error: true
+        run: |
+          Add-MpPreference -ExclusionPath 'C:\v'
+          Add-MpPreference -ExclusionPath 'C:\npm'
+
+      - name: Checkout Yana Studio
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+
+      - name: Read the pinned Node version
+        id: lock
+        run: |
+          echo "node=$(grep '^node=' yana-ide/upstream.lock | cut -d= -f2)" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0 (node24)
+        with:
+          node-version: ${{ steps.lock.outputs.node }}
+
+      - name: Probe, restore the cached Code-OSS repository
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: C:/v/.git
+          key: code-oss-git-${{ hashFiles('yana-ide/upstream.lock') }}
+
+      - name: Probe, get Code-OSS at the pinned commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          auth="$(printf 'x-access-token:%s' "$GH_TOKEN" | base64 | tr -d '\n')"
+          echo "::add-mask::$auth"
+          export GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0="http.https://github.com/.extraheader" GIT_CONFIG_VALUE_0="AUTHORIZATION: basic $auth"
+          bash yana-ide/scripts/fetch-upstream.sh "$VSCODE_DIR"
+
+      - name: Probe, npm ci in extensions/ alone
+        id: probe
+        working-directory: C:/v/extensions
+        continue-on-error: true
+        run: |
+          start=$(date +%s)
+          if npm ci; then echo "RESULT: extensions/ npm ci PASSED"; else echo "RESULT: extensions/ npm ci FAILED"; exit 1; fi
+          echo "seconds: $(( $(date +%s) - start ))"
+
+      - name: Probe, what npm wrote in its debug log
+        if: always()
+        run: |
+          for f in $(ls -t /c/npm/cache/_logs/*.log 2>/dev/null | head -2); do
+            echo "=== $f"
+            grep -n -E ' error |ENOTEMPTY|EBUSY|EPERM|gyp ERR|C1083' "$f" | head -40 | cut -c1-240
+          done
+          echo "--- node-addon-api present?"
+          ls -d /c/v/extensions/node_modules/node-addon-api || true
+
   publish:
     needs: build
     if: ${{ inputs.publish }}
