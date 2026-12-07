@@ -76,9 +76,11 @@ assert.match(scanner, /continue-on-error: true/, 'the exclusion is a help, never
 assert.match(scanner, /Add-MpPreference -ExclusionPath 'C:\\v'/);
 assert.ok(!/DisableRealtimeMonitoring|Set-MpPreference/.test(workflow), 'the scanner is not switched off, only the build folders are excluded');
 const install = /- name: Install Code-OSS dependencies\n([\s\S]*?)\n      - name:/.exec(workflow)?.[1] || '';
-assert.match(install, /for attempt in 1 2 3/, 'npm ci has three tries');
-assert.match(install, /if npm ci; then exit 0; fi/);
-assert.match(install, /npm ci failed three times"\n\s+exit 1/, 'after three failures the step fails, it never passes silently');
+assert.ok(!/for attempt in/.test(install), 'npm ci runs once: run 6 lost 73 minutes repeating a compile error three times');
+assert.match(install, /run: npm ci\s*$/);
+const diagnosis = /- name: Show what the failed install left behind\n([\s\S]*?)\n      - name:/.exec(workflow)?.[1] || '';
+assert.match(diagnosis, /if: failure\(\)/, 'it runs only after a failure');
+assert.match(diagnosis, /node-addon-api/, 'it looks for the folder that holds napi.h');
 
 // Mac-only files must not ride along into the Windows zip: the job checks for them by name.
 assert.match(workflow, /-name '\*darwin\*'/);

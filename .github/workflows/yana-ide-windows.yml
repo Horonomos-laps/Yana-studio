@@ -132,18 +132,30 @@ jobs:
       - name: Install the office tools dependencies (Windows binaries)
         run: npm ci --prefix "$VSCODE_DIR/extensions/yana-agent/office"
 
-      # Code-OSS installs many folders at once; on Windows that sometimes loses a file-locking race (ENOTEMPTY). A second
-      # npm ci starts clean and gets through. Three tries, then it fails for real.
+      # Run 6 tried this three times and lost 73 minutes: the failure was not a passing file-locking race but a compile
+      # error in extensions/ (@parcel/watcher built from source, "Cannot open include file: napi.h"), which repeats
+      # every time. So it runs once and fails fast, and the next step prints what a failed install left behind.
       - name: Install Code-OSS dependencies
         working-directory: C:/v
+        run: npm ci
+
+      - name: Show what the failed install left behind
+        if: failure()
+        working-directory: C:/v
         run: |
-          for attempt in 1 2 3; do
-            if npm ci; then exit 0; fi
-            echo "::warning::npm ci attempt $attempt failed, trying again"
-            sleep 20
-          done
-          echo "npm ci failed three times"
-          exit 1
+          echo "--- tools"
+          node -v
+          npm -v
+          python --version || true
+          echo "--- node-addon-api (needed for napi.h)"
+          ls -d extensions/node_modules/node-addon-api node_modules/node-addon-api || true
+          echo "--- @parcel in extensions"
+          ls extensions/node_modules/@parcel || true
+          echo "--- what the watcher package asks for"
+          grep -n -E '"(install|node-addon-api|node-gyp-build|prebuild-install)"' extensions/node_modules/@parcel/watcher/package.json || true
+          echo "--- npm settings that decide a build from source"
+          env | grep -i -E '^npm_config_(build_from_source|runtime|target|disturl|arch)' || true
+          npm config list || true
 
       - name: Build the Windows app
         working-directory: C:/v
