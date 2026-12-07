@@ -38,7 +38,7 @@ assert.ok(!workflow.includes('Code - OSS.exe'), 'no leftover upstream executable
 assert.ok(product.win32DirName && product.win32AppUserModelId && product.win32MutexName, 'product has its Windows identity');
 
 // The things the build must do, in order.
-const order = ['Apply the Yana parts', 'Install the office tools dependencies', 'Install Code-OSS dependencies', 'Build the Windows app', 'Add yana-rt.exe', 'Check the build holds', 'Zip it'];
+const order = ['Apply the Yana parts', 'Install Code-OSS dependencies', 'Build the Windows app', 'Install the office tools dependencies into the built app', 'Add yana-rt.exe', 'Check the build holds', 'Zip it'];
 let at = -1;
 for (const step of order) {
 	const next = workflow.indexOf(`name: ${step}`);
@@ -87,6 +87,13 @@ assert.match(install, /run: npm ci\s*$/);
 const diagnosis = /- name: Show what the failed install left behind\n([\s\S]*?)\n      - name:/.exec(workflow)?.[1] || '';
 assert.match(diagnosis, /if: failure\(\)/, 'it runs only after a failure');
 assert.match(diagnosis, /node-addon-api/, 'it looks for the folder that holds napi.h');
+
+// The office tools (11,506 files) are installed into the finished app: copying them in the build died with EMFILE in run 9
+const officeStep = /- name: Install the office tools dependencies into the built app[^\n]*\n([\s\S]*?)\n      - name:/.exec(workflow)?.[1] || '';
+assert.match(officeStep, /npm ci --prefix "\$office"/, 'it installs into the built app');
+assert.match(officeStep, /resources\/app\/extensions\/yana-agent\/office/, 'in the folder the build made');
+assert.ok(!/npm ci --prefix "\$VSCODE_DIR\/extensions\/yana-agent\/office"/.test(workflow), 'nothing installs the office tools before the build any more');
+assert.match(workflow, /office\/node_modules\/@marp-team\/marp-cli\/package\.json/, 'the content check wants the office tools in the finished app');
 
 // Mac-only files must not ride along into the Windows zip: the job checks for them by name.
 assert.match(workflow, /-name '\*darwin\*'/);

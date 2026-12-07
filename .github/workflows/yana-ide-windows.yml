@@ -135,9 +135,6 @@ jobs:
         run: |
           node -e "const fs=require('fs');const f=process.env.VSCODE_DIR+'/product.json';const p=JSON.parse(fs.readFileSync(f,'utf8'));p.yanaStudioVersion=process.env.VERSION;fs.writeFileSync(f,JSON.stringify(p,null,'\t')+'\n')"
 
-      - name: Install the office tools dependencies (Windows binaries)
-        run: npm ci --prefix "$VSCODE_DIR/extensions/yana-agent/office"
-
       # Run 6 tried this three times and lost 73 minutes: the failure was not a passing file-locking race but a compile
       # error in extensions/ (@parcel/watcher built from source, "Cannot open include file: napi.h"), which repeats
       # every time. So it runs once and fails fast, and the next step prints what a failed install left behind.
@@ -191,6 +188,18 @@ jobs:
         working-directory: C:/v
         run: npm run gulp vscode-win32-x64-min
 
+      # Run 9 got through npm ci and then stopped 35 seconds into the build with EMFILE (too many open files) while the
+      # build copied this extension: the office tools hold 11,506 files (275 MB). They are installed into the finished
+      # app instead, so the build never has to copy them. The build still copies office/package.json and the lock file.
+      - name: Install the office tools dependencies into the built app (Windows binaries)
+        run: |
+          app="$(dirname "$VSCODE_DIR")/VSCode-win32-x64"
+          office="$app/resources/app/extensions/yana-agent/office"
+          test -f "$office/package.json" || { echo "the build did not copy office/package.json: $office"; exit 1; }
+          test -f "$office/package-lock.json" || { echo "the build did not copy office/package-lock.json: $office"; exit 1; }
+          test ! -e "$office/node_modules" || { echo "office/node_modules is already there, the build copied it: $office"; exit 1; }
+          npm ci --prefix "$office"
+
       - name: Add yana-rt.exe from the Yana-AI release
         env:
           GH_TOKEN: ${{ github.token }}
@@ -210,7 +219,7 @@ jobs:
       - name: Check the build holds what Windows needs
         run: |
           app="$(dirname "$VSCODE_DIR")/VSCode-win32-x64"
-          for must in "Yana Studio.exe" "resources/runtime/yana-rt.exe" "resources/app/extensions/yana-agent/package.json" "resources/app/extensions/yana-theme/package.json" "resources/app/product.json"; do
+          for must in "Yana Studio.exe" "resources/runtime/yana-rt.exe" "resources/app/extensions/yana-agent/package.json" "resources/app/extensions/yana-theme/package.json" "resources/app/extensions/yana-agent/office/node_modules/@marp-team/marp-cli/package.json" "resources/app/product.json"; do
             test -e "$app/$must" || { echo "missing in the build: $must"; exit 1; }
           done
           # No Mac-only binary may ride along.
@@ -234,7 +243,6 @@ jobs:
           if-no-files-found: error
           retention-days: 14
 
-  # A separate job on purpose: it is the only one with write access, and it only runs when the owner asked for it.
   # Quick check for the Windows install failure: only the folder that failed in runs 5 to 8 (extensions/), nothing else.
   probe:
     if: ${{ inputs.probe }}
@@ -307,6 +315,7 @@ jobs:
           echo "--- node-addon-api present?"
           ls -d /c/v/extensions/node_modules/node-addon-api || true
 
+  # A separate job on purpose: it is the only one with write access, and it only runs when the owner asked for it.
   publish:
     needs: build
     if: ${{ inputs.publish }}
