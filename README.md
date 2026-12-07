@@ -76,6 +76,7 @@ One download holds two applications.
 - **Notch.** Whether Claude Code or Codex is working or waiting for you, music controls, a file shelf, clipboard history, timers and notes.
 - **Menu bar.** CPU, GPU, memory, disk and temperature, plus what Yana itself is using. Closing the window keeps Yana running there.
 - **Wallpaper.** Animated scenes or your own picture or video behind the whole editor, including the terminal.
+- **Chat and editor (Studio).** Slash commands (`/btw`, `/compact`, `/plan`, `/learn`, `/grill-me`), Alt+Up and Alt+Down to jump between turns, Alt+O for an outline of the conversation, a usage statistics page, a viewer for images, video, audio, CSV/TSV/JSONL tables and fonts, export and import of settings, and visual effects with a small companion. The effects are adapted from Obsidian Prism (GPL-3.0); see [`yana-ide/THIRD_PARTY_NOTICES.md`](yana-ide/THIRD_PARTY_NOTICES.md).
 
 <!-- IMAGE: approval prompt -->
 <!-- IMAGE: notch -->
@@ -83,6 +84,7 @@ One download holds two applications.
 ## Status
 
 - Released for **Apple Silicon Macs only**.
+- **There is no Windows build yet.** The repository has a workflow that builds the Yana Studio editor for Windows x64, but it has never produced a working zip and nothing has been tried on a real Windows PC. It is on hold until there is a Windows machine to test on. The latest fixes are on the branch `fix/windows-crlf`; `main` only has the first ones.
 - Auto Mode needs `yana-rt` 1.5.6 or later. The commands it runs are **not isolated** from your Mac.
 - Control levels run from 1 to 5. The runtime reports how far they are enforced; levels above that only record what they would have approved.
 - Clipboard history in the notch is stored **without encryption**.
