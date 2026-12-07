@@ -18,7 +18,7 @@ Plan đầy đủ: [`.planning/yana-studio-vscode-base/PLAN.md`](https://github.
 | `extensions/yana-agent/features/edition.js` | Chỗ duy nhất quyết định khác biệt giữa bản macOS và bản Windows |
 | `extensions/yana-agent/features/win-update.js`, `win-update-run.js` | Tự cập nhật bản Windows (phần kiểm tra, và phần nối vào VS Code) |
 | `branding/yana.icns`, `branding/yana.ico` | Biểu tượng macOS và Windows |
-| `../.github/workflows/yana-ide-windows.yml` | Dựng bản Windows trên `windows-latest` (chạy tay) |
+| `../.github/workflows/yana-ide-windows.yml` | Dựng bản Windows trên `windows-2022` (chạy tay) |
 
 ## Kiến trúc: một mã nguồn, hai bản phát hành
 
@@ -31,7 +31,7 @@ yana-ide/  (một mã nguồn)
    │              ──► Yana-<v>.dmg / .zip ──► release  app-v<v>
    │              cập nhật: Sparkle (chữ ký EdDSA) trong app Swift
    │
-   └─ Windows ─ workflow yana-ide-windows.yml (windows-latest, chạy tay)
+   └─ Windows ─ workflow yana-ide-windows.yml (windows-2022, chạy tay)
                   gulp vscode-win32-x64-min + yana-rt.exe (kiểm SHA-256)
                   ──► Yana-Studio-<v>-win-x64.zip ──► release  win-v<v>
                   cập nhật: features/win-update*.js (tải, kiểm tra, thay thư mục, mở lại)
@@ -70,4 +70,5 @@ npm run compile-client
   Remote-SSH, Live Share) không dùng được, giống Cursor và Antigravity.
 - Không dùng tên và logo "Visual Studio Code".
 - Bản phát hành macOS được ký ad-hoc và chưa được Apple notarize. Bản Windows chưa có chữ ký số.
-- Bản Windows chưa chạy thử trên máy Windows thật: workflow dựng và bộ cập nhật mới được test phần logic trên macOS.
+- Bản Windows chưa chạy thử trên máy Windows thật, và workflow chưa từng ra được file zip: đến ngày 2026-12-07 nó đã chạy hơn mười lần, mỗi lần dừng ở một bước dựng khác. Bộ cập nhật mới được test phần logic trên macOS.
+- Bản Windows tạm dừng cho tới khi có máy Windows x64 thật để thử từng bước. Các bản sửa mới nhất của workflow nằm ở nhánh `fix/windows-crlf`; `main` chỉ có phần đầu (PR #87).
