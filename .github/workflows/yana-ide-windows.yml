@@ -79,19 +79,35 @@ jobs:
         with:
           node-version: ${{ steps.lock.outputs.node }}
 
-      # The first run of this step got HTTP 429 from GitHub after ten minutes, so it now gives up early on a stalled
-      # connection (low-speed settings), tries again up to four times, and sends the job's read-only token so the
-      # request counts against a higher limit. The token is masked in the log.
+      # Code-OSS is fetched once per pinned commit and kept in the cache: asking GitHub for it took 2.5 to 4 minutes when
+      # it worked and failed twice (HTTP 429, then silence while GitHub packed it). Re-runs skip the download.
+      - name: Restore the cached Code-OSS repository
+        id: code-oss-cache
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: C:/v/.git
+          key: code-oss-git-${{ hashFiles('yana-ide/upstream.lock') }}
+
+      # Tries again up to four times, gives up on a connection that has been silent for ten minutes (GitHub can stay
+      # quiet for minutes while it packs the commit, so a short limit kills good downloads), and sends the job's
+      # read-only token so the request counts against a higher limit. The token is masked in the log.
       - name: Get Code-OSS at the pinned commit
         env:
           GH_TOKEN: ${{ github.token }}
           GIT_HTTP_LOW_SPEED_LIMIT: '1000'
-          GIT_HTTP_LOW_SPEED_TIME: '120'
+          GIT_HTTP_LOW_SPEED_TIME: '600'
         run: |
           auth="$(printf 'x-access-token:%s' "$GH_TOKEN" | base64 | tr -d '\n')"
           echo "::add-mask::$auth"
           export GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0="http.https://github.com/.extraheader" GIT_CONFIG_VALUE_0="AUTHORIZATION: basic $auth"
           bash yana-ide/scripts/fetch-upstream.sh "$VSCODE_DIR"
+
+      - name: Keep Code-OSS in the cache for the next run
+        if: steps.code-oss-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: C:/v/.git
+          key: code-oss-git-${{ hashFiles('yana-ide/upstream.lock') }}
 
       - name: Apply the Yana parts (patches, branding, extensions)
         run: bash yana-ide/scripts/prepare.sh "$VSCODE_DIR"

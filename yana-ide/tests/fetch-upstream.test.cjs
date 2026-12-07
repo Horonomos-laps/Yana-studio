@@ -53,6 +53,13 @@ try {
 		assert.strictEqual(spawnSync('git', ['-C', path.join(dir, `out-${label}`), 'rev-parse', 'HEAD'], { encoding: 'utf8' }).stdout.trim(), commit, `${label}: exactly the pinned commit`);
 	}
 
+	// a repository that already holds the commit needs no network: the origin can be gone
+	lock('\n');
+	const gone = fetchInto('out-LF', { YANA_UPSTREAM_REPO: `file://${path.join(dir, 'does-not-exist')}` });
+	assert.strictEqual(gone.status, 0, gone.stderr);
+	assert.match(gone.stdout, /no download needed/, 'it says it used what was there');
+	assert.strictEqual(fs.readFileSync(path.join(dir, 'out-LF', 'a.txt'), 'utf8'), 'one');
+
 	// refusals: a pin that is not a full commit, and a pin the repository does not have
 	lock('\n', 'main');
 	run = fetchInto('out-bad', { YANA_UPSTREAM_REPO: `file://${origin}` });

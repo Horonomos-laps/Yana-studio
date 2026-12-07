@@ -31,8 +31,13 @@ main() {
 
 	git init -q "$dir"
 	git -C "$dir" remote add origin "$repo" 2>/dev/null || git -C "$dir" remote set-url origin "$repo"
-	retry "${YANA_FETCH_ATTEMPTS:-4}" "${YANA_FETCH_WAIT:-60}" git -C "$dir" fetch --depth 1 origin "$commit"
-	git -C "$dir" checkout -q --detach FETCH_HEAD
+	# Already here (a cached copy of the repository was restored)? Then GitHub is not asked at all.
+	if git -C "$dir" cat-file -e "${commit}^{commit}" 2>/dev/null; then
+		echo "[fetch-upstream] $commit is already in $dir, no download needed"
+	else
+		retry "${YANA_FETCH_ATTEMPTS:-4}" "${YANA_FETCH_WAIT:-60}" git -C "$dir" fetch --depth 1 origin "$commit"
+	fi
+	git -C "$dir" checkout -q --detach "$commit"
 	actual="$(git -C "$dir" rev-parse HEAD)"
 	if [[ "$actual" != "$commit" ]]; then
 		echo "[fetch-upstream] got $actual, upstream.lock pins $commit" >&2

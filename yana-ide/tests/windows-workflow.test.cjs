@@ -62,6 +62,14 @@ assert.match(getStep, /::add-mask::\$auth/, 'the token header is masked');
 assert.ok(!/echo[^\n]*GH_TOKEN|set -x/.test(getStep), 'the token is never echoed');
 assert.ok(!/steps\.lock\.outputs\.(repo|commit)/.test(workflow), 'no leftover pinned-commit outputs');
 
+// The Code-OSS repository is cached per pinned commit and saved only when it was not found
+assert.match(workflow, /actions\/cache\/restore@[0-9a-f]{40}/);
+assert.match(workflow, /actions\/cache\/save@[0-9a-f]{40}/);
+assert.strictEqual((workflow.match(/key: code-oss-git-\$\{\{ hashFiles\('yana-ide\/upstream\.lock'\) \}\}/g) || []).length, 2, 'both steps use the key made from upstream.lock');
+assert.match(workflow, /if: steps\.code-oss-cache\.outputs\.cache-hit != 'true'/, 'it saves only after a miss');
+assert.ok(workflow.indexOf('Restore the cached Code-OSS') < workflow.indexOf('Get Code-OSS at the pinned commit'), 'restore comes before the download');
+assert.match(workflow, /GIT_HTTP_LOW_SPEED_TIME: '600'/, 'a silent connection gets ten minutes, not two');
+
 // Mac-only files must not ride along into the Windows zip: the job checks for them by name.
 assert.match(workflow, /-name '\*darwin\*'/);
 
