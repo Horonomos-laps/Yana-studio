@@ -141,8 +141,26 @@ jobs:
       # Run 6 tried this three times and lost 73 minutes: the failure was not a passing file-locking race but a compile
       # error in extensions/ (@parcel/watcher built from source, "Cannot open include file: napi.h"), which repeats
       # every time. So it runs once and fails fast, and the next step prints what a failed install left behind.
+      # The probe run (npm ci in extensions/ alone) passed in 9 seconds, while the same folder died after 10 minutes in
+      # runs 5, 6 and 8, when Code-OSS ran 53 npm installs four at a time. So the installs are made to run one at a time:
+      # Code-OSS picks its concurrency from os.cpus().length, and this small file, loaded only into its postinstall
+      # script, makes that 1.
+      - name: Make the Code-OSS installs run one at a time
+        run: |
+          cat > C:/yana-one-at-a-time.cjs <<'EOF'
+          const os = require('node:os');
+          if (/build[\\/]npm[\\/]postinstall/.test(process.argv.join(' '))) {
+            const real = os.cpus;
+            os.cpus = () => real.call(os).slice(0, 1);
+            require('node:module').syncBuiltinESMExports();
+            console.error('[yana] Code-OSS postinstall: npm installs run one at a time');
+          }
+          EOF
+
       - name: Install Code-OSS dependencies
         working-directory: C:/v
+        env:
+          NODE_OPTIONS: --max-old-space-size=8192 --require C:/yana-one-at-a-time.cjs
         run: npm ci
 
       - name: Show what the failed install left behind
@@ -284,7 +302,7 @@ jobs:
         run: |
           for f in $(ls -t /c/npm/cache/_logs/*.log 2>/dev/null | head -2); do
             echo "=== $f"
-            grep -n -E ' error |ENOTEMPTY|EBUSY|EPERM|gyp ERR|C1083' "$f" | head -40 | cut -c1-240
+            grep -n -E ' error |ENOTEMPTY|EBUSY|EPERM|gyp ERR|C1083' "$f" | head -40 | cut -c1-240 || true
           done
           echo "--- node-addon-api present?"
           ls -d /c/v/extensions/node_modules/node-addon-api || true
