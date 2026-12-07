@@ -38,7 +38,7 @@ assert.ok(!workflow.includes('Code - OSS.exe'), 'no leftover upstream executable
 assert.ok(product.win32DirName && product.win32AppUserModelId && product.win32MutexName, 'product has its Windows identity');
 
 // The things the build must do, in order.
-const order = ['Apply the Yana parts', 'Install Code-OSS dependencies', 'Build the Windows app', 'Install the office tools dependencies into the built app', 'Add yana-rt.exe', 'Check the build holds', 'Zip it'];
+const order = ['Apply the Yana parts', 'Install Code-OSS dependencies', 'Put signtool.exe on the PATH', 'Build the Windows app', 'Install the office tools dependencies into the built app', 'Add yana-rt.exe', 'Check the build holds', 'Zip it'];
 let at = -1;
 for (const step of order) {
 	const next = workflow.indexOf(`name: ${step}`);
@@ -94,6 +94,12 @@ assert.match(officeStep, /npm ci --prefix "\$office"/, 'it installs into the bui
 assert.match(officeStep, /resources\/app\/extensions\/yana-agent\/office/, 'in the folder the build made');
 assert.ok(!/npm ci --prefix "\$VSCODE_DIR\/extensions\/yana-agent\/office"/.test(workflow), 'nothing installs the office tools before the build any more');
 assert.match(workflow, /office\/node_modules\/@marp-team\/marp-cli\/package\.json/, 'the content check wants the office tools in the finished app');
+
+// Code-OSS runs signtool.exe from the PATH while it patches the Windows binaries (run 10: spawn signtool.exe ENOENT)
+const signtool = /- name: Put signtool\.exe on the PATH\n([\s\S]*?)\n      - name:/.exec(workflow)?.[1] || '';
+assert.match(signtool, /Windows Kits\\10\\bin/, 'it looks in the Windows SDK');
+assert.match(signtool, /GITHUB_PATH/, 'it puts the folder on the PATH for the build step');
+assert.match(signtool, /throw /, 'a missing signtool stops the job with a clear message');
 
 // Mac-only files must not ride along into the Windows zip: the job checks for them by name.
 assert.match(workflow, /-name '\*darwin\*'/);

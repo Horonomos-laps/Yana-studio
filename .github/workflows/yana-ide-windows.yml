@@ -184,6 +184,17 @@ jobs:
             grep -n -E 'error|ENOTEMPTY|EBUSY|EPERM' "$f" | head -40 | cut -c1-240
           done
 
+      # Run 10 got through the whole build and then stopped with "spawn signtool.exe ENOENT": Code-OSS strips the old
+      # signature from the .node files and rg.exe it ships, and for that it runs signtool.exe from the PATH. The tool is
+      # in the Windows SDK on this runner but its folder is not on the PATH. Nothing is signed here: it is only looked at.
+      - name: Put signtool.exe on the PATH
+        shell: pwsh
+        run: |
+          $tool = Get-ChildItem 'C:\Program Files (x86)\Windows Kits\10\bin\*\x64\signtool.exe' | Sort-Object { $_.Directory.Parent.Name } | Select-Object -Last 1
+          if (-not $tool) { throw 'signtool.exe is not in the Windows SDK on this runner' }
+          Write-Host "signtool: $($tool.FullName)"
+          Add-Content -Path $env:GITHUB_PATH -Value $tool.DirectoryName
+
       - name: Build the Windows app
         working-directory: C:/v
         run: npm run gulp vscode-win32-x64-min
