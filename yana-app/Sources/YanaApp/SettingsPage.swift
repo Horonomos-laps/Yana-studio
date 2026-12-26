@@ -7,11 +7,12 @@ import SwiftUI
 // SettingsInfo.swift. API keys go to the macOS Keychain only and are never shown again after saving.
 
 enum SettingsSection: String, CaseIterable, Identifiable {
-	case general, appearance, notifications, chat, personal, memory, models, terminal, studio, git, worktree, hooks, security, data, updates, system, shortcuts, about
+	case general, account, appearance, notifications, chat, personal, memory, models, terminal, studio, git, worktree, hooks, security, data, updates, system, shortcuts, about
 	var id: String { rawValue }
 	var icon: String {
 		switch self {
 		case .general: return "settings"
+		case .account: return "users"
 		case .appearance: return "palette"
 		case .notifications: return "bell"
 		case .chat: return "message"
@@ -122,6 +123,7 @@ struct SettingsPage: View {
 	private var pane: some View {
 		switch section {
 		case .general: GeneralSettings()
+		case .account: AccountSettings()
 		case .appearance: AppearanceSettings()
 		case .notifications: NotificationSettings()
 		case .chat: ChatSettings()
