@@ -3,7 +3,8 @@ import AuthenticationServices
 import CryptoKit
 import SwiftUI
 
-// One Horonomos account for Yana and Yana Studio. Signing in is optional: every local feature works without it.
+// One Horonomos account for Yana and Yana Studio. The window opens only for someone signed in (SignInGate); once
+// signed in it needs no network, because who is signed in is remembered on this Mac.
 // The sign-in page opens in the person's browser (OAuth with PKCE S256); no password passes through this app.
 // The refresh token stays in the Keychain. Yana Studio never receives a token from here: it gets a one-word
 // request and asks the browser, which is already signed in, for a session of its own.
@@ -160,6 +161,40 @@ final class HoronomosAccount: NSObject, ObservableObject, ASWebAuthenticationPre
 		UserDefaults.standard.removeObject(forKey: Self.userKey)
 		user = nil
 		if let token { await HoronomosOAuth.revoke(token) }
+	}
+}
+
+// The window's content, or the sign-in screen while nobody is signed in.
+struct SignInGate<Content: View>: View {
+	@ObservedObject private var account = HoronomosAccount.shared
+	@ObservedObject private var loc = Loc.shared
+	@ViewBuilder let content: () -> Content
+
+	var body: some View {
+		if account.user != nil {
+			content()
+		} else {
+			SignInScreen(account: account)
+		}
+	}
+}
+
+struct SignInScreen: View {
+	@ObservedObject var account: HoronomosAccount
+
+	var body: some View {
+		VStack(spacing: 16) {
+			Image(nsImage: NSApp.applicationIconImage).resizable().frame(width: 96, height: 96).accessibilityHidden(true)
+			Text(L("gate.title")).font(.title2.weight(.semibold))
+			Text(L("gate.detail")).foregroundStyle(FB.textSecondary).multilineTextAlignment(.center).frame(maxWidth: 420)
+			Button(L("gate.signIn")) { Task { await account.signIn() } }
+				.buttonStyle(.borderedProminent).controlSize(.large).keyboardShortcut(.defaultAction).disabled(account.busy)
+			if account.busy { Text(L("account.waiting")).font(.fbCaption).foregroundStyle(FB.textSecondary) }
+			if account.failed { Text(L("account.failed")).font(.fbCaption).foregroundStyle(Accent.red.color) }
+			Button(L("gate.quit")) { NSApp.terminate(nil) }.buttonStyle(.link)
+		}
+		.padding(40)
+		.frame(minWidth: 900, maxWidth: .infinity, minHeight: 600, maxHeight: .infinity)
 	}
 }
 

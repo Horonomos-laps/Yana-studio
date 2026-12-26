@@ -2,7 +2,7 @@
 	"name": "yana-agent",
 	"displayName": "Yana Agent",
 	"description": "Yana runtime panel: chat, agent trace and human approval backed by yana-rt.",
-	"version": "0.1.0",
+	"version": "1.1.4",
 	"publisher": "yana",
 	"license": "GPL-3.0-only",
 	"engines": {
@@ -19,6 +19,9 @@
 		"onStartupFinished"
 	],
 	"contributes": {
+		"authentication": [
+			{ "id": "horonomos", "label": "Horonomos" }
+		],
 		"configurationDefaults": {
 			"workbench.secondarySideBar.defaultVisibility": "visible"
 		},
@@ -78,6 +81,8 @@
 			{ "command": "yana.settings.export", "title": "Back Up Yana Settings…", "category": "Yana" },
 			{ "command": "yana.settings.import", "title": "Restore Yana Settings…", "category": "Yana" },
 			{ "command": "yana.updates.check", "title": "Check for Updates…", "category": "Yana", "icon": "$(cloud-download)" },
+			{ "command": "yana.account.signIn", "title": "Sign In with Horonomos", "category": "Yana", "icon": "$(account)" },
+			{ "command": "yana.account.signOut", "title": "Sign Out of Horonomos", "category": "Yana", "icon": "$(sign-out)" },
 			{ "command": "yana.account.open", "title": "Account & Profile", "category": "Yana", "icon": "$(account)" },
 			{ "command": "yana.models.open", "title": "Models & Quota", "category": "Yana", "icon": "$(sparkle)" },
 			{ "command": "yana.canvas.new", "title": "New Design Canvas", "category": "Yana", "icon": "$(paintcan)" },
@@ -213,7 +218,7 @@
 				"yana.companion.species": {
 					"type": "string",
 					"default": "rabbit",
-					"enum": ["rabbit", "crab"],
+					"enum": ["rabbit", "crab", "cat"],
 					"description": "Which little companion sits above the chat box: the Yana rabbit or a pixel crab."
 				},
 				"yana.effects.rim": {
@@ -255,6 +260,173 @@
 					"default": "cobalt",
 					"enum": ["cobalt", "amber", "mono", "iris", "follow"],
 					"description": "Colour of the reasoning effort slider and the usage vial: Yana blue, amber, grey, purple, or follow the model."
+				},
+				"yana.effects.glowBrightness": {
+					"type": [
+						"number",
+						"null"
+					],
+					"minimum": 0,
+					"maximum": 150,
+					"default": null,
+					"description": "Brightness of the glow, in percent. Empty follows yana.effects.glowStrength."
+				},
+				"yana.effects.glowHeight": {
+					"type": "number",
+					"minimum": 20,
+					"maximum": 80,
+					"default": 55,
+					"description": "Height of the glow, in percent of the page."
+				},
+				"yana.effects.glowHue": {
+					"type": "number",
+					"minimum": 0,
+					"maximum": 360,
+					"default": 0,
+					"description": "Turns the colour of the glow, in degrees."
+				},
+				"yana.effects.glowSpeed": {
+					"type": "number",
+					"minimum": 0.25,
+					"maximum": 3,
+					"default": 1,
+					"description": "Speed of the glow. 1 is normal."
+				},
+				"yana.effects.characterOpacity": {
+					"type": "number",
+					"minimum": 10,
+					"maximum": 100,
+					"default": 100,
+					"description": "Strength of the character field, in percent."
+				},
+				"yana.effects.characterSize": {
+					"type": "number",
+					"minimum": 60,
+					"maximum": 200,
+					"default": 100,
+					"description": "Size of the characters, in percent."
+				},
+				"yana.effects.characterSpeed": {
+					"type": "number",
+					"minimum": 0.25,
+					"maximum": 3,
+					"default": 1,
+					"description": "Speed of the character field. 1 is normal."
+				},
+				"yana.effects.rippleSize": {
+					"type": "number",
+					"minimum": 50,
+					"maximum": 250,
+					"default": 100,
+					"description": "Size of the ripples, in percent."
+				},
+				"yana.effects.rippleSpeed": {
+					"type": "number",
+					"minimum": 0.25,
+					"maximum": 3,
+					"default": 1,
+					"description": "Speed of the ripples. 1 is normal."
+				},
+				"yana.effects.rippleStrength": {
+					"type": "number",
+					"minimum": 25,
+					"maximum": 200,
+					"default": 100,
+					"description": "Strength of the ripples, in percent."
+				},
+				"yana.effects.wordmarkSpeed": {
+					"type": "number",
+					"minimum": 0.25,
+					"maximum": 3,
+					"default": 1,
+					"description": "Speed of the colours in the Yana wordmark. 1 is normal."
+				},
+				"yana.effects.rimWidth": {
+					"type": "number",
+					"minimum": 1,
+					"maximum": 5,
+					"default": 1.5,
+					"description": "Thickness of the rim around the chat box, in pixels."
+				},
+				"yana.effects.rimSpeed": {
+					"type": "number",
+					"minimum": 0.25,
+					"maximum": 3,
+					"default": 1,
+					"description": "Speed of the rim. 1 is normal."
+				},
+				"yana.effects.companionSize": {
+					"type": "number",
+					"minimum": 60,
+					"maximum": 200,
+					"default": 100,
+					"description": "Size of the companion, in percent."
+				},
+				"yana.effects.frameRate": {
+					"type": [
+						"number",
+						"null"
+					],
+					"minimum": 10,
+					"maximum": 60,
+					"default": null,
+					"description": "Frames per second of the chat background. Empty follows yana.effects.motion."
+				},
+				"yana.effects.wordmarkPalette": {
+					"type": "string",
+					"enum": [
+						"rainbow",
+						"accent",
+						"custom"
+					],
+					"default": "rainbow",
+					"description": "Colours of the Yana wordmark: rainbow, the accent colour of the theme, or yana.effects.color."
+				},
+				"yana.effects.rimPalette": {
+					"type": "string",
+					"enum": [
+						"rainbow",
+						"accent",
+						"custom"
+					],
+					"default": "rainbow",
+					"description": "Colours of the rim: rainbow, the accent colour of the theme, or yana.effects.color."
+				},
+				"yana.effects.companionSide": {
+					"type": "string",
+					"enum": [
+						"left",
+						"center",
+						"right"
+					],
+					"default": "right",
+					"description": "Where the companion stands on the chat box."
+				},
+				"yana.effects.companionEnergy": {
+					"type": "string",
+					"enum": [
+						"quiet",
+						"normal",
+						"lively"
+					],
+					"default": "normal",
+					"description": "How much the companion moves."
+				},
+				"yana.effects.color": {
+					"type": "string",
+					"pattern": "^#[0-9a-fA-F]{6}$",
+					"default": "#5b8cff",
+					"description": "Your own colour for the 'custom' palettes, as #rrggbb."
+				},
+				"yana.effects.rimAlways": {
+					"type": "boolean",
+					"default": false,
+					"description": "Show the rim all the time, not only while the chat box has focus."
+				},
+				"yana.effects.autoSaver": {
+					"type": "boolean",
+					"default": false,
+					"description": "Turn the effects off on battery, and draw fewer frames when the computer cannot keep up."
 				},
 				"yana.effects.saver": {
 					"type": "boolean",

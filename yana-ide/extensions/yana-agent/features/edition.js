@@ -23,9 +23,9 @@ function runtimeSearchDirs(platform, env, home, resourcesPath) {
 	return [path.join(home, '.local', 'bin'), path.join(home, '.cargo', 'bin'), '/opt/homebrew/bin', '/usr/local/bin', ...bundled];
 }
 
-/** Release tag of the Studio download this build should offer. The Windows edition has its own releases, win-v<version>, built together with the Mac app and carrying the same version number. */
+/** Release tag of the Studio download this build should offer. The Mac IDE alone is ide-v<version> (studio-v tags start the older desktop build). The Windows edition has its own releases, win-v<version>, built together with the Mac app and carrying the same version number. */
 function studioTagPattern(platform) {
-	return platform === 'win32' ? /^win-v(\d+\.\d+\.\d+)$/i : /^studio-v(\d+\.\d+\.\d+)/i;
+	return platform === 'win32' ? /^win-v(\d+\.\d+\.\d+)$/i : /^ide-v(\d+\.\d+\.\d+)$/i;
 }
 
 function studioDownloadLabel(platform) {

@@ -95,7 +95,7 @@ check('Runtime v1.5.0 vs remote rt-v1.5.1 HAS core update', updates.compareSemve
 const t = { studioFound: () => 'found', btnDownloadStudio: 'd', btnChangelog: 'c', btnLater: 'l' };
 let prompts = 0;
 fakeVscode.window.showInformationMessage = () => { prompts++; return Promise.resolve(); };
-globalThis.fetch = async () => ({ ok: true, json: async () => [{ tag_name: 'studio-v1.7.0' }, { tag_name: 'studio-v1.6.2' }] });
+globalThis.fetch = async () => ({ ok: true, json: async () => [{ tag_name: 'ide-v1.7.0' }, { tag_name: 'ide-v1.6.2' }] });
 
 async function promptTests() {
 	writeProduct({ yanaStudioVersion: '1.7.0' });
@@ -110,14 +110,14 @@ async function promptTests() {
 	writeProduct({ nameShort: 'Yana Studio' });
 	prompts = 0;
 	check('unknown installed version: no prompt', (await updates.checkStudioUpdate(true, t)) === false && prompts === 0);
-	// Inside Yana.app the Yana app's app-v* check updates both, so an older studio-v* number never prompts.
+	// Inside Yana.app the Yana app's app-v* check updates both, so an older ide-v* number never prompts.
 	writeProduct({ yanaStudioVersion: '1.0.0' });
 	fakeVscode.env.appRoot = '/Applications/Yana.app/Contents/Applications/Yana Studio.app/Contents/Resources/app';
 	prompts = 0;
-	check('bundled in Yana.app, 1.0.0 vs studio-v1.7.0: no prompt', (await updates.checkStudioUpdate(true, t)) === false && prompts === 0);
+	check('bundled in Yana.app, 1.0.0 vs ide-v1.7.0: no prompt', (await updates.checkStudioUpdate(true, t)) === false && prompts === 0);
 	fakeVscode.env.appRoot = appRoot;
 	prompts = 0;
-	check('standalone 1.0.0 vs studio-v1.7.0: prompt', (await updates.checkStudioUpdate(true, t)) === true && prompts === 1);
+	check('standalone 1.0.0 vs ide-v1.7.0: prompt', (await updates.checkStudioUpdate(true, t)) === true && prompts === 1);
 }
 
 promptTests().then(() => {

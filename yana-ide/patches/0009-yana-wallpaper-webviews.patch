@@ -1,25 +1,25 @@
 diff --git a/src/vs/workbench/contrib/webview/browser/themeing.ts b/src/vs/workbench/contrib/webview/browser/themeing.ts
-index fd4af39d..4a598541 100644
+index 8588af5e..9f11b743 100644
 --- a/src/vs/workbench/contrib/webview/browser/themeing.ts
 +++ b/src/vs/workbench/contrib/webview/browser/themeing.ts
-@@ -14,6 +14,7 @@ import { getSizeRegistry, sizeValueToCss } from '../../../../platform/theme/comm
- import { ColorScheme } from '../../../../platform/theme/common/theme.js';
+@@ -15,6 +15,7 @@ import { ColorScheme } from '../../../../platform/theme/common/theme.js';
+ import { ISizeService } from '../../../../platform/theme/common/sizeService.js';
  import { IWorkbenchColorTheme, IWorkbenchThemeService } from '../../../services/themes/common/workbenchThemeService.js';
  import { WebviewStyles } from './webview.js';
 +import { resolveWallpaper, wallpaperColors } from '../../yanaWallpaper/browser/palette.js';
  
  interface WebviewThemeData {
  	readonly activeTheme: string;
-@@ -39,7 +40,7 @@ export class WebviewThemeDataProvider extends Disposable {
- 			this._reset();
+@@ -42,7 +43,7 @@ export class WebviewThemeDataProvider extends Disposable {
  		}));
+ 		this._register(this._sizeService.onDidChangeSizes(() => this._reset()));
  
 -		const webviewConfigurationKeys = ['editor.fontFamily', 'editor.fontWeight', 'editor.fontSize', 'editor.fontLigatures', 'accessibility.underlineLinks'];
 +		const webviewConfigurationKeys = ['editor.fontFamily', 'editor.fontWeight', 'editor.fontSize', 'editor.fontLigatures', 'accessibility.underlineLinks', 'yana.wallpaper'];
  		this._register(this._configurationService.onDidChangeConfiguration(e => {
  			if (webviewConfigurationKeys.some(key => e.affectsConfiguration(key))) {
  				this._reset();
-@@ -89,6 +90,7 @@ export class WebviewThemeDataProvider extends Disposable {
+@@ -92,6 +93,7 @@ export class WebviewThemeDataProvider extends Disposable {
  				...exportedColors,
  				...exportedSizes,
  				'vscode-editor-font-feature-settings': editorFontLigatures,
@@ -27,7 +27,7 @@ index fd4af39d..4a598541 100644
  			};
  
  			const activeTheme = ApiThemeClassName.fromTheme(theme);
-@@ -98,6 +100,23 @@ export class WebviewThemeDataProvider extends Disposable {
+@@ -101,6 +103,23 @@ export class WebviewThemeDataProvider extends Disposable {
  		return this._cachedWebViewThemeData;
  	}
  

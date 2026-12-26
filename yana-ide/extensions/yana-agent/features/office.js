@@ -165,7 +165,7 @@ function open(context, initialMarkdown) {
 	if (initialMarkdown) pendingInitialMarkdown = initialMarkdown;
 	const media = vscode.Uri.joinPath(context.extensionUri, 'media');
 	panel = vscode.window.createWebviewPanel(VIEW_TYPE, 'Yana Office', vscode.ViewColumn.Active, { enableScripts: true, localResourceRoots: [media] });
-	panel.iconPath = vscode.Uri.joinPath(media, 'yana.svg');
+	panel.iconPath = vscode.Uri.joinPath(media, 'yana-emblem.svg');
 	panel.webview.html = require('./effects').dress(html(panel.webview, media), panel.webview, media);
 	panel.webview.onDidReceiveMessage(message => handleMessage(context, message));
 	panel.onDidDispose(() => { panel = undefined; images = new files.ImageRegistry(); pendingInitialMarkdown = undefined; });

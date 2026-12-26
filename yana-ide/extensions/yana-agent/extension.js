@@ -986,6 +986,9 @@ class YanaPanel {
 function activate(context) {
 	require('./features').activateAll(context);
 	const panel = new YanaPanel(context);
+	const pushEffects = () => panel.postState();
+	effects.changes.on('change', pushEffects);
+	context.subscriptions.push({ dispose: () => effects.changes.removeListener('change', pushEffects) });
 	conversations.setHistoryOpener(() => panel.openHistory());
 	context.subscriptions.push(
 		vscode.window.registerWebviewViewProvider('yana.panel', panel, { webviewOptions: { retainContextWhenHidden: true } }),

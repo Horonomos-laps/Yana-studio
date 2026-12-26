@@ -45,7 +45,7 @@ async function open(context, target) {
 	const folder = vscode.Uri.file(path.dirname(real));
 	const panel = vscode.window.createWebviewPanel(VIEW_TYPE, path.basename(uri.fsPath), { viewColumn: vscode.ViewColumn.Beside, preserveFocus: false },
 		{ enableScripts: true, localResourceRoots: [media, folder] });
-	panel.iconPath = vscode.Uri.joinPath(media, 'yana.svg');
+	panel.iconPath = vscode.Uri.joinPath(media, 'yana-emblem.svg');
 	const source = kind === 'table' ? '' : String(panel.webview.asWebviewUri(vscode.Uri.file(real)));
 	panel.webview.html = html(panel.webview, media, kind, source, path.basename(uri.fsPath));
 	panel.webview.onDidReceiveMessage(async message => {

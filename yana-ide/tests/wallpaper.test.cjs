@@ -77,7 +77,7 @@ async function test(name, run) {
 		fs.rmSync(dir, { recursive: true, force: true });
 	});
 	await test('the workbench keeps the file setting out of project settings', () => {
-		const contribution = fs.readFileSync(path.join(workbench, 'yanaWallpaper.contribution.ts'), 'utf8');
+		const contribution = fs.readFileSync(path.join(workbench, 'configuration.ts'), 'utf8');
 		assert.match(contribution, /'yana\.wallpaper\.file'[\s\S]{0,200}ConfigurationScope\.APPLICATION/);
 		const media = fs.readFileSync(path.join(workbench, 'wallpaperMedia.ts'), 'utf8');
 		for (const ext of ['png', 'jpg', 'jpeg', 'webp', 'mp4']) assert.ok(media.includes(`'.${ext}'`), ext);

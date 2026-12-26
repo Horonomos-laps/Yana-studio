@@ -8,6 +8,8 @@
 const vscode = require('vscode');
 
 const FEATURES = [
+	require('./account'),
+	require('./sign-in-gate'),
 	require('./changes'),
 	require('./home'),
 	require('./welcome'),

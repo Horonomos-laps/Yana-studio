@@ -1,28 +1,16 @@
 diff --git a/src/vs/workbench/browser/parts/globalCompositeBar.ts b/src/vs/workbench/browser/parts/globalCompositeBar.ts
-index d0f5bd1b..d1343033 100644
+index d0f5bd1b..87764274 100644
 --- a/src/vs/workbench/browser/parts/globalCompositeBar.ts
 +++ b/src/vs/workbench/browser/parts/globalCompositeBar.ts
-@@ -5,8 +5,9 @@
+@@ -5,6 +5,7 @@
  
  import './media/globalCompositeBar.css';
  import { localize } from '../../../nls.js';
 +import { Language } from '../../../base/common/platform.js';
  import { ActionBar, ActionsOrientation } from '../../../base/browser/ui/actionbar/actionbar.js';
--import { ACCOUNTS_ACTIVITY_ID, ACCOUNTS_SHARED_SIGN_IN_GROUP, GLOBAL_ACTIVITY_ID } from '../../common/activity.js';
-+import { ACCOUNTS_ACTIVITY_ID, GLOBAL_ACTIVITY_ID } from '../../common/activity.js';
+ import { ACCOUNTS_ACTIVITY_ID, ACCOUNTS_SHARED_SIGN_IN_GROUP, GLOBAL_ACTIVITY_ID } from '../../common/activity.js';
  import { IActivityService } from '../../services/activity/common/activity.js';
- import { IInstantiationService } from '../../../platform/instantiation/common/instantiation.js';
- import { DisposableStore, Disposable } from '../../../base/common/lifecycle.js';
-@@ -50,7 +51,7 @@ import { IBaseActionViewItemOptions } from '../../../base/browser/ui/actionbar/a
- import { ICommandService } from '../../../platform/commands/common/commands.js';
- import { IDefaultAccountService } from '../../../platform/defaultAccount/common/defaultAccount.js';
- import { WORKBENCH_MENU_MOTION_CLASS, workbenchMenuCloseAnimation } from '../actions/menuMotion.js';
--import { createCodexAccountMenuActions, ICodexAccountService, shouldShowCodexAccount } from '../../services/agentHost/browser/codexAccountService.js';
-+import { ICodexAccountService } from '../../services/agentHost/browser/codexAccountService.js';
- 
- export class GlobalCompositeBar extends Disposable {
- 
-@@ -272,6 +273,105 @@ abstract class AbstractGlobalActivityActionViewItem extends CompositeBarActionVi
+@@ -272,6 +273,108 @@ abstract class AbstractGlobalActivityActionViewItem extends CompositeBarActionVi
  	}
  }
  
@@ -60,6 +48,7 @@ index d0f5bd1b..d1343033 100644
 +		'themes': 'Giao diện (Themes)',
 +		'layoutDensity': 'Mật độ bố cục',
 +		'accounts': 'Tài khoản',
++		'yanaSignIn': 'Đăng nhập Horonomos',
 +		'yanaAccount': 'Tài khoản & Hồ sơ Yana',
 +		'yanaModels': 'Mô hình & Mức sử dụng',
 +		'yanaPermissions': 'Bảo mật & Quyền truy cập',
@@ -84,6 +73,7 @@ index d0f5bd1b..d1343033 100644
 +		'themes': '테마',
 +		'layoutDensity': '레이아웃 밀도',
 +		'accounts': '계정',
++		'yanaSignIn': 'Horonomos로 로그인',
 +		'yanaAccount': 'Yana 계정 및 프로필',
 +		'yanaModels': '모델 및 사용량',
 +		'yanaPermissions': '보안 임대 및 권한',
@@ -108,6 +98,7 @@ index d0f5bd1b..d1343033 100644
 +		'themes': 'Themes',
 +		'layoutDensity': 'Layout Density',
 +		'accounts': 'Accounts',
++		'yanaSignIn': 'Sign in with Horonomos',
 +		'yanaAccount': 'Yana Account & Profile',
 +		'yanaModels': 'Models & Usage',
 +		'yanaPermissions': 'Security Leases & Permissions',
@@ -128,16 +119,7 @@ index d0f5bd1b..d1343033 100644
  export class AccountsActivityActionViewItem extends AbstractGlobalActivityActionViewItem {
  
  	static readonly ACCOUNTS_VISIBILITY_PREFERENCE_KEY = 'workbench.activity.showAccounts';
-@@ -304,7 +404,7 @@ export class AccountsActivityActionViewItem extends AbstractGlobalActivityAction
- 		@IActivityService activityService: IActivityService,
- 		@IInstantiationService instantiationService: IInstantiationService,
- 		@ICommandService private readonly commandService: ICommandService,
--		@ICodexAccountService private readonly codexAccountService: ICodexAccountService,
-+		@ICodexAccountService _codexAccountService: ICodexAccountService,
- 		@IDefaultAccountService private readonly defaultAccountService: IDefaultAccountService,
- 	) {
- 		const action = instantiationService.createInstance(CompositeBarAction, {
-@@ -585,33 +685,61 @@ export class AccountsActivityActionViewItem extends AbstractGlobalActivityAction
+@@ -585,33 +688,72 @@ export class AccountsActivityActionViewItem extends AbstractGlobalActivityAction
  			}
  		}
  
@@ -149,9 +131,6 @@ index d0f5bd1b..d1343033 100644
 -					menus.push(new Separator());
 -				}
 -				menus = menus.concat(actions);
--			}
--		};
--		appendCommandGroups(sharedAccountCommandGroups);
 +		const locale = getEffectiveLocale(this.configurationService);
 +		const yanaAccountActions: IAction[] = [
 +			toAction({
@@ -176,43 +155,54 @@ index d0f5bd1b..d1343033 100644
 +			})
 +		];
 +
-+		const disallowedAccountIds = new Set([
-+			'_manageAccountPreferencesForExtension',
-+			'workbench.action.manageAccountPreferencesForExtension',
-+			'workbench.action.chat.manageLanguageModelAccess',
-+			'workbench.action.chat.manageLanguageModelAuthentication',
-+			'workbench.userDataSync.actions.turnOn',
-+			'workbench.userDataSync.actions.manage'
-+		]);
-+
-+		const filteredOtherCommands = otherCommands
-+			.map(([group, actions]) => [
-+				group,
-+				actions.filter(a => !disallowedAccountIds.has(a.id) && !a.id.startsWith('workbench.userDataSync.actions.'))
-+			] as [string, IAction[]])
-+			.filter(([, actions]) => actions.length > 0);
-+
-+		let resultMenus: IAction[] = [...yanaAccountActions];
-+
-+		if (menus.length) {
-+			resultMenus.push(new Separator());
-+			resultMenus = resultMenus.concat(menus);
++		// Signed in: the account itself is listed below with Sign Out, so no sign-in entry is needed.
++		if (!this.groupedAccounts.get('horonomos')?.length) {
++			yanaAccountActions.unshift(toAction({
++				id: 'yana.account.signIn',
++				label: getGlobalMenuLabel('yanaSignIn', locale, "Sign in with Horonomos"),
++				run: () => this.commandService.executeCommand('yana.account.signIn')
++			}));
 +		}
- 
--		const codexAccountActions = this.initialized
--			? createCodexAccountMenuActions(this.codexAccountService, shouldShowCodexAccount(this.configurationService, false))
--			: [];
++
++		// Yana Studio: the built-in chat (Copilot) is off, so its language-model account entries lead nowhere.
++		// Everything else stays as in VS Code: sign-in, accounts, trusted extensions and Settings Sync.
++		const hiddenAccountIds = new Set([
++			'workbench.action.chat.manageLanguageModelAccess',
++			'workbench.action.chat.manageLanguageModelAuthentication'
++		]);
++		const visibleCommands = otherCommands
++			.map(([group, actions]) => [group, actions.filter(a => !hiddenAccountIds.has(a.id))] as [string, IAction[]])
++			.filter(([, actions]) => actions.length > 0);
++		const sharedAccountCommandGroups = visibleCommands.filter(([group]) => group === ACCOUNTS_SHARED_SIGN_IN_GROUP);
++		const remainingCommandGroups = visibleCommands.filter(([group]) => group !== ACCOUNTS_SHARED_SIGN_IN_GROUP);
++
++		// Yana's own entries first, then VS Code's order: sign-in, accounts, Codex, the rest.
++		let resultMenus: IAction[] = [...yanaAccountActions];
++		const appendGroup = (actions: IAction[]) => {
++			if (resultMenus.length && actions.length) {
++				resultMenus.push(new Separator());
+ 			}
++			resultMenus = resultMenus.concat(actions);
+ 		};
+-		appendCommandGroups(sharedAccountCommandGroups);
+-
++		for (const [, actions] of sharedAccountCommandGroups) {
++			appendGroup(actions);
++		}
++		appendGroup(menus);
+ 		const codexAccountActions = this.initialized
+ 			? createCodexAccountMenuActions(this.codexAccountService, shouldShowCodexAccount(this.configurationService, false))
+ 			: [];
 -		if (codexAccountActions.length) {
 -			if (menus.length) {
 -				menus.push(new Separator());
 -			}
 -			for (const action of codexAccountActions) {
 -				menus.push(action instanceof Action ? disposables.add(action) : action);
-+		for (const [, actions] of filteredOtherCommands) {
-+			if (resultMenus.length && actions.length) {
-+				resultMenus.push(new Separator());
- 			}
-+			resultMenus = resultMenus.concat(actions);
+-			}
++		appendGroup(codexAccountActions.map(action => action instanceof Action ? disposables.add(action) : action));
++		for (const [, actions] of remainingCommandGroups) {
++			appendGroup(actions);
  		}
  
 -		appendCommandGroups(remainingCommandGroups);
@@ -222,7 +212,7 @@ index d0f5bd1b..d1343033 100644
  	}
  
  	protected override async resolveContextMenuActions(disposables: DisposableStore): Promise<IAction[]> {
-@@ -716,6 +844,7 @@ export class GlobalActivityActionViewItem extends AbstractGlobalActivityActionVi
+@@ -716,6 +858,7 @@ export class GlobalActivityActionViewItem extends AbstractGlobalActivityActionVi
  		@IKeybindingService keybindingService: IKeybindingService,
  		@IInstantiationService instantiationService: IInstantiationService,
  		@IActivityService activityService: IActivityService,
@@ -230,7 +220,7 @@ index d0f5bd1b..d1343033 100644
  	) {
  		const action = instantiationService.createInstance(CompositeBarAction, {
  			id: GLOBAL_ACTIVITY_ID,
-@@ -771,7 +900,116 @@ export class GlobalActivityActionViewItem extends AbstractGlobalActivityActionVi
+@@ -771,7 +914,116 @@ export class GlobalActivityActionViewItem extends AbstractGlobalActivityActionVi
  	}
  
  	protected override computeTitle(): string {
@@ -348,7 +338,7 @@ index d0f5bd1b..d1343033 100644
  	}
  }
  
-@@ -829,7 +1067,8 @@ export class SimpleGlobalActivityActionViewItem extends GlobalActivityActionView
+@@ -829,7 +1081,8 @@ export class SimpleGlobalActivityActionViewItem extends GlobalActivityActionView
  		@IKeybindingService keybindingService: IKeybindingService,
  		@IInstantiationService instantiationService: IInstantiationService,
  		@IActivityService activityService: IActivityService,
@@ -358,7 +348,7 @@ index d0f5bd1b..d1343033 100644
  	) {
  		super(() => simpleActivityContextMenuActions(storageService, false),
  			{
-@@ -840,7 +1079,7 @@ export class SimpleGlobalActivityActionViewItem extends GlobalActivityActionView
+@@ -840,7 +1093,7 @@ export class SimpleGlobalActivityActionViewItem extends GlobalActivityActionView
  				}),
  				hoverOptions,
  				compact: true,

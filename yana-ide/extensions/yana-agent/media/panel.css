@@ -1078,7 +1078,7 @@ body.chat-mode .composer-box { border-color: color-mix(in srgb, var(--y-primary,
 /* Ligatures, motion preset */
 .mono, pre, code, textarea, .diff-card { font-variant-ligatures: var(--y-liga, none); }
 html[data-motion="off"] *, html[data-motion="off"] *::before, html[data-motion="off"] *::after { animation: none !important; transition: none !important; }
-html[data-motion="calm"] .wordmark { animation-duration: 18s; }
+html[data-motion="calm"] .wordmark { animation-duration: calc(18s / var(--fx-word-speed, 1)); }
 
 .code-block-fold { background: transparent; border: 1px solid var(--y-border); color: var(--y-muted); font-size: 11px; padding: 2px 8px; border-radius: calc(4px * var(--y-rs, 1)); cursor: pointer; margin-right: 6px; }
 .code-block-fold:hover { color: var(--y-text); border-color: var(--y-border-strong); }
@@ -1107,13 +1107,27 @@ html[data-motion="calm"] .wordmark { animation-duration: 18s; }
 /* Prism rim: a slowly turning spectrum around the chat box while it has focus or Yana is working */
 @property --rim-angle { syntax: '<angle>'; inherits: false; initial-value: 0deg; }
 @keyframes rim-spin { to { --rim-angle: 360deg; } }
-.composer-box::after { content: ''; position: absolute; inset: -1px; border-radius: inherit; padding: 1.5px; pointer-events: none; opacity: 0; transition: opacity 0.3s ease;
-	background: conic-gradient(from var(--rim-angle), #ff5c5c, #ffb300, #ffe27a, #4caf50, #38bdf8, #a78bfa, #ff5c5c);
+.composer-box::after { content: ''; position: absolute; inset: -1px; border-radius: inherit; padding: var(--fx-rim-width, 1.5px); pointer-events: none; opacity: 0; transition: opacity 0.3s ease;
+	background: conic-gradient(from var(--rim-angle), var(--rim-1, #ff5c5c), var(--rim-2, #ffb300), var(--rim-3, #ffe27a), var(--rim-4, #4caf50), var(--rim-5, #38bdf8), var(--rim-6, #a78bfa), var(--rim-1, #ff5c5c));
 	-webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask-composite: exclude;
-	animation: rim-spin 7s linear infinite; }
+	animation: rim-spin calc(7s / var(--fx-rim-speed, 1)) linear infinite; }
 .composer-box:focus-within::after, .composer-box.drag-over::after { opacity: 0.85; }
 html[data-rim="off"] .composer-box::after { display: none; }
-html[data-motion="calm"] .composer-box::after { animation-duration: 16s; }
+html[data-motion="calm"] .composer-box::after { animation-duration: calc(16s / var(--fx-rim-speed, 1)); }
+html[data-rim-always="on"] .composer-box:not(:focus-within)::after { opacity: 0.6; }
+html[data-rim-palette="accent"] .composer-box { --rim-base: var(--y-primary); }
+html[data-rim-palette="custom"] .composer-box { --rim-base: var(--fx-color, #5b8cff); }
+html:is([data-rim-palette="accent"], [data-rim-palette="custom"]) .composer-box {
+	--rim-1: var(--rim-base); --rim-2: color-mix(in oklab, var(--rim-base) 60%, white); --rim-3: color-mix(in oklab, var(--rim-base) 30%, transparent);
+	--rim-4: var(--rim-base); --rim-5: color-mix(in oklab, var(--rim-base) 60%, white); --rim-6: color-mix(in oklab, var(--rim-base) 30%, transparent); }
+
+/* Companion: size, place and liveliness chosen by the user. The props always stand on the free side. */
+.companion { scale: var(--fx-pet-size, 1); transform-origin: 100% 100%; }
+html[data-pet-side="left"] .companion { margin-left: 24px; margin-right: auto; transform-origin: 0 100%; }
+html[data-pet-side="left"] .companion-props { right: auto; left: 100%; margin-right: 0; margin-left: 14px; }
+html[data-pet-side="center"] .companion { margin-left: auto; margin-right: auto; transform-origin: 50% 100%; }
+html[data-pet-energy="quiet"] .companion.idle :is(img, .crab) { animation-duration: 6s; }
+html[data-pet-energy="lively"] .companion.idle:not(.step) :is(img, .crab) { animation-duration: 1.6s; }
 
 .companion .crab { position: absolute; left: -6px; bottom: 0; width: 56px; height: 36px; pointer-events: auto; cursor: pointer; transform-origin: 50% 100%; image-rendering: pixelated; shape-rendering: crispEdges; }
 

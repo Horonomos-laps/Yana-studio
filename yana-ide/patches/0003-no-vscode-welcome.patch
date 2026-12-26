@@ -1,21 +1,21 @@
 diff --git a/src/vs/workbench/contrib/onboarding/browser/onboarding.contribution.ts b/src/vs/workbench/contrib/onboarding/browser/onboarding.contribution.ts
-index 2e167ed4..fdddae07 100644
+index 3fda4015..5b09ad72 100644
 --- a/src/vs/workbench/contrib/onboarding/browser/onboarding.contribution.ts
 +++ b/src/vs/workbench/contrib/onboarding/browser/onboarding.contribution.ts
-@@ -84,7 +84,7 @@ configurationRegistry.registerConfiguration({
+@@ -87,7 +87,7 @@ configurationRegistry.registerConfiguration({
  	properties: {
  		[ONBOARDING_ENABLED_CONFIG]: {
  			type: 'boolean',
 -			default: true,
 +			default: false,
  			description: localize('onboarding.enabled', "When enabled, onboarding tours and hints may appear automatically to highlight features. Disabling this does not affect tours you start manually.")
- 		}
- 	}
+ 		},
+ 		[SPOTLIGHT_BACKDROP_CONFIG]: {
 diff --git a/src/vs/workbench/contrib/welcomeGettingStarted/browser/gettingStarted.contribution.ts b/src/vs/workbench/contrib/welcomeGettingStarted/browser/gettingStarted.contribution.ts
-index 067580a4..923ca3eb 100644
+index 31db21b8..bbf026dc 100644
 --- a/src/vs/workbench/contrib/welcomeGettingStarted/browser/gettingStarted.contribution.ts
 +++ b/src/vs/workbench/contrib/welcomeGettingStarted/browser/gettingStarted.contribution.ts
-@@ -311,7 +311,7 @@ configurationRegistry.registerConfiguration({
+@@ -309,7 +309,7 @@ configurationRegistry.registerConfiguration({
  		'workbench.welcomePage.walkthroughs.openOnInstall': {
  			scope: ConfigurationScope.MACHINE,
  			type: 'boolean',
@@ -24,16 +24,16 @@ index 067580a4..923ca3eb 100644
  			description: localize('workbench.welcomePage.walkthroughs.openOnInstall', "When enabled, an extension's walkthrough will open upon install of the extension.")
  		},
  		'workbench.startupEditor': {
-@@ -327,7 +327,7 @@ configurationRegistry.registerConfiguration({
+@@ -324,7 +324,7 @@ configurationRegistry.registerConfiguration({
+ 				localize({ comment: ['This is the description for a setting. Values surrounded by single quotes are not to be translated.'], key: 'workbench.startupEditor.welcomePageInEmptyWorkbench' }, "Open the Welcome page when opening an empty workbench."),
  				localize({ comment: ['This is the description for a setting. Values surrounded by single quotes are not to be translated.'], key: 'workbench.startupEditor.terminal' }, "Open a new terminal in the editor area."),
- 				localize({ comment: ['This is the description for a setting. Values surrounded by single quotes are not to be translated.'], key: 'workbench.startupEditor.agentSessionsWelcomePage' }, "Open the Agent Sessions Welcome page. Will override the workbench secondary side bar visibility settings."),
  			],
 -			'default': 'welcomePage',
 +			'default': 'none',
  			'description': localize('workbench.startupEditor', "Controls which editor is shown at startup, if none are restored from the previous session."),
  			'experiment': { mode: 'auto' },
  			agentsWindow: { default: 'none', readOnly: true },
-@@ -342,7 +342,7 @@ configurationRegistry.registerConfiguration({
+@@ -339,7 +339,7 @@ configurationRegistry.registerConfiguration({
  		'workbench.welcomePage.experimentalOnboarding': {
  			scope: ConfigurationScope.APPLICATION,
  			type: 'boolean',

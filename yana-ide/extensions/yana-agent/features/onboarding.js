@@ -24,7 +24,7 @@ function html(webview, media) {
 <meta http-equiv="Content-Security-Policy" content="${csp}">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <link rel="stylesheet" href="${uri('onboarding.css')}"><link rel="stylesheet" href="${uri('fx.css')}"><title>Chào mừng bạn đến với Yana Studio</title></head>
-<body data-emblem="${uri('yana-emblem.svg')}" data-logo="${uri('yana.svg')}" data-version="${require('./updates').studioCurrentVersion() || ''}"><div id="app"></div><script nonce="${nonce}" src="${uri('vendor/obsidian-prism/ripple-core.js')}"></script><script nonce="${nonce}" src="${uri('horizon.js')}"></script><script nonce="${nonce}" src="${uri('fx-backdrop.js')}"></script><script nonce="${nonce}" src="${uri('onboarding.js')}"></script></body></html>`;
+<body data-emblem="${uri('yana-emblem.svg')}" data-logo="${uri('yana-emblem.svg')}" data-version="${require('./updates').studioCurrentVersion() || ''}"><div id="app"></div><script nonce="${nonce}" src="${uri('vendor/obsidian-prism/ripple-core.js')}"></script><script nonce="${nonce}" src="${uri('horizon.js')}"></script><script nonce="${nonce}" src="${uri('fx-backdrop.js')}"></script><script nonce="${nonce}" src="${uri('onboarding.js')}"></script></body></html>`;
 }
 
 async function getState() {
@@ -35,6 +35,7 @@ async function getState() {
 		provider: cfg.get('provider', 'ollama'),
 		model: cfg.get('model', ''),
 		fx: require('./effects').options(),
+		user: await require('./account').current(),
 		completed: false
 	};
 }
@@ -45,6 +46,8 @@ async function onMessage(msg, webview, context) {
 	} else if (msg?.type === 'setLanguage' && typeof msg.lang === 'string') {
 		await applyLanguage(msg.lang);
 		webview.postMessage({ type: 'state', state: await getState() });
+	} else if (msg?.type === 'signIn') {
+		await vscode.commands.executeCommand('yana.account.signIn');
 	} else if (msg?.type === 'setMode' && typeof msg.mode === 'string') {
 		await vscode.workspace.getConfiguration('yana').update('mode', msg.mode, vscode.ConfigurationTarget.Global);
 	} else if (msg?.type === 'setProvider' && typeof msg.provider === 'string') {
@@ -82,7 +85,7 @@ function open(context) {
 		vscode.ViewColumn.One,
 		{ enableScripts: true, localResourceRoots: [media], retainContextWhenHidden: true }
 	);
-	panel.iconPath = vscode.Uri.joinPath(media, 'yana.svg');
+	panel.iconPath = vscode.Uri.joinPath(media, 'yana-emblem.svg');
 	panel.webview.html = html(panel.webview, media);
 	panel.webview.onDidReceiveMessage(msg => onMessage(msg, panel.webview, context).catch(err => vscode.window.showWarningMessage(`Yana Onboarding: ${err.message}`)));
 	panel.onDidDispose(() => {
@@ -92,6 +95,10 @@ function open(context) {
 
 function activate(context) {
 	context.subscriptions.push(vscode.commands.registerCommand('yana.onboarding.open', () => open(context)));
+	context.subscriptions.push(require('./account').onDidChange(async () => {
+		const user = await require('./account').current();
+		panel?.webview.postMessage({ type: 'state', state: { user } });
+	}));
 	
 	// Tự động mở khi cài đặt / khởi chạy lần đầu nếu chưa hoàn thành
 	const completed = context.globalState.get(ONBOARDING_COMPLETED_KEY, false);

@@ -371,4 +371,18 @@ button.primary { background: #1470f0; color: #fff; border-color: transparent; bo
 /* Ligatures, motion preset */
 .mono, pre, code, textarea, .diff-card { font-variant-ligatures: var(--y-liga, none); }
 html[data-motion="off"] *, html[data-motion="off"] *::before, html[data-motion="off"] *::after { animation: none !important; transition: none !important; }
-html[data-motion="calm"] .wordmark { animation-duration: 18s; }
+html[data-motion="calm"] .wordmark { animation-duration: calc(18s / var(--fx-word-speed, 1)); }
+
+/* Thanh trượt kèm con số */
+.fx-range { display: flex; align-items: center; gap: 10px; }
+.fx-range input[type="range"] { width: 150px; }
+.fx-range output { min-width: 52px; text-align: right; font-variant-numeric: tabular-nums; }
+input[type="color"] { width: 44px; height: 28px; padding: 2px; border: 1px solid var(--y-border-strong); border-radius: calc(8px * var(--y-rs, 1)); background: var(--y-inner); cursor: pointer; }
+
+/* Khung hẹp (cột giữa khi mở chat): các mục thành hàng nút gọn phía trên, để nội dung vừa chọn hiện ngay. */
+@media (max-width: 768px) {
+	.sidebar { padding: 12px 16px; gap: 8px; }
+	.sidebar-section { display: flex; flex-flow: row wrap; gap: 4px; margin: 0; }
+	.sidebar-section .sidebar-title, .sidebar-section:not(:has([data-tab])), .sidebar-footer { display: none; }
+	.sidebar .nav-item { width: auto; padding: 5px 10px; font-size: 12px; }
+}

@@ -16,6 +16,8 @@ const { getActiveLanguage, applyLanguage } = require('./language');
 const TABS = ['account', 'general', 'appearance', 'wallpaper', 'models', 'customizations', 'browser', 'tab', 'editor', 'usage', 'connections', 'permissions', 'tools', 'commands', 'data'];
 const MAX_MODEL_ID = 200;
 
+const effects = require('./effects');
+
 let panel;
 let pendingTab = 'models';
 
@@ -93,6 +95,9 @@ const ACTIONS = {
 	useYanaAlabasterTheme: () => vscode.workspace.getConfiguration('workbench').update('colorTheme', 'Yana Alabaster', vscode.ConfigurationTarget.Global),
 	useYanaLightTheme: () => vscode.workspace.getConfiguration('workbench').update('colorTheme', 'Yana Light', vscode.ConfigurationTarget.Global),
 	useYanaHcTheme: () => vscode.workspace.getConfiguration('workbench').update('colorTheme', 'Yana High Contrast', vscode.ConfigurationTarget.Global),
+	applyEffectsPreset: msg => effects.applyPreset(String(msg.name)),
+	resetEffects: msg => effects.reset(String(msg.group)),
+	resetWallpaper: () => vscode.commands.executeCommand('yana.wallpaper.reset'),
 	setWallpaper: msg => wallpaper.set(String(msg.key), msg.value),
 	setPlainWallpaper: msg => wallpaper.setPlain(String(msg.variant)),
 	pickWallpaperFile: () => wallpaper.pickFile(),
@@ -106,6 +111,8 @@ const ACTIONS = {
 			panel.title = msg.lang === 'vi' ? 'Cài đặt Yana' : msg.lang === 'ko' ? 'Yana 설정' : 'Yana Settings';
 		}
 	},
+	accountSignIn: () => vscode.commands.executeCommand('yana.account.signIn'),
+	accountSignOut: () => vscode.commands.executeCommand('yana.account.signOut'),
 	copy: msg => vscode.env.clipboard.writeText(String(msg.text || '').slice(0, 2000)),
 	fillTerminal: msg => fillTerminal(String(msg.command || '')),
 	openToolTerminal: msg => openToolTerminal(String(msg.command || '')),
@@ -122,7 +129,7 @@ const ACTIONS = {
 async function onMessage(context, msg) {
 	if (msg?.type === 'ready') {
 		const lang = getActiveLanguage();
-		panel?.webview.postMessage({ type: 'init', language: lang, tab: pendingTab, fx: require('./effects').options() });
+		panel?.webview.postMessage({ type: 'init', language: lang, tab: pendingTab, fx: effects.options() });
 		return;
 	}
 	if (msg?.type === 'load' && TABS.concat('local').includes(msg.tab)) {
@@ -145,7 +152,7 @@ function html(webview, media) {
 	const nonce = crypto.randomBytes(16).toString('base64');
 	const css = webview.asWebviewUri(vscode.Uri.joinPath(media, 'settings.css'));
 	const fxCss = webview.asWebviewUri(vscode.Uri.joinPath(media, 'fx.css'));
-	const scripts = ['vendor/obsidian-prism/ripple-core.js', 'vendor/obsidian-prism/capsule-skin.js', 'vendor/obsidian-prism/vial-core.js', 'horizon.js', 'fx-backdrop.js', 'settings.js', 'settings-models.js', 'settings-tabs.js', 'wallpaper-scenes.js', 'settings-wallpaper.js']
+	const scripts = ['vendor/obsidian-prism/ripple-core.js', 'vendor/obsidian-prism/capsule-skin.js', 'vendor/obsidian-prism/vial-core.js', 'horizon.js', 'fx-backdrop.js', 'settings.js', 'settings-models.js', 'settings-effects.js', 'settings-tabs.js', 'wallpaper-scenes.js', 'settings-wallpaper.js']
 		.map(name => `<script nonce="${nonce}" src="${webview.asWebviewUri(vscode.Uri.joinPath(media, name))}"></script>`).join('');
 	const csp = `default-src 'none'; style-src ${webview.cspSource}; script-src 'nonce-${nonce}'; font-src ${webview.cspSource}; img-src ${webview.cspSource};`;
 	const lang = getActiveLanguage();
@@ -169,7 +176,7 @@ function open(context, tab) {
 	const title = lang === 'vi' ? 'Cài đặt Yana' : lang === 'ko' ? 'Yana 설정' : 'Yana Settings';
 	panel = vscode.window.createWebviewPanel('yana.settings', title, vscode.ViewColumn.Active,
 		{ enableScripts: true, retainContextWhenHidden: true, localResourceRoots: [media] });
-	panel.iconPath = vscode.Uri.joinPath(media, 'yana.svg');
+	panel.iconPath = vscode.Uri.joinPath(media, 'yana-emblem.svg');
 	panel.webview.html = html(panel.webview, media);
 	pendingTab = initial; // webview gửi 'ready' khi script đã chạy, lúc đó mới chọn tab
 	panel.webview.onDidReceiveMessage(msg => onMessage(context, msg));
@@ -179,7 +186,10 @@ function open(context, tab) {
 
 function activate(context) {
 	const refresh = () => panel?.webview.postMessage({ type: 'refresh' });
+	const pushEffects = () => panel?.webview.postMessage({ type: 'fx', fx: effects.options() });
+	effects.changes.on('change', pushEffects);
 	context.subscriptions.push(
+		{ dispose: () => effects.changes.removeListener('change', pushEffects) },
 		vscode.commands.registerCommand('yana.settings.open', tab => open(context, typeof tab === 'string' ? tab : 'models')),
 		vscode.commands.registerCommand('yana.account.open', () => open(context, 'account')),
 		vscode.commands.registerCommand('yana.models.open', () => open(context, 'models')),
@@ -191,13 +201,14 @@ function activate(context) {
 					panel.webview.postMessage({ type: 'languageChanged', language: lang });
 				}
 			}
-			if (panel && event.affectsConfiguration('yana')) panel.webview.postMessage({ type: 'fx', fx: require('./effects').options() });
+			if (panel && event.affectsConfiguration('yana')) panel.webview.postMessage({ type: 'fx', fx: effects.options() });
 			if (event.affectsConfiguration('yana') || event.affectsConfiguration('workbench.colorTheme')) {
 				refresh();
 			}
 		}),
 		context.secrets.onDidChange(refresh),
 		require('./shared-keys').onDidChange(refresh),
+		require('./account').onDidChange(refresh),
 	);
 	if (process.env.YANA_OPEN_SETTINGS === '1') {
 		setTimeout(() => open(context, 'models'), 2500);

@@ -8,7 +8,7 @@
 	margin: 0 auto 14px; width: fit-content; font-family: ui-rounded, "SF Pro Rounded", "Arial Rounded MT Bold", Nunito, "Varela Round", "Segoe UI Variable Display", system-ui, sans-serif; font-size: 72px; line-height: 1.1; font-weight: 700; letter-spacing: 0.02em; user-select: none;
 	background: linear-gradient(90deg, var(--w1), var(--w2), var(--w3), var(--w4), var(--w5), var(--w6), var(--w7), var(--w1)) 0 0 / 2.4em 100% repeat-x;
 	-webkit-background-clip: text; background-clip: text; color: transparent; -webkit-text-fill-color: transparent;
-	animation: wordmark-flow 7s linear infinite; }
+	animation: wordmark-flow calc(7s / var(--fx-word-speed, 1)) linear infinite; }
 body.vscode-light .wordmark { --w2: #e07b00; --w3: #c99a00; --w4: #0f9d6b; --w5: #0891b2; --w6: #2f5fe0; --w7: #8a3ee0; }
 @keyframes wordmark-flow { to { background-position: 2.4em 0; } }
 @media (prefers-reduced-motion: reduce) { .wordmark { animation: none; } }
@@ -26,3 +26,10 @@ body > #app { position: relative; z-index: 1; }
 @keyframes fx-rise { from { opacity: 0; transform: translateY(14px) scale(0.985); } to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) { .fx-in { animation: none; } }
 body.fx-saver .fx-in { animation: none; }
+
+/* Bảng màu của chữ Yana: theo màu nhấn hoặc màu tự chọn thay cho cầu vồng */
+html[data-word-palette="accent"] { --fx-word-base: var(--vscode-textLink-foreground, #5b8cff); }
+html[data-word-palette="custom"] { --fx-word-base: var(--fx-color, #5b8cff); }
+html[data-word-palette="accent"] body .wordmark, html[data-word-palette="custom"] body .wordmark {
+	--w1: var(--fx-word-base); --w2: color-mix(in oklab, var(--fx-word-base) 80%, white); --w3: color-mix(in oklab, var(--fx-word-base) 60%, white); --w4: color-mix(in oklab, var(--fx-word-base) 80%, white);
+	--w5: var(--fx-word-base); --w6: color-mix(in oklab, var(--fx-word-base) 75%, black); --w7: color-mix(in oklab, var(--fx-word-base) 75%, black); }

@@ -15,7 +15,8 @@
 		language: 'vi',
 		mode: 'supervised',
 		provider: 'ollama',
-		model: ''
+		model: '',
+		user: null
 	};
 
 	const I18N = {
@@ -32,8 +33,12 @@
 			welcomeTitle: 'Chào mừng bạn đến với Yana Studio',
 			welcomeDesc: 'Hệ điều hành Agent AI đầu tiên chạy cục bộ. Lập trình, thiết kế giao diện, kiểm thử và bàn giao sản phẩm với quyền riêng tư tối đa.',
 			selectLanguage: 'Chọn ngôn ngữ giao diện:',
+			accountTitle: 'Tài khoản Horonomos',
+			accountDesc: 'Dùng chung một tài khoản cho Yana và Yana Studio.',
+			accountSignIn: 'Đăng nhập Horonomos',
+			accountDone: 'Đã đăng nhập: ',
 			feature1Title: '100% Riêng tư & Cục bộ',
-			feature1Desc: 'Không cần tài khoản đám mây, Zero Telemetry. Mã nguồn và dữ liệu chỉ lưu trữ trên máy tính của bạn.',
+			feature1Desc: 'Zero Telemetry. Mã nguồn nằm trên máy của bạn, chỉ gửi đi khi bạn chọn mô hình đám mây.',
 			feature2Title: 'Bạn hoàn toàn kiểm soát',
 			feature2Desc: 'Mọi thao tác sửa file, thực thi lệnh shell, hoặc kết nối mạng đều được dừng lại xin bạn phê duyệt.',
 			// Step 2
@@ -83,8 +88,12 @@
 			welcomeTitle: 'Welcome to Yana Studio',
 			welcomeDesc: 'The first local-first AI Agent Operating System. Code, design, test, and ship software with absolute privacy.',
 			selectLanguage: 'Select display language:',
+			accountTitle: 'Horonomos account',
+			accountDesc: 'One account for Yana and Yana Studio.',
+			accountSignIn: 'Sign in with Horonomos',
+			accountDone: 'Signed in: ',
 			feature1Title: '100% Private & Local',
-			feature1Desc: 'No cloud account required, Zero telemetry. Your code and context never leave this machine.',
+			feature1Desc: 'Zero telemetry. Your code stays on this machine unless you choose a cloud model.',
 			feature2Title: 'You are always in control',
 			feature2Desc: 'Every file edit, shell command execution, or network call halts for your explicit approval.',
 			// Step 2
@@ -134,8 +143,12 @@
 			welcomeTitle: '야나 스튜디오에 오신 것을 환영합니다',
 			welcomeDesc: '최초의 로컬 우선 AI 에이전트 OS. 완벽한 프라이버시 속에서 코딩, UI 디자인, 테스트 및 제품 출시를 지원합니다.',
 			selectLanguage: '표시 언어 선택:',
+			accountTitle: 'Horonomos 계정',
+			accountDesc: 'Yana와 Yana Studio에서 하나의 계정을 사용합니다.',
+			accountSignIn: 'Horonomos로 로그인',
+			accountDone: '로그인됨: ',
 			feature1Title: '100% 로컬 및 프라이버시',
-			feature1Desc: '클라우드 계정 불필요, 텔레메트리 제로. 소스 코드와 데이터는 기기 외부로 전송되지 않습니다.',
+			feature1Desc: '텔레메트리 제로. 클라우드 모델을 선택하지 않는 한 코드는 이 기기에 남습니다.',
 			feature2Title: '항상 사용자가 제어',
 			feature2Desc: '모든 파일 수정, 터미널 명령 실행 또는 네트워크 접근은 사용자의 명시적 승인을 거칩니다.',
 			// Step 2
@@ -297,7 +310,19 @@
 
 		highlights.append(h1, h2);
 
-		container.append(hero, langSec, highlights);
+		// Tài khoản: cổng đăng nhập (sign-in-gate.js) đã hỏi trước, đây chỉ hiện ai đang đăng nhập.
+		const account = el('div', 'lang-section');
+		account.style.marginTop = '20px';
+		account.append(el('h4', null, t('accountTitle')));
+		if (state.user) {
+			account.append(el('p', 'hero-subtitle', t('accountDone') + state.user.email));
+		} else {
+			const signIn = el('button', 'next-btn', t('accountSignIn'));
+			signIn.onclick = () => vscode.postMessage({ type: 'signIn' });
+			account.append(el('p', 'hero-subtitle', t('accountDesc')), signIn);
+		}
+
+		container.append(hero, langSec, account, highlights);
 		return container;
 	}
 
@@ -480,7 +505,7 @@
 		const msg = event.data;
 		if (msg?.type === 'state' && msg.state) {
 			Object.assign(state, msg.state);
-			backdrop?.update(msg.state.fx);
+			if (msg.state.fx) backdrop?.update(msg.state.fx);
 			render();
 		}
 	});

@@ -24,11 +24,15 @@
 		tree: { colors: { g: '#4caf50', l: '#7ed957', t: '#8a5a2f' }, rows: ['....ggg....', '...ggggg...', '..gglgggg..', '.ggglggggg.', 'ggggggggggg', '.ggggggggg.', '..ggggggg..', '....ttt....', '....ttt....', '....ttt....', '...ttttt...'] },
 		ufo: { colors: { b: '#9ad7ff', s: '#aab4c4', d: '#6b7686', y: '#ffe27a' }, rows: ['....bbb....', '...bbbbb...', '..bbbbbbb..', '.sssssssss.', 'sssyssysyss', '.ddddddddd.', '...y...y...', '..y.....y..', '.y.......y.', '...........', '...........'] }
 	};
-	// Larger companions, drawn for Yana: they stand where the rabbit stands. The crab is a blocky orange creature with two eye slits.
+	// Larger companions, drawn for Yana: they stand where the rabbit stands. The crab is a blocky orange creature with two eye slits, the cat a ginger one with its tail up.
 	const CREATURES = {
 		crab: {
 			colors: { c: '#e17b52', d: '#b85a35', k: '#1c1c1b' },
 			rows: ['..cccccccccc..', '..cccccccccc..', '..ckcccccckc..', '..ckcccccckc..', '..cccccccccc..', 'cccccccccccccc', 'cccccccccccccc', '..dddddddddd..', '...c.c..c.c...']
+		},
+		cat: {
+			colors: { o: '#f0a04b', d: '#c97a2b', k: '#1c1c1b', p: '#ff9fb0' },
+			rows: ['..oo....oo....', '..oooooooo..o.', '..okooooko..oo', '..oooppooo...o', '..oooooooo..oo', '...oooooooooo.', '...oooooooooo.', '...dddddddddd.', '...o.o...o.o..']
 		}
 	};
 	const DAY = ['sun', 'cloud', 'flower', 'kite', 'balloon', 'tree', 'mushroom'];

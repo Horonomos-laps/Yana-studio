@@ -303,6 +303,13 @@
 	}
 
 	const backdrop = window.YanaBackdrop?.start({ quiet: true });
+	let savedEffects = {};
+	function showEffects(fx) {
+		savedEffects = fx || {};
+		backdrop?.update(savedEffects);
+	}
+	// While a slider moves: draw with the new value, store nothing.
+	const previewEffects = change => backdrop?.update({ ...savedEffects, ...change });
 
 	function renderShell() {
 		const shell = el('div', 'settings-shell');
@@ -398,9 +405,9 @@
 
 	window.addEventListener('message', ({ data }) => {
 		if (data?.type === 'fx') {
-			backdrop?.update(data.fx);
+			showEffects(data.fx);
 		} else if (data?.type === 'init') {
-			backdrop?.update(data.fx);
+			showEffects(data.fx);
 			if (data.language) currentLang = data.language;
 			renderShell();
 			select(data.tab || current);
@@ -444,7 +451,7 @@
 	});
 
 	window.YanaUI = {
-		el, button, badge, card, notice, number, bytes, toggle, gauge, request, load, select, t,
+		el, button, badge, card, notice, number, bytes, toggle, gauge, request, load, select, t, previewEffects,
 		get currentLang() { return currentLang; },
 		set currentLang(val) { setLang(val); }
 	};

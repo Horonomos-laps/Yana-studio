@@ -86,7 +86,7 @@ function openScreen(context, id) {
 	const media = vscode.Uri.joinPath(context.extensionUri, 'media');
 	const panel = vscode.window.createWebviewPanel(`yana.studio.${id}`, screen.title, vscode.ViewColumn.One,
 		{ enableScripts: true, retainContextWhenHidden: true, localResourceRoots: [media] });
-	panel.iconPath = vscode.Uri.joinPath(media, 'yana.svg');
+	panel.iconPath = vscode.Uri.joinPath(media, 'yana-emblem.svg');
 	panel.webview.html = html(panel.webview, media, screen, root);
 	panel.webview.onDidReceiveMessage(async message => {
 		if (await bridge.handle(context, panel.webview, message)) return;

@@ -115,7 +115,7 @@ function open(context) {
 	}
 	const media = vscode.Uri.joinPath(context.extensionUri, 'media');
 	panel = vscode.window.createWebviewPanel(VIEW_TYPE, 'Yana Home', vscode.ViewColumn.One, { enableScripts: true, localResourceRoots: [media] });
-	panel.iconPath = vscode.Uri.joinPath(media, 'yana.svg');
+	panel.iconPath = vscode.Uri.joinPath(media, 'yana-emblem.svg');
 	panel.webview.html = html(panel.webview, media);
 	panel.webview.onDidReceiveMessage(msg => onMessage(msg, panel.webview).catch(error => vscode.window.showWarningMessage(`Yana: ${error.message}`)));
 	const refresh = () => status().then(value => panel?.webview.postMessage({ type: 'status', status: value })).catch(() => undefined);

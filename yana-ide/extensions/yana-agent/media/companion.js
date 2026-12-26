@@ -12,6 +12,10 @@
 	const WANDER_MIN_MS = 25_000; // a side step every so often while it is idle
 	const WANDER_SPAN_MS = 20_000;
 	const STEP_MS = 1300;
+	// How soon it naps and how often it moves, against the normal pace. Quiet: no side steps and no leaning.
+	const ENERGY = { quiet: { nap: 0.5, wander: 0 }, normal: { nap: 1, wander: 1 }, lively: { nap: 3, wander: 0.35 } };
+	const LIVELY_HOP_CHANCE = 0.4;
+	const CREATURE_NAMES = { crab: 'Yana crab', cat: 'Yana cat' }; // anything else is the rabbit
 
 	/** Lean angle in degrees for a pointer at `pointerX`, from a companion centred on `centerX`: -MAX..MAX. */
 	function leanFor(pointerX, centerX, reach = 360) {
@@ -20,6 +24,7 @@
 		return Math.round(share * MAX_LEAN_DEG * 10) / 10;
 	}
 
+	const energy = () => ENERGY[document.documentElement.dataset.petEnergy] || ENERGY.normal;
 	const motionAllowed = () => !matchMedia('(prefers-reduced-motion: reduce)').matches && !['off', 'calm'].includes(document.documentElement.dataset.motion);
 
 	function create({ host, image, enabled = () => true, species = () => 'rabbit' }) {
@@ -38,14 +43,14 @@
 		let current = 'rabbit';
 		// Swap the drawing when the setting changes; the states and animations stay the same.
 		function skin() {
-			const wanted = species() === 'crab' && window.YanaProps ? 'crab' : 'rabbit';
+			const wanted = Object.hasOwn(CREATURE_NAMES, species()) && window.YanaProps ? species() : 'rabbit';
 			if (wanted === current) return;
-			const next = wanted === 'crab' ? window.YanaProps.svg('crab', document) : rabbitImage();
-			if (wanted === 'crab') next.classList.add('crab');
+			const next = wanted === 'rabbit' ? rabbitImage() : window.YanaProps.svg(wanted, document);
+			if (wanted !== 'rabbit') next.classList.add('crab'); // the styles of every drawn creature
 			sprite.replaceWith(next);
 			sprite = next;
 			current = wanted;
-			root.setAttribute('aria-label', wanted === 'crab' ? 'Yana crab' : 'Yana rabbit');
+			root.setAttribute('aria-label', CREATURE_NAMES[wanted] || 'Yana rabbit');
 		}
 		const zzz = document.createElement('span');
 		zzz.className = 'companion-zzz';
@@ -65,7 +70,7 @@
 		function rest() {
 			clearTimeout(napTimer);
 			set(busy ? 'busy' : 'idle');
-			if (!busy) napTimer = setTimeout(() => set('asleep'), NAP_MS);
+			if (!busy) napTimer = setTimeout(() => set('asleep'), NAP_MS * energy().nap);
 		}
 		function hop() {
 			clearTimeout(hopTimer);
@@ -118,7 +123,7 @@
 			leanFrame = requestAnimationFrame(() => {
 				leanFrame = 0;
 				const box = root.getBoundingClientRect();
-				root.style.setProperty('--lean', `${motionAllowed() ? leanFor(x, box.left + box.width / 2) : 0}deg`);
+				root.style.setProperty('--lean', `${motionAllowed() && energy().wander ? leanFor(x, box.left + box.width / 2) : 0}deg`);
 			});
 		}, { passive: true });
 
@@ -127,15 +132,18 @@
 		let stepTimer;
 		function wander() {
 			clearTimeout(wanderTimer);
+			const { wander: pace } = energy();
 			wanderTimer = setTimeout(() => {
-				if (root.dataset.state === 'idle' && root.isConnected && motionAllowed()) {
+				const free = root.dataset.state === 'idle' && root.isConnected && motionAllowed() && pace > 0;
+				if (free && pace < 1 && Math.random() < LIVELY_HOP_CHANCE) hop();
+				else if (free) {
 					root.dataset.dir = Math.random() < 0.5 ? 'l' : 'r';
 					root.classList.add('step');
 					clearTimeout(stepTimer);
 					stepTimer = setTimeout(() => root.classList.remove('step'), STEP_MS);
 				}
 				wander();
-			}, WANDER_MIN_MS + Math.random() * WANDER_SPAN_MS);
+			}, (WANDER_MIN_MS + Math.random() * WANDER_SPAN_MS) * (pace || 1));
 		}
 
 		root.addEventListener('click', maybeCape);

@@ -1,0 +1,12 @@
+diff --git a/build/lib/extensions.ts b/build/lib/extensions.ts
+index 98796806..ce6add33 100644
+--- a/build/lib/extensions.ts
++++ b/build/lib/extensions.ts
+@@ -360,6 +360,7 @@ const nativeExtensions = [
+ 
+ const excludedExtensions = [
+ 	'copilot',
++	'microsoft-authentication', // Yana Studio signs in with Horonomos instead
+ 	'vscode-api-tests',
+ 	'vscode-colorize-tests',
+ 	'vscode-colorize-perf-tests',

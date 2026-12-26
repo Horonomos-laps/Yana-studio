@@ -6,6 +6,8 @@
    webview của editor là lớp phủ ngoài lưới, nâng lưới sẽ che mất chúng. */
 .monaco-workbench.yana-wallpaper {
 	isolation: isolate;
+	/* Màu nền thật của panel, giữ lại vì bên trong các phần biến gốc bị đặt trong suốt. */
+	--yana-terminal-base: var(--vscode-panel-background);
 }
 
 .monaco-workbench.yana-wallpaper > .yana-wallpaper-canvas {
@@ -15,11 +17,13 @@
 	height: 100%;
 	z-index: -1;
 	pointer-events: none;
+	filter: var(--yana-wallpaper-filter, none);
 }
 
-/* Ảnh và video của người dùng phủ kín cửa sổ, cắt phần thừa. */
+/* Ảnh và video của người dùng: mặc định phủ kín cửa sổ, cắt phần thừa. */
 .monaco-workbench.yana-wallpaper > .yana-wallpaper-media {
-	object-fit: cover;
+	object-fit: var(--yana-wallpaper-fit, cover);
+	object-position: var(--yana-wallpaper-position, center);
 }
 
 .monaco-workbench.yana-wallpaper > .monaco-grid-view {
@@ -28,28 +32,28 @@
 
 /* Mỗi phần giữ một lớp màu mỏng của theme đang dùng, độ đậm theo yana.wallpaper.visibility. */
 .monaco-workbench.yana-wallpaper .part.editor {
-	background-color: color-mix(in srgb, var(--vscode-editor-background) var(--yana-wallpaper-veil), transparent) !important;
+	background-color: color-mix(in srgb, var(--vscode-editor-background) var(--yana-veil-editor, var(--yana-wallpaper-veil)), transparent) !important;
 }
 
 .monaco-workbench.yana-wallpaper .part.sidebar,
 .monaco-workbench.yana-wallpaper .part.auxiliarybar {
-	background-color: color-mix(in srgb, var(--vscode-sideBar-background) var(--yana-wallpaper-veil), transparent) !important;
+	background-color: color-mix(in srgb, var(--vscode-sideBar-background) var(--yana-veil-sideBar, var(--yana-wallpaper-veil)), transparent) !important;
 }
 
 .monaco-workbench.yana-wallpaper .part.panel {
-	background-color: color-mix(in srgb, var(--vscode-panel-background) var(--yana-wallpaper-veil), transparent) !important;
+	background-color: color-mix(in srgb, var(--vscode-panel-background) var(--yana-veil-panel, var(--yana-wallpaper-veil)), transparent) !important;
 }
 
 .monaco-workbench.yana-wallpaper .part.activitybar {
-	background-color: color-mix(in srgb, var(--vscode-activityBar-background) var(--yana-wallpaper-veil), transparent) !important;
+	background-color: color-mix(in srgb, var(--vscode-activityBar-background) var(--yana-veil-activityBar, var(--yana-wallpaper-veil)), transparent) !important;
 }
 
 .monaco-workbench.yana-wallpaper .part.titlebar {
-	background-color: color-mix(in srgb, var(--vscode-titleBar-activeBackground) var(--yana-wallpaper-veil), transparent) !important;
+	background-color: color-mix(in srgb, var(--vscode-titleBar-activeBackground) var(--yana-veil-titleBar, var(--yana-wallpaper-veil)), transparent) !important;
 }
 
 .monaco-workbench.yana-wallpaper .part.statusbar {
-	background-color: color-mix(in srgb, var(--vscode-statusBar-background) var(--yana-wallpaper-veil), transparent) !important;
+	background-color: color-mix(in srgb, var(--vscode-statusBar-background) var(--yana-veil-statusBar, var(--yana-wallpaper-veil)), transparent) !important;
 }
 
 /* Lớp con không được vẽ nền đặc đè lên lớp màu của phần chứa nó. */
@@ -93,8 +97,12 @@
 	background-color: color-mix(in srgb, var(--vscode-foreground) 6%, transparent) !important;
 }
 
-/* Terminal vẽ nền trong suốt (patch 0010); lớp khung của xterm cũng không được tô đặc. */
-.monaco-workbench.yana-wallpaper .terminal-wrapper,
+/* Terminal vẽ nền trong suốt (patch 0010). Chỉ có lớp màu riêng khi người dùng đặt độ hiện cho terminal. */
+.monaco-workbench.yana-wallpaper .terminal-wrapper {
+	background-color: color-mix(in srgb, var(--yana-terminal-base) var(--yana-veil-terminal, 0%), transparent) !important;
+}
+
+/* Lớp khung của xterm cũng không được tô đặc. */
 .monaco-workbench.yana-wallpaper .terminal-wrapper .xterm-viewport,
 .monaco-workbench.yana-wallpaper .terminal-wrapper .xterm-scrollable-element {
 	background-color: transparent !important;
