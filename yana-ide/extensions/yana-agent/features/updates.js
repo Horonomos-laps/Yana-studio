@@ -63,6 +63,9 @@ function getI18n(lang) {
 	if (lang.startsWith('vi')) {
 		return {
 			checking: 'Đang kiểm tra cập nhật cho Yana Studio và Yana Runtime (yana-rt)...',
+			checkFailed: 'Không kiểm tra được bản mới. Kiểm tra mạng rồi thử lại.',
+			appFound: (newVer, curVer) => `Đã có Yana v${newVer} (đang chạy v${curVer}). Studio được cập nhật cùng app Yana: mở app Yana và chọn Kiểm tra bản mới.`,
+			btnOpenApp: 'Mở app Yana',
 			allUpToDate: (sVer, rtVer) => `Yana Studio (v${sVer}) và Yana Runtime (v${rtVer || '?'}) đều đang ở phiên bản mới nhất.`,
 			studioFound: (newVer, curVer) => `Đã có bản phát hành mới cho Yana Studio: v${newVer} (bản đang chạy: v${curVer})!`,
 			runtimeFound: (newVer, curVer) => `Đã có bản cập nhật lõi Yana Runtime mới: rt-v${newVer} (bản trên máy: v${curVer || 'chưa có'})!`,
@@ -80,6 +83,9 @@ function getI18n(lang) {
 	if (lang.startsWith('ko')) {
 		return {
 			checking: 'Yana Studio 및 Yana Runtime (yana-rt) 업데이트를 확인하는 중...',
+			checkFailed: '새 버전을 확인하지 못했습니다. 네트워크를 확인한 뒤 다시 시도하세요.',
+			appFound: (newVer, curVer) => `Yana v${newVer}이(가) 나왔습니다(현재 v${curVer}). Studio는 Yana 앱과 함께 업데이트됩니다. Yana 앱에서 업데이트 확인을 선택하세요.`,
+			btnOpenApp: 'Yana 앱 열기',
 			allUpToDate: (sVer, rtVer) => `Yana Studio (v${sVer}) 및 Yana Runtime (v${rtVer || '?'}) 모두 최신 버전입니다.`,
 			studioFound: (newVer, curVer) => `Yana Studio 새 버전이 출시되었습니다: v${newVer} (현재: v${curVer})!`,
 			runtimeFound: (newVer, curVer) => `Yana Runtime 코어 새 업데이트가 있습니다: rt-v${newVer} (설치된 버전: v${curVer || '없음'})!`,
@@ -96,6 +102,9 @@ function getI18n(lang) {
 	}
 	return {
 		checking: 'Checking for updates for Yana Studio and Yana Runtime (yana-rt)...',
+		checkFailed: 'Could not check for a new version. Check your connection and try again.',
+		appFound: (newVer, curVer) => `Yana v${newVer} is available (running v${curVer}). Studio is updated together with the Yana app: open Yana and choose Check for updates.`,
+		btnOpenApp: 'Open Yana',
 		allUpToDate: (sVer, rtVer) => `Yana Studio (v${sVer}) and Yana Runtime (v${rtVer || '?'}) are both up to date.`,
 		studioFound: (newVer, curVer) => `A new release of Yana Studio is available: v${newVer} (running: v${curVer})!`,
 		runtimeFound: (newVer, curVer) => `A new Yana Runtime core update is available: rt-v${newVer} (installed: v${curVer || 'none'})!`,
@@ -111,7 +120,7 @@ function getI18n(lang) {
 	};
 }
 
-async function fetchLatestStudioRelease() {
+async function fetchLatestStudioRelease(bundled = bundledInYanaApp()) {
 	try {
 		const controller = new AbortController();
 		const timer = setTimeout(() => controller.abort(), 6000);
@@ -126,7 +135,7 @@ async function fetchLatestStudioRelease() {
 
 		for (const r of releases) {
 			const tag = r.tag_name || '';
-			const match = tag.match(require('./edition').studioTagPattern(process.platform));
+			const match = tag.match(require('./edition').studioTagPattern(process.platform, bundled));
 			if (match && !r.draft && !r.prerelease && require('./edition').hasPlatformAsset(process.platform, r.assets)) {
 				return {
 					tag,
@@ -204,31 +213,64 @@ function bundledInYanaApp() {
 	return require('./edition').bundledInApp(process.platform, vscode.env.appRoot);
 }
 
-async function checkStudioUpdate(silent, t) {
-	if (bundledInYanaApp()) return false;
-	const release = await fetchLatestStudioRelease();
-	if (!release) return false;
-	const current = studioCurrentVersion();
-	if (!current) return false;
+// What the last check found, for the card in Settings: { at, latest, state: 'latest' | 'newer' | 'failed' }.
+let lastCheck = null;
 
-	if (compareSemver(release.version, current) > 0) {
-		// The Windows edition updates itself: download, check, unpack, swap and restart (features/win-update-run.js).
-		if (process.platform === 'win32') {
-			await require('./win-update-run').offer(release, current, getActiveLanguage());
-			return true;
-		}
-		const choice = await vscode.window.showInformationMessage(
-			t.studioFound(release.version, current),
-			t.btnDownloadStudio,
-			t.btnChangelog,
-			t.btnLater
-		);
-		if (choice === t.btnDownloadStudio || choice === t.btnChangelog) {
-			vscode.env.openExternal(vscode.Uri.parse(release.url));
-		}
+/** Asks GitHub for the newest release of this edition and remembers the answer. */
+async function lookUpStudio() {
+	const release = await fetchLatestStudioRelease();
+	const current = studioCurrentVersion();
+	const state = !release || !current ? 'failed' : compareSemver(release.version, current) > 0 ? 'newer' : 'latest';
+	lastCheck = { at: Date.now(), latest: release?.version || null, release, state };
+	return { release, current, state };
+}
+
+/** Versions and the last answer; no network. */
+async function status() {
+	return { studio: studioCurrentVersion(), runtime: await getRuntimeVersion(), bundled: bundledInYanaApp(), last: lastCheck && { latest: lastCheck.latest, state: lastCheck.state } };
+}
+
+/** Where the new version comes from: the Yana app when Studio lives inside it, otherwise the release page. */
+function getUpdate() {
+	const app = require('./edition').outerApp(vscode.env.appRoot);
+	if (app) return new Promise((resolve, reject) => execFile('/usr/bin/open', [app], { env: require('./mac-update').appEnvironment() }, error => (error ? reject(error) : resolve())));
+	if (lastCheck?.state !== 'newer') return undefined;
+	offerStudio(lastCheck.release, studioCurrentVersion(), getI18n(getActiveLanguage())).catch(error => vscode.window.showErrorMessage(`Yana: ${error.message}`));
+	return undefined; // the page does not wait for the answer
+}
+
+async function checkStudioUpdate(silent, t) {
+	const { release, current, state } = await lookUpStudio();
+	if (state !== 'newer') return false;
+	if (bundledInYanaApp()) {
+		if (silent) return false; // at start the Yana app itself offers it
+		const choice = await vscode.window.showInformationMessage(t.appFound(release.version, current), t.btnOpenApp, t.btnLater);
+		if (choice === t.btnOpenApp) await getUpdate();
 		return true;
 	}
-	return false;
+	await offerStudio(release, current, t);
+	return true;
+}
+
+/** Studio installed alone: Windows and Mac replace themselves after the checks, elsewhere the release page opens. */
+async function offerStudio(release, current, t) {
+	if (process.platform === 'win32') {
+		await require('./win-update-run').offer(release, current, getActiveLanguage());
+		return;
+	}
+	if (process.platform === 'darwin' && require('./mac-update').installFrom(vscode.env.appRoot)) {
+		await require('./mac-update-run').offer(release, current, getActiveLanguage());
+		return;
+	}
+	const choice = await vscode.window.showInformationMessage(
+		t.studioFound(release.version, current),
+		t.btnDownloadStudio,
+		t.btnChangelog,
+		t.btnLater
+	);
+	if (choice === t.btnDownloadStudio || choice === t.btnChangelog) {
+		vscode.env.openExternal(vscode.Uri.parse(release.url));
+	}
 }
 
 async function checkRuntimeUpdate(silent, t) {
@@ -335,14 +377,12 @@ async function checkForUpdates(silent = false) {
 
 		if (!silent && !studioHasUpdate && !runtimeHasUpdate) {
 			const currentRtVersion = await getRuntimeVersion();
-			vscode.window.showInformationMessage(t.allUpToDate(studioCurrentVersion() || '?', currentRtVersion));
+			if (lastCheck?.state === 'failed') vscode.window.showWarningMessage(t.checkFailed);
+			else vscode.window.showInformationMessage(t.allUpToDate(studioCurrentVersion() || '?', currentRtVersion));
 		}
 	} catch (error) {
 		console.warn(`[yana-agent] updates: check failed: ${error.message}`);
-		if (!silent) {
-			const currentRtVersion = await getRuntimeVersion();
-			vscode.window.showInformationMessage(t.allUpToDate(studioCurrentVersion() || '?', currentRtVersion));
-		}
+		if (!silent) vscode.window.showWarningMessage(t.checkFailed);
 	}
 }
 
@@ -362,6 +402,9 @@ module.exports = {
 	id: 'updates',
 	activate,
 	checkForUpdates,
+	status,
+	lookUpStudio,
+	getUpdate,
 	studioCurrentVersion,
 	parseSemver,
 	compareSemver,

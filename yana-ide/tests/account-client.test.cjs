@@ -32,7 +32,7 @@ async function fakeServer(t) {
 			};
 			if (req.url === '/oauth/userinfo') {
 				if (req.headers.authorization !== `Bearer a${state.n}`) return send(401, { error: 'invalid_token' });
-				return send(200, { sub: 'u1', email: 'a@example.com', name: 'A' });
+				return send(200, { sub: 'u1', email: 'a@example.com', name: state.name || 'A', email_verified: true });
 			}
 			const body = JSON.parse(raw);
 			if (req.url === '/oauth/revoke') {
@@ -72,7 +72,10 @@ test('signs in, refreshes once per token and revokes', async t => {
 			assert.equal(await visit(`${back.redirect}?code=c1&state=${back.state}`), 200);
 		},
 	});
-	assert.deepEqual(result.user, { id: 'u1', email: 'a@example.com', name: 'A' });
+	assert.deepEqual(result.user, { id: 'u1', email: 'a@example.com', name: 'A', verified: true });
+	server.state.name = 'B';
+	assert.equal((await client.profile({ base: server.base, token: result.accessToken })).name, 'B');
+	await assert.rejects(client.profile({ base: server.base, token: 'old' }), { code: 'invalid_token' });
 	assert.equal(client.needsRefresh(result), false);
 	const next = await client.refresh({ base: server.base, refreshToken: result.refreshToken });
 	assert.equal(next.accessToken, 'a2');

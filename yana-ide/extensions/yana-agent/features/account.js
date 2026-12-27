@@ -11,6 +11,8 @@ const { getActiveLanguage } = require('./language');
 
 const PROVIDER_ID = 'horonomos';
 const SECRET_KEY = 'horonomos.session';
+const SITE = 'https://yana.horonomos.com';
+const SITE_SECTIONS = ['info', 'signin', 'devices', 'activity', 'data']; // các mục có thật trên trang account-settings
 const LOCK_STALE_MS = 45000; // dài hơn một lần gọi mạng tối đa
 const LOCK_RETRY_MS = 200;
 
@@ -172,6 +174,20 @@ class HoronomosProvider {
 		return run;
 	}
 
+	/** Lấy lại tên và email từ máy chủ. Trả true nếu có thay đổi; mất mạng thì giữ bản đang lưu. */
+	async updateProfile() {
+		const stored = await this.fresh();
+		if (!stored) return false;
+		const user = await client.profile({ base: base(), token: stored.accessToken });
+		if (user.id !== stored.user.id) return false;
+		return this.locked(async () => {
+			const latest = await this.read(); // cửa sổ khác có thể vừa đổi token hoặc đăng xuất
+			if (latest?.id !== stored.id || ['name', 'email', 'verified'].every(key => latest.user[key] === user[key])) return false;
+			await this.secrets.store(SECRET_KEY, JSON.stringify({ ...latest, user }));
+			return true;
+		});
+	}
+
 	async getSessions() {
 		const stored = await this.fresh();
 		return stored ? [toSession(stored)] : [];
@@ -231,7 +247,23 @@ let provider;
 /** Người đang đăng nhập, không kèm token; dùng cho trang Cài đặt và màn hình mở đầu. */
 async function current() {
 	const stored = await provider?.read();
-	return stored ? { email: stored.user.email, name: stored.user.name } : null;
+	return stored ? { email: stored.user.email, name: stored.user.name, verified: stored.user.verified } : null;
+}
+
+async function updateProfile() {
+	try {
+		if (await provider?.updateProfile()) changes.fire();
+	} catch (error) {
+		console.warn('[yana] cannot update the profile', error.code || error.message);
+	}
+}
+
+/** Mở đúng mục của trang tài khoản trên trang chủ; việc sửa hồ sơ chỉ làm ở đó. */
+function openPage(section) {
+	const lang = getActiveLanguage();
+	const page = `account-settings${lang === 'vi' ? '' : lang === 'ko' ? '-ko' : '-en'}.html`;
+	const anchor = SITE_SECTIONS.includes(section) ? `#${section}` : '';
+	return vscode.env.openExternal(vscode.Uri.parse(`${SITE}/${page}${anchor}`, true));
 }
 
 async function signOut() {
@@ -252,4 +284,4 @@ function activate(context) {
 	provider.sync().catch(() => {});
 }
 
-module.exports = { id: 'account', activate, current, onDidChange: changes.event, HoronomosProvider };
+module.exports = { id: 'account', activate, current, updateProfile, openPage, onDidChange: changes.event, HoronomosProvider };

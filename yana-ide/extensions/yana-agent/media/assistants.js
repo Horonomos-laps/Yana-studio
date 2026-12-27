@@ -224,7 +224,7 @@
 			name: '',
 			description: '',
 			provider: 'anthropic',
-			model: 'claude-3-5-sonnet-20241022',
+			model: 'claude-sonnet-5',
 			mode: 'act',
 			params: { reasoningEffort: null, temperature: null, maxTokens: null },
 			instructions: '',
@@ -274,7 +274,7 @@
 		modCol.append(el('label', 'form-label', 'Model ID'));
 		const modInput = el('input', 'form-input mono');
 		modInput.value = draft.model;
-		modInput.placeholder = 'e.g. claude-3-5-sonnet-20241022';
+		modInput.placeholder = 'e.g. claude-sonnet-5';
 		modCol.append(modInput);
 		modelRow.append(provCol, modCol);
 		form.append(modelRow);

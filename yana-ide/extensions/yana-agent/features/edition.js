@@ -24,7 +24,8 @@ function runtimeSearchDirs(platform, env, home, resourcesPath) {
 }
 
 /** Release tag of the Studio download this build should offer. The Mac IDE alone is ide-v<version> (studio-v tags start the older desktop build). The Windows edition has its own releases, win-v<version>, built together with the Mac app and carrying the same version number. */
-function studioTagPattern(platform) {
+function studioTagPattern(platform, bundled = false) {
+	if (bundled) return /^app-v(\d+\.\d+\.\d+)$/i; // Studio inside Yana.app comes with the app's own release, same number
 	return platform === 'win32' ? /^win-v(\d+\.\d+\.\d+)$/i : /^ide-v(\d+\.\d+\.\d+)$/i;
 }
 
@@ -44,9 +45,15 @@ function bundledInApp(platform, appRoot) {
 	return String(appRoot).includes('.app/Contents/Applications/');
 }
 
+/** The Yana.app around this Studio, or null when Studio is installed alone. */
+function outerApp(appRoot) {
+	const at = String(appRoot).indexOf('.app/Contents/Applications/');
+	return at < 0 ? null : String(appRoot).slice(0, at + '.app'.length);
+}
+
 /** Installing yana-rt by script needs bash, brew and pipx: only the Mac and Linux builds can do that. */
 function canInstallRuntimeByScript(platform) {
 	return platform !== 'win32';
 }
 
-module.exports = { hasPlatformAsset, stateDir, runtimeSearchDirs, studioTagPattern, studioDownloadLabel, bundledInApp, canInstallRuntimeByScript };
+module.exports = { hasPlatformAsset, stateDir, runtimeSearchDirs, studioTagPattern, studioDownloadLabel, bundledInApp, outerApp, canInstallRuntimeByScript };

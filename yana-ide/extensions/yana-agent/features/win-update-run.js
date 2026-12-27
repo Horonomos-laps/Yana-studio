@@ -160,4 +160,4 @@ async function offer(release, current, lang) {
 	}
 }
 
-module.exports = { offer };
+module.exports = { offer, words, readSignature };
