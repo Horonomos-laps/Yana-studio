@@ -45,6 +45,8 @@ iconutil -c icns "$work/icon.iconset" -o "$app/Contents/Resources/${icon%.icns}.
 
 plutil -replace yanaStudioVersion -string "$version" "$app/Contents/Resources/app/product.json"
 "$plist_buddy" -c "Set :CFBundleShortVersionString $version" "$app/Contents/Info.plist"
+# Without this text macOS refuses commands in the Studio terminal that control other apps (error -1743) and never asks.
+plutil -replace NSAppleEventsUsageDescription -string "An app or command running in Yana Studio wants to control another app." "$app/Contents/Info.plist"
 codesign --force --deep --sign - "$app"
 codesign --verify --deep --strict "$app"
 

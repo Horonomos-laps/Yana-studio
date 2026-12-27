@@ -91,6 +91,8 @@ if [[ -n "$studio" ]]; then
 	# yanaStudioVersion). product.json "version" stays the Code-OSS base: extensions check it for compatibility.
 	plutil -replace yanaStudioVersion -string "$version" "$nested/Contents/Resources/app/product.json"
 	"$plist_buddy" -c "Set :CFBundleShortVersionString $version" "$nested/Contents/Info.plist"
+	# Without this text macOS refuses commands in the Studio terminal that control other apps (error -1743) and never asks.
+	plutil -replace NSAppleEventsUsageDescription -string "An app or command running in Yana Studio wants to control another app." "$nested/Contents/Info.plist"
 	# Inside out: the nested app is sealed first, then the outer seal covers it.
 	codesign --force --deep --sign - "$app/Contents/Applications/Yana Studio.app"
 fi
