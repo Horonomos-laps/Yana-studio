@@ -113,6 +113,12 @@ const ACTIONS = {
 	},
 	accountSignIn: () => vscode.commands.executeCommand('yana.account.signIn'),
 	accountSignOut: () => vscode.commands.executeCommand('yana.account.signOut'),
+	openAccountPage: msg => {
+		profileOpened = true;
+		return require('./account').openPage(String(msg.section));
+	},
+	checkUpdates: async () => { await require('./updates').lookUpStudio(); },
+	getUpdate: () => require('./updates').getUpdate(),
 	copy: msg => vscode.env.clipboard.writeText(String(msg.text || '').slice(0, 2000)),
 	fillTerminal: msg => fillTerminal(String(msg.command || '')),
 	openToolTerminal: msg => openToolTerminal(String(msg.command || '')),
@@ -125,6 +131,8 @@ const ACTIONS = {
 	openShortcuts: () => vscode.commands.executeCommand('workbench.action.openGlobalKeybindings', 'yana'),
 	provideFeedback: () => vscode.env.openExternal(vscode.Uri.parse('https://github.com/Horonomos-laps/Yana-AI/issues')),
 };
+
+let profileOpened = false; // đã sang trang chủ: khi quay lại thì lấy hồ sơ mới
 
 async function onMessage(context, msg) {
 	if (msg?.type === 'ready') {
@@ -205,6 +213,11 @@ function activate(context) {
 			if (event.affectsConfiguration('yana') || event.affectsConfiguration('workbench.colorTheme')) {
 				refresh();
 			}
+		}),
+		vscode.window.onDidChangeWindowState(state => {
+			if (!state.focused || !profileOpened) return;
+			profileOpened = false;
+			require('./account').updateProfile();
 		}),
 		context.secrets.onDidChange(refresh),
 		require('./shared-keys').onDidChange(refresh),

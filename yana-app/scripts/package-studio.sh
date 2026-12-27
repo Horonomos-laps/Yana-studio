@@ -3,7 +3,9 @@
 # Usage: STUDIO_APP=/path/to/Yana\ Studio.app scripts/package-studio.sh <version>   after scripts/package.sh <version>
 # Publish it on its own release, ide-v<version>, never on app-v<version> and never marked "latest": Yana.app takes
 # the first .dmg/.zip of an app-v release, and its update feed is read from the latest release.
-# This edition tells people about a new ide-v release (yana-agent/features/updates.js); it does not replace itself.
+# This edition updates itself (yana-agent/features/mac-update.js) and only takes a .zip with a matching <zip>.sig, so
+# upload all three files: .dmg, .zip and .zip.sig. The signature uses the release key of the Yana app updates, from this
+# Mac's Keychain (see appcast.sh); SPARKLE_KEY_FILE=/path uses a key file instead (trials with a throwaway key).
 set -euo pipefail
 IFS=$'\n\t'
 
@@ -46,8 +48,19 @@ plutil -replace yanaStudioVersion -string "$version" "$app/Contents/Resources/ap
 codesign --force --deep --sign - "$app"
 codesign --verify --deep --strict "$app"
 
-rm -f "$dist/$name.zip" "$dist/$name.dmg"
+rm -f "$dist/$name.zip" "$dist/$name.zip.sig" "$dist/$name.dmg"
 ditto -c -k --keepParent "$app" "$dist/$name.zip"
+
+# What is signed is this short text, not the zip itself: the update can check it before the big download.
+sign_tool="$here/.build/artifacts/sparkle/Sparkle/bin/sign_update"
+[[ -x "$sign_tool" ]] || { echo "sign_update is missing: $sign_tool" >&2; exit 2; }
+sha="$(shasum -a 256 "$dist/$name.zip" | cut -d' ' -f1)"
+printf 'yana-update-v1\n%s\n%s\n' "$name.zip" "$sha" > "$work/signed.txt"
+key_args=()
+if [[ -n "${SPARKLE_KEY_FILE:-}" ]]; then key_args=(--ed-key-file "$SPARKLE_KEY_FILE"); fi
+"$sign_tool" ${key_args[@]+"${key_args[@]}"} -p "$work/signed.txt" > "$dist/$name.zip.sig"
+if [[ -z "${SPARKLE_KEY_FILE:-}" ]]; then node "$here/scripts/check-studio-signature.cjs" "$dist/$name.zip"; fi
+
 if [[ -n "${SKIP_DMG:-}" ]]; then
 	echo "built $dist/$name.zip"
 	exit 0

@@ -8,7 +8,13 @@
 	const TAB_I18N = {
 		vi: {
 			accountCardTitle: 'Tài khoản & Không gian làm việc',
-			accountName: 'Tài khoản Horonomos', accountNone: 'Chưa đăng nhập.', accountIn: 'Đăng nhập', accountOut: 'Đăng xuất',
+			updTitle: 'Phiên bản & cập nhật', updSub: 'Kiểm tra bản Yana mới ngay trong IDE.', updNever: 'Chưa kiểm tra lần nào từ khi mở IDE.', updLatest: 'Đang ở bản mới nhất.', updFailed: 'Không kiểm tra được. Kiểm tra mạng rồi thử lại.', updNewer: 'Đã có bản mới: v{0}.', updInApp: 'Studio được cập nhật cùng app Yana: mở app Yana và chọn Kiểm tra bản mới.', updCheck: 'Kiểm tra ngay', updOpenApp: 'Mở app Yana', updDownload: 'Cập nhật ngay', updBusy: 'Đang kiểm tra…',
+			profileTitle: 'Hồ sơ cá nhân', profileSub: 'Hồ sơ này dùng chung với trang chủ Yana. Sửa trên trang chủ, quay lại đây sẽ thấy ngay.', profileNone: 'Đăng nhập để xem hồ sơ của bạn.',
+			verified: 'Email đã xác minh', unverified: 'Email chưa xác minh', openSite: 'Mở trang chủ', profileEdit: 'Sửa hồ sơ',
+			pInfo: 'Thông tin cá nhân', pInfoSub: 'Tên, biệt danh, ảnh đại diện và email.', pSignin: 'Cách đăng nhập', pSigninSub: 'Mật khẩu, GitHub và passkey.',
+			pDevices: 'Thiết bị', pDevicesSub: 'Xem nơi đang đăng nhập và đăng xuất từ xa.', pActivity: 'Hoạt động', pActivitySub: 'Các lần đăng nhập và thay đổi gần đây.',
+			pData: 'Dữ liệu của bạn', pDataSub: 'Tải dữ liệu tài khoản hoặc xoá tài khoản.',
+			accountNone: 'Chưa đăng nhập.', accountIn: 'Đăng nhập', accountOut: 'Đăng xuất',
 			accountCardSub: 'Yana Studio hoạt động ở chế độ cục bộ ưu tiên (local-first) với zero telemetry. Tài khoản chỉ dùng để đăng nhập.',
 			workspaceIdentity: 'Danh tính không gian làm việc',
 			workspaceIdentitySub: 'Nhà phát triển cục bộ (không theo dõi đám mây)',
@@ -161,7 +167,13 @@
 		},
 		ko: {
 			accountCardTitle: '계정 및 작업 영역 신원',
-			accountName: 'Horonomos 계정', accountNone: '로그인하지 않았습니다.', accountIn: '로그인', accountOut: '로그아웃',
+			updTitle: '버전 및 업데이트', updSub: 'IDE에서 바로 새 Yana 버전을 확인합니다.', updNever: 'IDE를 연 뒤 아직 확인하지 않았습니다.', updLatest: '최신 버전입니다.', updFailed: '확인하지 못했습니다. 네트워크를 확인한 뒤 다시 시도하세요.', updNewer: '새 버전이 있습니다: v{0}.', updInApp: 'Studio는 Yana 앱과 함께 업데이트됩니다. Yana 앱에서 업데이트 확인을 선택하세요.', updCheck: '지금 확인', updOpenApp: 'Yana 앱 열기', updDownload: '지금 업데이트', updBusy: '확인 중…',
+			profileTitle: '내 프로필', profileSub: 'Yana 홈페이지와 같은 프로필입니다. 홈페이지에서 수정하고 돌아오면 바로 반영됩니다.', profileNone: '로그인하면 프로필을 볼 수 있습니다.',
+			verified: '이메일 인증됨', unverified: '이메일 미인증', openSite: '홈페이지 열기', profileEdit: '프로필 수정',
+			pInfo: '개인 정보', pInfoSub: '이름, 별명, 사진, 이메일.', pSignin: '로그인 방법', pSigninSub: '비밀번호, GitHub, 패스키.',
+			pDevices: '기기', pDevicesSub: '로그인된 기기를 확인하고 원격으로 로그아웃합니다.', pActivity: '활동', pActivitySub: '최근 로그인 및 변경 내역.',
+			pData: '내 데이터', pDataSub: '계정 데이터를 내려받거나 계정을 삭제합니다.',
+			accountNone: '로그인하지 않았습니다.', accountIn: '로그인', accountOut: '로그아웃',
 			accountCardSub: 'Yana Studio는 원격 측정 없이 로컬 우선 모드로 작동합니다. 계정은 로그인에만 사용됩니다.',
 			workspaceIdentity: '작업 영역 신원',
 			workspaceIdentitySub: '로컬 개발자 (클라우드 추적 또는 강제 로그인 없음)',
@@ -310,7 +322,13 @@
 		},
 		en: {
 			accountCardTitle: 'Account & Workspace Identity',
-			accountName: 'Horonomos account', accountNone: 'Not signed in.', accountIn: 'Sign In', accountOut: 'Sign Out',
+			updTitle: 'Version & updates', updSub: 'Check for a new Yana version right here.', updNever: 'Not checked since the IDE was opened.', updLatest: 'You have the newest version.', updFailed: 'Could not check. Check your connection and try again.', updNewer: 'A new version is available: v{0}.', updInApp: 'Studio is updated together with the Yana app: open Yana and choose Check for updates.', updCheck: 'Check now', updOpenApp: 'Open Yana', updDownload: 'Update now', updBusy: 'Checking…',
+			profileTitle: 'Your profile', profileSub: 'The same profile as on the Yana website. Edit it there and it shows here when you come back.', profileNone: 'Sign in to see your profile.',
+			verified: 'Email verified', unverified: 'Email not verified', openSite: 'Open website', profileEdit: 'Edit profile',
+			pInfo: 'Personal info', pInfoSub: 'Name, nickname, picture and email.', pSignin: 'Ways to sign in', pSigninSub: 'Password, GitHub and passkeys.',
+			pDevices: 'Devices', pDevicesSub: 'See where you are signed in and sign out remotely.', pActivity: 'Activity', pActivitySub: 'Recent sign-ins and changes.',
+			pData: 'Your data', pDataSub: 'Download your account data or delete the account.',
+			accountNone: 'Not signed in.', accountIn: 'Sign In', accountOut: 'Sign Out',
 			accountCardSub: 'Yana Studio operates in local-first mode with zero telemetry. The account is only used to sign in.',
 			workspaceIdentity: 'Workspace Identity',
 			workspaceIdentitySub: 'Local Developer (no cloud tracking)',
@@ -489,24 +507,37 @@
 		return node;
 	}
 
+	function profileCard(user) {
+		const node = card(tr('profileTitle'), tr('profileSub'));
+		if (!user) {
+			node.append(list([item(tr('accountNone'), tr('profileNone'), button(tr('accountIn'), 'primary', () => request('accountSignIn', {})))]));
+			return node;
+		}
+		const go = section => () => request('openAccountPage', { section });
+		const head = el('div', 'profile-head');
+		const text = el('div', 'profile-text');
+		text.append(el('div', 'profile-name', user.name || user.email), el('div', 'muted', user.email));
+		if (typeof user.verified === 'boolean') text.append(badge(tr(user.verified ? 'verified' : 'unverified'), user.verified ? 'ok' : ''));
+		const actions = el('div', 'row');
+		actions.append(button(tr('profileEdit'), 'primary', go('info')), button(tr('accountOut'), '', () => request('accountSignOut', {})));
+		head.append(el('div', 'profile-avatar', [...(user.name || user.email)][0].toUpperCase()), text, actions);
+		node.append(head, list(['Info', 'Signin', 'Devices', 'Activity', 'Data'].map(name =>
+			item(tr(`p${name}`), tr(`p${name}Sub`), button(tr('openSite'), '', go(name.toLowerCase()))))));
+		return node;
+	}
+
 	tabs.account = data => {
 		const node = card(tr('accountCardTitle'), tr('accountCardSub'));
 		const curLang = data.language || window.YanaUI.currentLang || 'en';
 		const langName = curLang === 'vi' ? 'Tiếng Việt 🇻🇳' : curLang === 'ko' ? '한국어 🇰🇷' : 'English 🇺🇸';
 
-		const user = data.user;
-		const accountButton = user
-			? button(tr('accountOut'), '', () => request('accountSignOut', {}))
-			: button(tr('accountIn'), 'primary', () => request('accountSignIn', {}));
-		const accountText = user ? [user.name, user.email].filter(Boolean).join(' · ') : tr('accountNone');
 		node.append(list([
-			item(tr('accountName'), accountText, accountButton),
 			item(tr('workspaceIdentity'), tr('workspaceIdentitySub'), badge(tr('localPrivate'), 'ok')),
 			item(tr('credentialVault'), tr('credentialVaultSub'), button(tr('manageKeys'), '', () => window.YanaUI.select('models'))),
 			item(tr('displayLang'), `${tr('current')} ${langName}`, button(tr('changeLang'), '', () => window.YanaUI.select('general'))),
 			item(tr('activeWorkspace'), data.workspaces?.length ? (data.workspaces[0].name || data.workspaces[0].path) : tr('singleFile'), badge(data.workspaces?.[0]?.isTrusted ? tr('trusted') : tr('active'), 'ok')),
 		]));
-		return node;
+		return [profileCard(data.user), node];
 	};
 
 	tabs.appearance = data => {
@@ -883,6 +914,23 @@
 		return [rulesCard, skillsCard, instructionsCard];
 	};
 
+	function updatesCard(info) {
+		const { load } = window.YanaUI;
+		const node = card(tr('updTitle'), tr('updSub'), badge(info.studio ? `v${info.studio}` : '?', info.last?.state === 'latest' ? 'ok' : ''));
+		const newer = info.last?.state === 'newer';
+		const text = newer ? tr('updNewer', info.last.latest) : tr({ latest: 'updLatest', failed: 'updFailed' }[info.last?.state] || 'updNever');
+		const actions = el('div', 'row');
+		if (newer) actions.append(button(tr(info.bundled ? 'updOpenApp' : 'updDownload'), 'primary', () => request('getUpdate', {})));
+		const check = button(tr('updCheck'), newer ? '' : 'primary', () => {
+			check.disabled = true;
+			check.textContent = tr('updBusy');
+			return request('checkUpdates', {}).finally(() => load('general'));
+		});
+		actions.append(check);
+		node.append(list([item(text, newer && info.bundled ? tr('updInApp') : `Yana Studio v${info.studio || '?'} · yana-rt ${info.runtime ? `v${info.runtime}` : '–'}`, actions)]));
+		return node;
+	}
+
 	tabs.general = data => {
 		const save = (section, key, val) => request('updateSetting', { section, key, value: val });
 		const curLang = data.language || window.YanaUI.currentLang || 'en';
@@ -923,7 +971,7 @@
 			item(tr('confirmDelete'), tr('confirmDeleteSub'), window.YanaUI.toggle(data.confirmDelete, val => save('explorer', 'confirmDelete', val))),
 			item(tr('telemetry'), tr('telemetrySub'), badge(data.telemetryLevel || 'off', 'ok')),
 		]));
-		return [langCard, node];
+		return data.updates ? [updatesCard(data.updates), langCard, node] : [langCard, node];
 	};
 
 	tabs.browser = data => {

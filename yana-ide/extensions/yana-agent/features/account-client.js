@@ -121,14 +121,19 @@ async function signIn({ base = DEFAULT_BASE, openBrowser, signal, page = () => '
 		const tokens = tokensOf(await call(base, '/oauth/token', {
 			body: { grant_type: 'authorization_code', client_id: CLIENT_ID, code, code_verifier: verifier, redirect_uri: waiting.redirectUri },
 		}));
-		const user = await call(base, '/oauth/userinfo', { token: tokens.accessToken });
-		if (typeof user?.sub !== 'string' || !user.sub || typeof user.email !== 'string') throw new AccountError('bad_response');
-		return { ...tokens, user: { id: user.sub, email: user.email, name: typeof user.name === 'string' ? user.name : '' } };
+		return { ...tokens, user: await profile({ base, token: tokens.accessToken }) };
 	} finally {
 		clearTimeout(timer);
 		signal?.removeEventListener('abort', abort);
 		waiting.close();
 	}
+}
+
+/** Hồ sơ hiện tại trên máy chủ: tên và email có thể vừa đổi trên trang chủ. */
+async function profile({ base = DEFAULT_BASE, token }) {
+	const user = await call(base, '/oauth/userinfo', { token });
+	if (typeof user?.sub !== 'string' || !user.sub || typeof user.email !== 'string') throw new AccountError('bad_response');
+	return { id: user.sub, email: user.email, name: typeof user.name === 'string' ? user.name : '', verified: user.email_verified === true };
 }
 
 async function refresh({ base = DEFAULT_BASE, refreshToken }) {
@@ -141,4 +146,4 @@ async function revoke({ base = DEFAULT_BASE, token }) {
 
 const needsRefresh = (stored, now = Date.now()) => !(stored.expiresAt - now > REFRESH_MARGIN_MS);
 
-module.exports = { AccountError, DEFAULT_BASE, signIn, refresh, revoke, needsRefresh, challengeOf };
+module.exports = { AccountError, DEFAULT_BASE, signIn, profile, refresh, revoke, needsRefresh, challengeOf };

@@ -115,6 +115,18 @@ async function promptTests() {
 	fakeVscode.env.appRoot = '/Applications/Yana.app/Contents/Applications/Yana Studio.app/Contents/Resources/app';
 	prompts = 0;
 	check('bundled in Yana.app, 1.0.0 vs ide-v1.7.0: no prompt', (await updates.checkStudioUpdate(true, t)) === false && prompts === 0);
+	// Asked by hand, the Studio inside Yana.app does tell about a newer app-v release and points to the Yana app.
+	const realRead = fs.readFileSync, realFetch = globalThis.fetch;
+	fs.readFileSync = (file, ...rest) => String(file).endsWith('product.json') ? '{"yanaStudioVersion":"1.1.3"}' : realRead(file, ...rest);
+	globalThis.fetch = async () => ({ ok: true, json: async () => [{ tag_name: 'ide-v1.9.0' }, { tag_name: 'app-v1.1.4' }] });
+	const asked = { ...t, appFound: (next, now) => `${next} ${now}`, btnOpenApp: 'open' };
+	check('bundled, at start: silent', (await updates.checkStudioUpdate(true, asked)) === false && prompts === 0);
+	check('bundled, asked by hand: prompt', (await updates.checkStudioUpdate(false, asked)) === true && prompts === 1);
+	check('bundled: the card shows the app version', (await updates.status()).last.latest === '1.1.4' && (await updates.status()).last.state === 'newer');
+	globalThis.fetch = async () => { throw new Error('offline'); };
+	await updates.lookUpStudio();
+	check('offline is not "newest"', (await updates.status()).last.state === 'failed');
+	fs.readFileSync = realRead; globalThis.fetch = realFetch;
 	fakeVscode.env.appRoot = appRoot;
 	prompts = 0;
 	check('standalone 1.0.0 vs ide-v1.7.0: prompt', (await updates.checkStudioUpdate(true, t)) === true && prompts === 1);

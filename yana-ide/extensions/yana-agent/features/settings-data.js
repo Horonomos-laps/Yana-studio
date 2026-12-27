@@ -148,6 +148,7 @@ async function generalTab() {
 		autoSave: cfgFiles.get('autoSave', 'off'),
 		confirmDelete: cfgExplorer.get('confirmDelete', true),
 		telemetryLevel: cfgTelemetry.get('telemetryLevel', 'off'),
+		updates: await require('./updates').status?.(), // not in the browser edition
 	};
 }
 
@@ -225,7 +226,7 @@ async function load(tab, context) {
 	const lang = getActiveLanguage();
 	let result = {};
 	switch (tab) {
-		case 'account': result = { user: await require('./account').current(), language: lang, machine: vscode.env.appName, workspaces: getWorkspaces() }; break;
+		case 'account': require('./account').updateProfile(); result = { user: await require('./account').current(), language: lang, machine: vscode.env.appName, workspaces: getWorkspaces() }; break;
 		case 'general': result = await generalTab(); break;
 		case 'appearance': result = await themeTab(); break;
 		case 'wallpaper': result = wallpaper.data(); break;
