@@ -38,7 +38,7 @@ function open(context, { preserveFocus = false } = {}) {
 	}
 	const media = vscode.Uri.joinPath(context.extensionUri, 'media');
 	panel = vscode.window.createWebviewPanel(VIEW_TYPE, 'Yana Guide', { viewColumn: vscode.ViewColumn.Active, preserveFocus }, { enableScripts: true, localResourceRoots: [media] });
-	panel.iconPath = vscode.Uri.joinPath(media, 'yana.svg');
+	panel.iconPath = vscode.Uri.joinPath(media, 'yana-emblem.svg');
 	panel.webview.html = require('./effects').dress(html(panel.webview, media), panel.webview, media);
 	panel.webview.onDidReceiveMessage(message => {
 		if (message?.type !== 'ready') return;
@@ -59,6 +59,8 @@ function activate(context) {
 	context.subscriptions.push(vscode.commands.registerCommand('yana.guide.open', () => open(context)));
 	if (context.globalState.get(SEEN_KEY)) return;
 	if (!vscode.workspace.getConfiguration('yana').get('guide.autoOpen', true)) return; // người dùng đã tắt
+	// Lần mở đầu đã có màn hình chào (chọn ngôn ngữ, đăng nhập): không mở sách đè lên, để lần khởi động sau.
+	if (!context.globalState.get(require('./onboarding').ONBOARDING_COMPLETED_KEY)) return;
 	// Chỉ một lần trong đời cài đặt này: đánh dấu ngay để lần khởi động sau không mở lại, dù người dùng đóng tab.
 	const timer = setTimeout(() => {
 		context.globalState.update(SEEN_KEY, true);

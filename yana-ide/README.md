@@ -49,13 +49,13 @@ yana-ide/  (một mã nguồn)
 
 ```bash
 # 1. Lấy upstream đúng commit trong upstream.lock, đặt ngoài repo Yana
-git clone --depth 1 --branch 1.141.0 https://github.com/microsoft/vscode.git ~/yana-ide-upstream/vscode
+git clone --depth 1 --branch 1.151.1 https://github.com/microsoft/vscode.git ~/yana-ide-upstream/vscode
 
 # 2. Dùng Node đúng major trong upstream.lock (24.x)
 export PATH="$HOME/yana-ide-upstream/node/bin:$PATH"
 
 # 3. Cài và áp phần Yana
-cd ~/yana-ide-upstream/vscode && npm ci
+cd ~/yana-ide-upstream/vscode && corepack pnpm install --frozen-lockfile   # từ 1.151 VS Code dùng pnpm, không còn npm ci
 /path/to/Yana-studio/yana-ide/scripts/prepare.sh ~/yana-ide-upstream/vscode
 
 # 4. Build và mở. Dùng compile-client, không dùng `npm run compile`:
@@ -71,4 +71,4 @@ npm run compile-client
 - Không dùng tên và logo "Visual Studio Code".
 - Bản phát hành macOS được ký ad-hoc và chưa được Apple notarize. Bản Windows chưa có chữ ký số.
 - Bản Windows chưa chạy thử trên máy Windows thật, và workflow chưa từng ra được file zip: đến ngày 2026-12-07 nó đã chạy hơn mười lần, mỗi lần dừng ở một bước dựng khác. Bộ cập nhật mới được test phần logic trên macOS.
-- Bản Windows tạm dừng cho tới khi có máy Windows x64 thật để thử từng bước. Các bản sửa mới nhất của workflow nằm ở nhánh `fix/windows-crlf`; `main` chỉ có phần đầu (PR #87).
+- Bản Windows tạm dừng cho tới khi có máy Windows x64 thật để thử từng bước. Các bản sửa mới nhất của workflow nằm ở nhánh `fix/windows-crlf`; `main` chỉ có phần đầu (PR #87). Workflow này vẫn viết cho VS Code 1.141 (`npm ci`), chưa chuyển sang 1.151 (pnpm).

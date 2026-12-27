@@ -77,7 +77,15 @@ echo "Xong. Quay lại app Yana và bấm Kiểm tra lại."
 const ACTIONS = {
 	'install-runtime': runInstallRuntime,
 	'open-models': openModels,
+	'sign-in': signIn,
 };
+
+// Yana Suite vừa đăng nhập Horonomos bằng trình duyệt: IDE xin phiên riêng của mình. Trình duyệt đã đăng nhập sẵn
+// nên không phải nhập lại mật khẩu, và không token nào đi qua file yêu cầu.
+async function signIn() {
+	const { current } = require('./account');
+	if (!await current()) await vscode.commands.executeCommand('yana.account.signIn');
+}
 
 // Mở trang Mô hình trong cài đặt Yana, nơi cấu hình máy chủ chạy trên máy.
 function openModels() {

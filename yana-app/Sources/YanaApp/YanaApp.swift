@@ -370,7 +370,7 @@ struct YanaApp: App {
 	}
 
 	var body: some Scene {
-		WindowGroup("Yana") { RootView() }
+		WindowGroup("Yana") { SignInGate { RootView() } }
 			.windowStyle(.hiddenTitleBar)
 			.commands { YanaCommands() }
 	}

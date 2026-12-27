@@ -32,5 +32,11 @@
 	],
 	"configurationDefaults": {
 		"workbench.colorTheme": "Yana Light"
+	},
+	"extensionEnabledApiProposals": {
+		"jeanp413.open-remote-ssh": [
+			"resolvers",
+			"contribViewsRemote"
+		]
 	}
 }

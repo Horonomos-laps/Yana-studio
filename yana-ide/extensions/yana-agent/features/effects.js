@@ -2,16 +2,46 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // The effect switches (Settings > Appearance > Effects). Saver mode overrides all of them.
 
+const { EventEmitter } = require('node:events');
 const vscode = require('vscode');
+const settings = require('./effect-options');
+
+const changes = new EventEmitter(); // 'change' fires when the options changed for a reason other than a setting
+let onBattery = false;
+
+const reader = () => {
+	const cfg = vscode.workspace.getConfiguration('yana');
+	return (key, fallback) => cfg.get(key, fallback);
+};
 
 function options() {
-	const cfg = vscode.workspace.getConfiguration('yana');
-	const saver = cfg.get('effects.saver', false);
-	const on = name => !saver && cfg.get(`effects.${name}`, true);
-	const accent = cfg.get('effects.accent', 'cobalt');
-	const pick = (key, allowed, fallback) => { const value = cfg.get(key, fallback); return allowed.includes(value) ? value : fallback; };
-	return { saver, companionSpecies: cfg.get('companion.species', 'rabbit') === 'crab' ? 'crab' : 'rabbit', rim: cfg.get('effects.rim', true) !== false, radius: pick('look.radius', ['sharp', 'default', 'round'], 'default'), codeFont: pick('look.codeFont', ['editor', 'system', 'sf-mono', 'jetbrains', 'fira'], 'editor'), ligatures: cfg.get('look.ligatures', false) === true, glowStrength: pick('effects.glowStrength', ['low', 'normal', 'high'], 'normal'), motion: saver ? 'off' : pick('effects.motion', ['full', 'calm', 'off'], 'full'), accent: ['cobalt', 'amber', 'mono', 'iris', 'follow'].includes(accent) ? accent : 'cobalt', glow: on('glow'), characters: on('characters'), ripples: on('ripples'), wordmark: on('wordmark'), companion: !saver && cfg.get('companion', true) };
+	const get = reader();
+	const pick = (key, allowed, fallback) => { const value = get(key, fallback); return allowed.includes(value) ? value : fallback; };
+	return {
+		...settings.read(get, onBattery),
+		radius: pick('look.radius', ['sharp', 'default', 'round'], 'default'),
+		codeFont: pick('look.codeFont', ['editor', 'system', 'sf-mono', 'jetbrains', 'fira'], 'editor'),
+		ligatures: get('look.ligatures', false) === true,
+	};
 }
+
+/** The workbench reports the power source; it only matters when automatic saver is on. */
+function setOnBattery(value) {
+	if (typeof value !== 'boolean' || value === onBattery) return;
+	onBattery = value;
+	if (settings.raw(reader()).autoSaver) changes.emit('change');
+}
+
+// Writes only what differs, because every write makes all Yana pages refresh.
+async function write(entries) {
+	const cfg = vscode.workspace.getConfiguration('yana');
+	for (const [key, value] of entries) {
+		if (cfg.inspect(key)?.globalValue !== value) await cfg.update(key, value, vscode.ConfigurationTarget.Global);
+	}
+}
+
+const applyPreset = name => write(settings.presetChanges(name));
+const reset = group => write(settings.resetChanges(group));
 
 const escapeAttribute = text => String(text).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
 
@@ -37,4 +67,4 @@ function dress(html, webview, media) {
 	}
 }
 
-module.exports = { options, dress };
+module.exports = { options, dress, changes, setOnBattery, applyPreset, reset, raw: () => settings.raw(reader()), limits: settings.NUMBERS };

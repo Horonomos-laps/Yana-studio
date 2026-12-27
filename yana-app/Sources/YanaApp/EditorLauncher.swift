@@ -17,7 +17,7 @@ final class EditorLauncher: ObservableObject {
 	@Published private(set) var status: Status = .idle
 
 	private static let installed = URL(fileURLWithPath: "/Applications/Yana Studio.app")
-	private var stateDir: URL {
+	private static var stateDir: URL {
 		FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Library/Application Support/YanaApp")
 	}
 
@@ -66,10 +66,15 @@ final class EditorLauncher: ObservableObject {
 	// Asks Yana Studio to run a named job in its terminal, opening it on `folder` if needed.
 	func request(action: String, folder: String) throws {
 		guard appURL != nil else { throw LauncherError.notFound }
+		try Self.leaveRequest(action: action)
+		open(folder: folder)
+	}
+
+	// Leaves the request without opening Yana Studio: it is picked up now if Studio runs, else when it next opens.
+	static func leaveRequest(action: String) throws {
 		try FileManager.default.createDirectory(at: stateDir, withIntermediateDirectories: true)
 		let body = try JSONSerialization.data(withJSONObject: ["action": action])
 		try body.write(to: stateDir.appendingPathComponent("ide-request.json"), options: .atomic)
-		open(folder: folder)
 	}
 
 	// Opens Yana Studio on its Models page, where a local server is set up. A failure shows in `status`.

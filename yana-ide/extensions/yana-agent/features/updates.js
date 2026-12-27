@@ -1,6 +1,6 @@
 'use strict';
 // Quản lý kiểm tra và cập nhật TÁCH BIỆT giữa:
-// 1. Yana Studio: Ứng dụng Desktop IDE (phiên bản đọc từ product.json "yanaStudioVersion", tag studio-v*)
+// 1. Yana Studio: Ứng dụng Desktop IDE (phiên bản đọc từ product.json "yanaStudioVersion", tag ide-v*)
 // 2. Yana Runtime: Binary lõi yana-rt (phiên bản crates.io hoặc git tag rt-v*)
 // Hai bản phát hành song song, hoàn toàn độc lập, không gộp chung thông báo.
 
@@ -25,6 +25,8 @@ function studioCurrentVersion() {
 		return null;
 	}
 }
+// Yana Studio alone is published in the Yana-studio repository (ide-v tags, next to the app's own app-v ones).
+const STUDIO_RELEASES_API = 'https://api.github.com/repos/Horonomos-laps/Yana-studio/releases?per_page=30';
 const GITHUB_RELEASES_API = 'https://api.github.com/repos/Horonomos-laps/Yana-AI/releases?per_page=15';
 const CRATES_IO_YANA_RT_API = 'https://crates.io/api/v1/crates/yana-rt';
 
@@ -62,7 +64,7 @@ function getI18n(lang) {
 		return {
 			checking: 'Đang kiểm tra cập nhật cho Yana Studio và Yana Runtime (yana-rt)...',
 			allUpToDate: (sVer, rtVer) => `Yana Studio (v${sVer}) và Yana Runtime (v${rtVer || '?'}) đều đang ở phiên bản mới nhất.`,
-			studioFound: (newVer, curVer) => `Đã có bản phát hành mới cho Yana Studio: studio-v${newVer} (bản đang chạy: v${curVer})!`,
+			studioFound: (newVer, curVer) => `Đã có bản phát hành mới cho Yana Studio: v${newVer} (bản đang chạy: v${curVer})!`,
 			runtimeFound: (newVer, curVer) => `Đã có bản cập nhật lõi Yana Runtime mới: rt-v${newVer} (bản trên máy: v${curVer || 'chưa có'})!`,
 			btnDownloadStudio: 'Tải bản cài đặt (DMG / Installer)',
 			btnUpdateRuntime: 'Cập nhật lõi ngay',
@@ -79,7 +81,7 @@ function getI18n(lang) {
 		return {
 			checking: 'Yana Studio 및 Yana Runtime (yana-rt) 업데이트를 확인하는 중...',
 			allUpToDate: (sVer, rtVer) => `Yana Studio (v${sVer}) 및 Yana Runtime (v${rtVer || '?'}) 모두 최신 버전입니다.`,
-			studioFound: (newVer, curVer) => `Yana Studio 새 버전이 출시되었습니다: studio-v${newVer} (현재: v${curVer})!`,
+			studioFound: (newVer, curVer) => `Yana Studio 새 버전이 출시되었습니다: v${newVer} (현재: v${curVer})!`,
 			runtimeFound: (newVer, curVer) => `Yana Runtime 코어 새 업데이트가 있습니다: rt-v${newVer} (설치된 버전: v${curVer || '없음'})!`,
 			btnDownloadStudio: '설치 파일 다운로드 (DMG / Installer)',
 			btnUpdateRuntime: '코어 지금 업데이트',
@@ -95,7 +97,7 @@ function getI18n(lang) {
 	return {
 		checking: 'Checking for updates for Yana Studio and Yana Runtime (yana-rt)...',
 		allUpToDate: (sVer, rtVer) => `Yana Studio (v${sVer}) and Yana Runtime (v${rtVer || '?'}) are both up to date.`,
-		studioFound: (newVer, curVer) => `A new release of Yana Studio is available: studio-v${newVer} (running: v${curVer})!`,
+		studioFound: (newVer, curVer) => `A new release of Yana Studio is available: v${newVer} (running: v${curVer})!`,
 		runtimeFound: (newVer, curVer) => `A new Yana Runtime core update is available: rt-v${newVer} (installed: v${curVer || 'none'})!`,
 		btnDownloadStudio: require('./edition').studioDownloadLabel(process.platform),
 		btnUpdateRuntime: 'Update Core Now',
@@ -113,7 +115,7 @@ async function fetchLatestStudioRelease() {
 	try {
 		const controller = new AbortController();
 		const timer = setTimeout(() => controller.abort(), 6000);
-		const res = await fetch(GITHUB_RELEASES_API, {
+		const res = await fetch(STUDIO_RELEASES_API, {
 			signal: controller.signal,
 			headers: { 'User-Agent': 'Yana-Studio-Desktop' }
 		}).catch(() => null);
@@ -129,7 +131,7 @@ async function fetchLatestStudioRelease() {
 				return {
 					tag,
 					version: match[1],
-					url: r.html_url || `https://github.com/Horonomos-laps/Yana-AI/releases/tag/${tag}`,
+					url: r.html_url || `https://github.com/Horonomos-laps/Yana-studio/releases/tag/${tag}`,
 					body: r.body || '',
 					assets: r.assets || []
 				};
@@ -148,7 +150,7 @@ async function fetchLatestRuntimeVersion() {
 		const timer = setTimeout(() => controller.abort(), 6000);
 		const res = await fetch(CRATES_IO_YANA_RT_API, {
 			signal: controller.signal,
-			headers: { 'User-Agent': 'yana-ide (phamlongh230@gmail.com)' }
+			headers: { 'User-Agent': 'yana-ide (https://github.com/Horonomos-laps/Yana-studio)' }
 		}).catch(() => null);
 		clearTimeout(timer);
 		if (res && res.ok) {
@@ -197,7 +199,7 @@ async function fetchLatestRuntimeVersion() {
 }
 
 // Studio shipped inside Yana.app (Contents/Applications/Yana Studio.app) is updated together with Yana by
-// the Yana app's own app-v* check; a separate studio-v* prompt here would offer the wrong download.
+// the Yana app's own app-v* check; a separate ide-v* prompt here would offer the wrong download.
 function bundledInYanaApp() {
 	return require('./edition').bundledInApp(process.platform, vscode.env.appRoot);
 }

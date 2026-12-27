@@ -25,8 +25,28 @@
 		root.style.setProperty('--y-liga', fx.ligatures ? 'normal' : 'none');
 		root.dataset.motion = fx.motion || 'full';
 		root.dataset.rim = fx.rim === false ? 'off' : 'on';
+		root.dataset.rimAlways = fx.rimAlways ? 'on' : 'off';
+		root.dataset.rimPalette = fx.rimPalette || 'rainbow';
+		root.dataset.wordPalette = fx.wordmarkPalette || 'rainbow';
+		root.dataset.petSide = fx.companionSide || 'right';
+		root.dataset.petEnergy = fx.companionEnergy || 'normal';
+		root.style.setProperty('--fx-color', fx.color || '#5b8cff');
+		root.style.setProperty('--fx-word-speed', String(fx.wordmarkSpeed ?? 1));
+		root.style.setProperty('--fx-rim-speed', String(fx.rimSpeed ?? 1));
+		root.style.setProperty('--fx-rim-width', `${fx.rimWidth ?? 1.5}px`);
+		root.style.setProperty('--fx-pet-size', String((fx.companionSize ?? 100) / 100));
 	}
 	const HEIGHT_SHARE = 0.55;
+	const MAX_STEP_MS = 100; // after a pause the scene goes on from where it was
+	// Automatic saver: drawing that takes over half of the time between frames is halved in rate, twice at most.
+	const SLOW_SHARE = 0.5;
+	const SLOW_FRAMES = 20;
+	const MAX_SLOWDOWN = 4;
+
+	/** Milliseconds between frames: the user's own rate, or the one of the motion preset. */
+	function frameInterval(fx) {
+		return fx.frameRate ? 1000 / fx.frameRate : fx.motion === 'calm' ? CALM_FRAME_MS : FRAME_MS;
+	}
 
 	function create({ host, isEmpty, options = () => ({}), listen = host }) {
 		const core = window.__agCsRippleCore;
@@ -39,33 +59,40 @@
 		letters.className = 'glyph-field';
 		letters.setAttribute('aria-hidden', 'true');
 		let field, waves, grid = '', last = 0;
+		let scale = 1, letterClock = 0, glowClock = 0, slowdown = 1, slowFrames = 0;
 
 		// Their cell size; the grid is rebuilt only when it changes.
 		function drawLetters() {
 			const { cellWidth, cellHeight } = core.RIPPLE;
-			const columns = Math.ceil(host.clientWidth / cellWidth);
-			const rows = Math.ceil(host.clientHeight / cellHeight);
+			const fx = options();
+			scale = (fx.characterSize ?? 100) / 100;
+			const columns = Math.ceil(host.clientWidth / (cellWidth * scale));
+			const rows = Math.ceil(host.clientHeight / (cellHeight * scale));
 			if (!columns || !rows) return;
 			if (grid !== columns + 'x' + rows) {
 				grid = columns + 'x' + rows;
 				letters.width = columns * cellWidth;
 				letters.height = rows * cellHeight;
-				letters.style.width = letters.width + 'px';
-				letters.style.height = letters.height + 'px';
 				waves = core.createWaveField(columns, rows);
 				if (field) field.resize(columns, rows, waves, 1);
 				else field = core.createGlyphField(letters, columns, rows, waves, { force2D: true });
 			}
-			const now = performance.now();
-			waves.advance(Math.min(0.1, (now - (last || now)) / 1000));
-			last = now;
-			field.draw(now, dark() ? { dark: true, ink: [146, 148, 156], wave: [214, 218, 228], fontFamily: 'monospace' } : { dark: false, ink: [100, 110, 130], wave: [37, 99, 235], fontFamily: 'monospace' }, still());
+			letters.style.width = letters.width * scale + 'px';
+			letters.style.height = letters.height * scale + 'px';
+			letters.style.opacity = String((fx.characterOpacity ?? 100) / 100);
+			field.draw(letterClock, dark() ? { dark: true, ink: [146, 148, 156], wave: [214, 218, 228], fontFamily: 'monospace' } : { dark: false, ink: [100, 110, 130], wave: [37, 99, 235], fontFamily: 'monospace' }, still());
 		}
 
 		listen.addEventListener('pointermove', event => {
 			if (!waves || still() || !letters.isConnected || options().ripples === false || options().motion === 'calm') return;
 			const box = letters.getBoundingClientRect();
-			waves.disturb((event.clientX - box.left) / core.RIPPLE.cellWidth, (event.clientY - box.top) / core.RIPPLE.cellHeight, { wake: true });
+			const fx = options();
+			waves.disturb((event.clientX - box.left) / (core.RIPPLE.cellWidth * scale), (event.clientY - box.top) / (core.RIPPLE.cellHeight * scale), {
+				wake: true,
+				// The renderer picks these ranges itself; here they are scaled by the user's size and strength.
+				radiusScale: (0.78 + Math.random() * 0.92) * (fx.rippleSize ?? 100) / 100,
+				amplitudeScale: (0.78 + Math.random() * 0.72) * (fx.rippleStrength ?? 100) / 100,
+			});
 		}, { passive: true });
 
 		// The background is drawn for dark themes. A Yana wallpaper already paints its own scene (and makes the page
@@ -75,24 +102,54 @@
 
 		const dark = () => !document.body.classList.contains('vscode-light') && !document.body.classList.contains('vscode-high-contrast');
 		const still = () => matchMedia('(prefers-reduced-motion: reduce)').matches || document.body.classList.contains('vscode-reduce-motion') || options().motion === 'off';
-		const strength = () => GLOW_STRENGTH[options().glowStrength] ?? 1;
+		const strength = () => options().glowBrightness != null ? options().glowBrightness / 100 : GLOW_STRENGTH[options().glowStrength] ?? 1;
 
 		function size() {
 			const width = host.clientWidth;
-			const height = Math.round(host.clientHeight * HEIGHT_SHARE);
+			const height = Math.round(host.clientHeight * (options().glowHeight ?? HEIGHT_SHARE * 100) / 100);
 			canvas.style.height = height + 'px';
+			canvas.style.filter = options().glowHue ? `hue-rotate(${options().glowHue}deg)` : '';
 			glow.resize(width, height, 1);
+		}
+
+		// Each layer has its own clock, so a speed change never makes it jump.
+		function tick(fx) {
+			const now = performance.now();
+			const step = Math.min(MAX_STEP_MS, now - (last || now));
+			last = now;
+			letterClock += step * (fx.characterSpeed ?? 1);
+			glowClock += step * (fx.glowSpeed ?? 1);
+			waves?.advance(step / 1000 * (fx.rippleSpeed ?? 1));
+		}
+
+		function slowDown(fx, cost) {
+			if (!fx.autoSaver || slowdown >= MAX_SLOWDOWN) return;
+			slowFrames = cost > frameInterval(fx) * slowdown * SLOW_SHARE ? slowFrames + 1 : 0;
+			if (slowFrames < SLOW_FRAMES) return;
+			slowFrames = 0;
+			slowdown *= 2;
+			run(fx);
+		}
+
+		function run(fx) {
+			stop();
+			timer = setInterval(() => {
+				const started = performance.now();
+				frame();
+				slowDown(options(), performance.now() - started);
+			}, frameInterval(fx) * slowdown);
 		}
 
 		function frame() {
 			const fx = options();
+			tick(fx);
 			letters.hidden = fx.characters === false;
 			canvas.hidden = fx.glow === false;
 			if (!letters.hidden) drawLetters();
 			if (canvas.hidden) return;
 			size();
-			if (still()) glow.drawStaticSnapshot(performance.now(), { dark: dark(), strength: strength() });
-			else glow.draw(performance.now(), { dark: dark(), strength: strength() });
+			if (still()) glow.drawStaticSnapshot(glowClock, { dark: dark(), strength: strength() });
+			else glow.draw(glowClock, { dark: dark(), strength: strength() });
 		}
 
 		function stop() {
@@ -124,7 +181,8 @@
 				stop();
 				if (document.hidden) return;
 				frame();
-				if (!still()) timer = setInterval(frame, options().motion === 'calm' ? CALM_FRAME_MS : FRAME_MS);
+				if (!fx.autoSaver) slowdown = 1;
+				if (!still()) run(fx);
 			} catch (error) {
 				console.warn('horizon glow unavailable:', error.message);
 				stop();

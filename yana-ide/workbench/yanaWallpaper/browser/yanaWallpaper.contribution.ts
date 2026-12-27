@@ -9,42 +9,36 @@ import './media/yanaWallpaper.css';
 import { getWindow } from '../../../../base/browser/dom.js';
 import { Emitter } from '../../../../base/common/event.js';
 import { Disposable, toDisposable } from '../../../../base/common/lifecycle.js';
-import { CommandsRegistry } from '../../../../platform/commands/common/commands.js';
-import { localize } from '../../../../nls.js';
+import { CommandsRegistry, ICommandService } from '../../../../platform/commands/common/commands.js';
 import { IAccessibilityService } from '../../../../platform/accessibility/common/accessibility.js';
-import { ConfigurationScope, Extensions as ConfigurationExtensions, IConfigurationRegistry } from '../../../../platform/configuration/common/configurationRegistry.js';
 import { IConfigurationService } from '../../../../platform/configuration/common/configuration.js';
-import { Registry } from '../../../../platform/registry/common/platform.js';
 import { isHighContrast } from '../../../../platform/theme/common/theme.js';
 import { IThemeService } from '../../../../platform/theme/common/themeService.js';
 import { IWorkbenchContribution, registerWorkbenchContribution2, WorkbenchPhase } from '../../../common/contributions.js';
+import { IHostService } from '../../../services/host/browser/host.js';
 import { IWorkbenchLayoutService } from '../../../services/layout/browser/layoutService.js';
+import './actions.js';
+import { AUTO, CUSTOM, SECTION } from './configuration.js';
+import { areaVeils, DEFAULT_FRAME_RATE, DEFAULT_RENDER_QUALITY, FITS, FRAME_RATES, POSITIONS, readChoice, readNumber, RENDER_QUALITIES, WALLPAPER_AREAS, WALLPAPER_NUMBERS, wallpaperFilter } from './options.js';
 import { drawAsciiScene } from './scenes.js';
 import { resolveWallpaper, wallpaperColors } from './palette.js';
-import { IWallpaperTheme, WALLPAPER_THEMES } from './themes.js';
+import { IWallpaperTheme } from './themes.js';
 import { WallpaperMedia, wallpaperMediaKind } from './wallpaperMedia.js';
 
-const SECTION = 'yana.wallpaper';
-const AUTO = 'auto';
-const OFF = 'off';
-const CUSTOM = 'custom';
-const DEFAULT_VISIBILITY = 35;
-const MIN_VISIBILITY = 10;
-const MAX_VISIBILITY = 80;
-/** Khoảng 30 khung hình mỗi giây: đủ mượt cho cảnh vẽ bằng ký tự. */
-const FRAME_INTERVAL_MS = 33;
 /** Giới hạn bước thời gian để cảnh không nhảy sau khi cửa sổ bị treo. */
 const MAX_STEP_SECONDS = 0.1;
-/** Màn hình Retina không cần vẽ quá 1.5 lần, phần dư chỉ tốn CPU. */
-const MAX_PIXEL_RATIO = 1.5;
 /** Cảnh tăng nhịp nhanh khi agent bắt đầu và dịu xuống chậm hơn khi xong, để lượt ngắn không giật. */
 const ENERGY_RISE = 1.2;
 const ENERGY_FALL = 0.6;
-const ENERGY_SPEEDUP = 0.8;
-/** Gợn sóng khi một lượt xong kéo dài khoảng chừng này giây. */
-const PULSE_SECONDS = 1.8;
+/** Màn hình báo nhịp lệch vài phần nghìn giây; thiếu khoảng này thì 60 khung hình rớt còn 30. */
+const FRAME_TOLERANCE_MS = 2;
 /** Giá trị lớn hơn là lỗi của bên gọi, không phải số agent thật. */
 const MAX_RUNNING_AGENTS = 1000;
+
+/** Phần của Battery Status API mà hình nền dùng; TypeScript không khai báo sẵn. */
+interface IBattery extends EventTarget {
+	readonly charging: boolean;
+}
 
 // Extension yana-agent báo số lượt đang chạy qua lệnh nội bộ này.
 let runningAgents = 0;
@@ -57,60 +51,10 @@ CommandsRegistry.registerCommand('_yana.wallpaper.agents', (_accessor, count: un
 	}
 });
 
-Registry.as<IConfigurationRegistry>(ConfigurationExtensions.Configuration).registerConfiguration({
-	id: 'yanaWallpaper',
-	title: localize('yanaWallpaper', "Yana Wallpaper"),
-	type: 'object',
-	properties: {
-		'yana.wallpaper.theme': {
-			type: 'string',
-			enum: [AUTO, OFF, CUSTOM, ...WALLPAPER_THEMES.map(theme => theme.id)],
-			default: AUTO,
-			description: localize('yanaWallpaper.theme', "Animated wallpaper. 'auto' follows the light or dark colour theme. 'custom' shows the file in yana.wallpaper.file.")
-		},
-		'yana.wallpaper.file': {
-			type: 'string',
-			default: '',
-			// Chỉ cấp người dùng: một thư mục dự án không được chọn file trên máy để hiện.
-			scope: ConfigurationScope.APPLICATION,
-			description: localize('yanaWallpaper.file', "Your own picture (PNG, JPEG, WebP) or video (MP4) for the 'custom' wallpaper.")
-		},
-		'yana.wallpaper.visibility': {
-			type: 'number',
-			minimum: MIN_VISIBILITY,
-			maximum: MAX_VISIBILITY,
-			default: DEFAULT_VISIBILITY,
-			description: localize('yanaWallpaper.visibility', "How much of the wallpaper shows through the interface, in percent.")
-		},
-		'yana.wallpaper.glyphs': {
-			type: 'string',
-			enum: ['ascii', 'braille', 'blocks', 'katakana'],
-			default: 'ascii',
-			description: localize('yanaWallpaper.glyphs', "Character set used to draw the wallpaper.")
-		},
-		'yana.wallpaper.density': {
-			type: 'string',
-			enum: ['fine', 'normal', 'chunky'],
-			default: 'normal',
-			description: localize('yanaWallpaper.density', "Size of the character grid.")
-		},
-		'yana.wallpaper.recolor': {
-			type: 'boolean',
-			default: true,
-			description: localize('yanaWallpaper.recolor', "Colour the interface to match the scene.")
-		},
-		'yana.wallpaper.reactive': {
-			type: 'boolean',
-			default: true,
-			description: localize('yanaWallpaper.reactive', "Speed up while Yana agents run and ripple when one finishes.")
-		},
-		'yana.wallpaper.paused': {
-			type: 'boolean',
-			default: false,
-			description: localize('yanaWallpaper.paused', "Show the wallpaper as a still picture.")
-		}
-	}
-});
+// Webview không được đọc trạng thái pin; extension yana-agent hỏi qua lệnh này và nhận thay đổi qua BATTERY_COMMAND.
+const BATTERY_COMMAND = '_yana.effects.battery';
+let runsOnBattery = false;
+CommandsRegistry.registerCommand('_yana.power.onBattery', () => runsOnBattery);
 
 class YanaWallpaper extends Disposable implements IWorkbenchContribution {
 
@@ -127,12 +71,17 @@ class YanaWallpaper extends Disposable implements IWorkbenchContribution {
 	private energy = 0;
 	private pulse = 0;
 	private recoloured: string[] = [];
+	private focused = true;
+	/** Đọc một lần mỗi khi cấu hình đổi, không đọc lại ở từng khung hình. */
+	private motion = { speed: 1, strength: 0, ripple: 1, interval: 1000 / DEFAULT_FRAME_RATE, reactive: true, still: false };
 
 	constructor(
 		@IWorkbenchLayoutService private readonly layoutService: IWorkbenchLayoutService,
 		@IConfigurationService private readonly configurationService: IConfigurationService,
 		@IThemeService private readonly themeService: IThemeService,
-		@IAccessibilityService private readonly accessibilityService: IAccessibilityService
+		@IAccessibilityService private readonly accessibilityService: IAccessibilityService,
+		@IHostService hostService: IHostService,
+		@ICommandService private readonly commandService: ICommandService
 	) {
 		super();
 		this._register(configurationService.onDidChangeConfiguration(e => {
@@ -149,12 +98,62 @@ class YanaWallpaper extends Disposable implements IWorkbenchContribution {
 			}
 		}));
 
+		this.focused = hostService.hasFocus;
+		this._register(hostService.onDidChangeFocus(focused => {
+			this.focused = focused;
+			if (this.setting('pauseWhenUnfocused') === true) {
+				this.schedule();
+			}
+		}));
+		this.watchBattery();
+
 		const targetDocument = layoutService.mainContainer.ownerDocument;
 		const onVisibility = () => this.schedule();
 		targetDocument.addEventListener('visibilitychange', onVisibility);
 		this._register(toDisposable(() => targetDocument.removeEventListener('visibilitychange', onVisibility)));
 		this._register(toDisposable(() => this.remove()));
 		this.apply();
+	}
+
+	private setting<T>(key: string): T | undefined {
+		return this.configurationService.getValue<T>(`${SECTION}.${key}`);
+	}
+
+	private numeric(key: keyof typeof WALLPAPER_NUMBERS): number {
+		return readNumber(this.setting(key), WALLPAPER_NUMBERS[key]);
+	}
+
+	private watchBattery(): void {
+		const navigator = getWindow(this.layoutService.mainContainer).navigator as Navigator & { getBattery?(): Promise<IBattery> };
+		// Máy bàn hoặc trình duyệt không có API này thì coi như luôn cắm điện.
+		navigator.getBattery?.().then(battery => {
+			if (this._store.isDisposed) {
+				return;
+			}
+			const update = () => {
+				if (runsOnBattery === !battery.charging) {
+					return;
+				}
+				runsOnBattery = !battery.charging;
+				this.schedule();
+				// Extension chưa chạy hoặc không cài thì không có lệnh này; khi chạy nó sẽ tự hỏi lại.
+				this.commandService.executeCommand(BATTERY_COMMAND, runsOnBattery).catch(() => undefined);
+			};
+			battery.addEventListener('chargingchange', update);
+			this._register(toDisposable(() => battery.removeEventListener('chargingchange', update)));
+			update();
+		}, () => undefined);
+	}
+
+	private readMotion(): void {
+		this.motion = {
+			speed: this.numeric('speed'),
+			strength: this.numeric('reactiveStrength'),
+			ripple: this.numeric('rippleDuration'),
+			interval: 1000 / readChoice(this.setting('frameRate'), FRAME_RATES, DEFAULT_FRAME_RATE),
+			reactive: this.isReactive(),
+			still: this.setting('paused') === true
+		};
 	}
 
 	private resolveTheme(): IWallpaperTheme | undefined {
@@ -192,15 +191,14 @@ class YanaWallpaper extends Disposable implements IWorkbenchContribution {
 
 	private apply(): void {
 		this.theme = this.resolveTheme();
+		this.readMotion();
 		const file = this.customFile();
 		if (!this.theme && !file) {
 			this.remove();
 			return;
 		}
 		const container = this.layoutService.mainContainer;
-		const visibility = this.configurationService.getValue<number>(`${SECTION}.visibility`) ?? DEFAULT_VISIBILITY;
-		const clamped = Math.min(MAX_VISIBILITY, Math.max(MIN_VISIBILITY, visibility));
-		container.style.setProperty('--yana-wallpaper-veil', `${100 - clamped}%`);
+		this.style(container);
 		container.classList.add('yana-wallpaper');
 		this.recolour(this.theme);
 		if (file) {
@@ -226,12 +224,29 @@ class YanaWallpaper extends Disposable implements IWorkbenchContribution {
 		this.schedule();
 	}
 
+	/** Độ hiện chung và từng vùng, bộ lọc màu, cách đặt ảnh: tất cả đi qua biến CSS. */
+	private style(container: HTMLElement): void {
+		container.style.setProperty('--yana-wallpaper-veil', `${100 - this.numeric('visibility')}%`);
+		const veils = areaVeils(this.setting('areas'));
+		for (const area of WALLPAPER_AREAS) {
+			const veil = veils[area];
+			if (veil === undefined) {
+				container.style.removeProperty(`--yana-veil-${area}`);
+			} else {
+				container.style.setProperty(`--yana-veil-${area}`, `${veil}%`);
+			}
+		}
+		container.style.setProperty('--yana-wallpaper-filter', wallpaperFilter(this.numeric('brightness'), this.numeric('saturation'), this.numeric('blur')) || 'none');
+		container.style.setProperty('--yana-wallpaper-fit', readChoice(this.setting('fit'), FITS, 'cover'));
+		container.style.setProperty('--yana-wallpaper-position', readChoice(this.setting('position'), POSITIONS, 'center'));
+	}
+
 	private resize(): void {
 		if (!this.canvas) {
 			return;
 		}
 		const { width, height } = this.layoutService.mainContainerDimension;
-		const ratio = Math.min(getWindow(this.canvas).devicePixelRatio || 1, MAX_PIXEL_RATIO);
+		const ratio = Math.min(getWindow(this.canvas).devicePixelRatio || 1, readChoice(this.setting('renderQuality'), RENDER_QUALITIES, DEFAULT_RENDER_QUALITY));
 		this.canvas.width = Math.round(width * ratio);
 		this.canvas.height = Math.round(height * ratio);
 		this.canvas.getContext('2d')?.setTransform(ratio, 0, 0, ratio, 0, 0);
@@ -256,7 +271,10 @@ class YanaWallpaper extends Disposable implements IWorkbenchContribution {
 	}
 
 	private isStill(): boolean {
-		return this.configurationService.getValue<boolean>(`${SECTION}.paused`) === true || this.accessibilityService.isMotionReduced();
+		return this.motion.still
+			|| (runsOnBattery && this.setting('pauseOnBattery') === true)
+			|| (!this.focused && this.setting('pauseWhenUnfocused') === true)
+			|| this.accessibilityService.isMotionReduced();
 	}
 
 	private schedule(): void {
@@ -276,13 +294,13 @@ class YanaWallpaper extends Disposable implements IWorkbenchContribution {
 		this.lastFrameAt = targetWindow.performance.now();
 		const tick = (now: number) => {
 			const elapsed = now - this.lastFrameAt;
-			if (elapsed >= FRAME_INTERVAL_MS) {
+			if (elapsed >= this.motion.interval - FRAME_TOLERANCE_MS) {
 				this.lastFrameAt = now;
 				const step = Math.min(elapsed / 1000, MAX_STEP_SECONDS);
-				const target = this.isReactive() && runningAgents > 0 ? 1 : 0;
+				const target = this.motion.reactive && runningAgents > 0 ? 1 : 0;
 				this.energy += (target - this.energy) * Math.min(1, step * (target ? ENERGY_RISE : ENERGY_FALL));
-				this.pulse = Math.max(0, this.pulse - step / PULSE_SECONDS);
-				this.seconds += step * (1 + ENERGY_SPEEDUP * this.energy);
+				this.pulse = Math.max(0, this.pulse - step / this.motion.ripple);
+				this.seconds += step * this.motion.speed * (1 + this.motion.strength * this.energy);
 				this.render();
 			}
 			this.frame = targetWindow.requestAnimationFrame(tick);
@@ -313,7 +331,10 @@ class YanaWallpaper extends Disposable implements IWorkbenchContribution {
 		this.removeMedia();
 		this.recolour(undefined);
 		this.layoutService.mainContainer.classList.remove('yana-wallpaper');
-		this.layoutService.mainContainer.style.removeProperty('--yana-wallpaper-veil');
+		const style = this.layoutService.mainContainer.style;
+		for (const name of ['--yana-wallpaper-veil', '--yana-wallpaper-filter', '--yana-wallpaper-fit', '--yana-wallpaper-position', ...WALLPAPER_AREAS.map(area => `--yana-veil-${area}`)]) {
+			style.removeProperty(name);
+		}
 	}
 }
 

@@ -10,6 +10,7 @@
 			search: 'Tìm cảnh', all: 'Tất cả', light: 'Sáng', dark: 'Tối', empty: 'Không có cảnh nào khớp.',
 			look: 'Hiển thị', visibility: 'Độ hiện của hình nền', visibilitySub: 'Càng cao càng rõ cảnh, chữ khó đọc hơn.',
 			recolor: 'Đổi màu giao diện theo cảnh', recolorSub: 'Thanh bên, nút và viền lấy màu của cảnh.', reactive: 'Phản ứng khi agent chạy', reactiveSub: 'Cảnh nhanh hơn khi Yana đang làm, gợn sóng khi xong.', glyphs: 'Bộ ký tự', density: 'Mật độ lưới', paused: 'Đứng yên', pausedSub: 'Vẽ một khung hình, đỡ tốn pin.',
+			speed: 'Tốc độ cảnh', frameRate: 'Số khung hình mỗi giây', frameRateSub: 'Thấp hơn thì đỡ tốn pin', reactiveStrength: 'Mức tăng tốc khi agent chạy', rippleDuration: 'Thời gian gợn sóng', brightness: 'Độ sáng', saturation: 'Độ đậm màu', blur: 'Độ nhòe', renderQuality: 'Độ nét', renderQualitySub: 'Cho màn hình Retina; cao hơn thì tốn máy hơn', fit: 'Cách phủ', fits: { cover: 'Phủ kín', contain: 'Vừa khung', none: 'Giữ nguyên cỡ' }, position: 'Vị trí', positions: { center: 'Giữa', top: 'Trên', bottom: 'Dưới', left: 'Trái', right: 'Phải', 'top left': 'Trên trái', 'top right': 'Trên phải', 'bottom left': 'Dưới trái', 'bottom right': 'Dưới phải' }, motion: 'Chuyển động', pauseOnBattery: 'Dừng khi chạy pin', pauseWhenUnfocused: 'Dừng khi chuyển sang cửa sổ khác', areasTitle: 'Độ hiện từng vùng', areasSub: 'Bật để đặt riêng cho một vùng. Tắt thì vùng đó theo mức chung. Lớp của terminal nằm trên lớp của bảng dưới.', areas: { editor: 'Trình soạn thảo', sideBar: 'Thanh bên', panel: 'Bảng dưới', terminal: 'Terminal', activityBar: 'Thanh biểu tượng', titleBar: 'Thanh tiêu đề', statusBar: 'Thanh trạng thái' }, reset: 'Khôi phục mặc định',
 		},
 		ko: {
 			own: '내 사진 또는 동영상', ownSub: 'PNG, JPEG, WebP, MP4, 최대 200 MB. 동영상은 무음으로 재생됩니다.', choose: '파일 선택…', use: '이 파일 사용', removeFile: '파일 제거',
@@ -17,6 +18,7 @@
 			search: '장면 검색', all: '전체', light: '밝음', dark: '어두움', empty: '일치하는 장면이 없습니다.',
 			look: '표시', visibility: '배경 표시 정도', visibilitySub: '높을수록 장면이 선명하고 글자는 읽기 어려워집니다.',
 			recolor: '장면에 맞춰 화면 색 바꾸기', recolorSub: '사이드바, 버튼, 테두리가 장면 색을 따릅니다.', reactive: '에이전트 실행에 반응', reactiveSub: 'Yana가 작업 중이면 빨라지고 끝나면 파문이 생깁니다.', glyphs: '문자 세트', density: '격자 밀도', paused: '정지', pausedSub: '정지 화면으로 배터리를 아낍니다.',
+			speed: '장면 속도', frameRate: '초당 프레임', frameRateSub: '낮을수록 배터리를 아낍니다', reactiveStrength: '에이전트 실행 시 가속', rippleDuration: '파문 지속 시간', brightness: '밝기', saturation: '채도', blur: '흐림', renderQuality: '선명도', renderQualitySub: '고해상도 화면용, 높을수록 자원을 더 씁니다', fit: '맞춤 방식', fits: { cover: '가득 채우기', contain: '안에 맞추기', none: '원래 크기' }, position: '위치', positions: { center: '가운데', top: '위', bottom: '아래', left: '왼쪽', right: '오른쪽', 'top left': '왼쪽 위', 'top right': '오른쪽 위', 'bottom left': '왼쪽 아래', 'bottom right': '오른쪽 아래' }, motion: '움직임', pauseOnBattery: '배터리 사용 중 정지', pauseWhenUnfocused: '다른 창으로 옮기면 정지', areasTitle: '영역별 표시 정도', areasSub: '켜면 그 영역만 따로 정합니다. 끄면 전체 설정을 따릅니다. 터미널은 패널 위에 겹쳐 그려집니다.', areas: { editor: '편집기', sideBar: '사이드바', panel: '패널', terminal: '터미널', activityBar: '작업 막대', titleBar: '제목 표시줄', statusBar: '상태 표시줄' }, reset: '기본값으로 되돌리기',
 		},
 		en: {
 			own: 'Your picture or video', ownSub: 'PNG, JPEG, WebP or MP4, up to 200 MB. Videos play without sound.', choose: 'Choose a file…', use: 'Use this file', removeFile: 'Remove file',
@@ -24,6 +26,7 @@
 			search: 'Search scenes', all: 'All', light: 'Light', dark: 'Dark', empty: 'No scenes match.',
 			look: 'Appearance', visibility: 'Wallpaper visibility', visibilitySub: 'Higher shows more of the scene and makes text harder to read.',
 			recolor: 'Colour the interface to match', recolorSub: 'Side bar, buttons and borders take the scene colours.', reactive: 'React to agents', reactiveSub: 'The scene speeds up while Yana works and ripples when done.', glyphs: 'Characters', density: 'Grid density', paused: 'Still picture', pausedSub: 'Draw one frame to save battery.',
+			speed: 'Scene speed', frameRate: 'Frames per second', frameRateSub: 'Lower saves battery', reactiveStrength: 'Speed-up while agents run', rippleDuration: 'Ripple length', brightness: 'Brightness', saturation: 'Colour strength', blur: 'Blur', renderQuality: 'Sharpness', renderQualitySub: 'For Retina displays; higher uses more power', fit: 'Fit', fits: { cover: 'Cover', contain: 'Fit inside', none: 'Keep size' }, position: 'Position', positions: { center: 'Centre', top: 'Top', bottom: 'Bottom', left: 'Left', right: 'Right', 'top left': 'Top left', 'top right': 'Top right', 'bottom left': 'Bottom left', 'bottom right': 'Bottom right' }, motion: 'Motion', pauseOnBattery: 'Stop on battery', pauseWhenUnfocused: 'Stop when another window has focus', areasTitle: 'Visibility per area', areasSub: 'Turn on to set one area by itself. Off follows the general value. The terminal is drawn on top of its panel.', areas: { editor: 'Editor', sideBar: 'Side bar', panel: 'Panel', terminal: 'Terminal', activityBar: 'Activity bar', titleBar: 'Title bar', statusBar: 'Status bar' }, reset: 'Restore defaults',
 		},
 	};
 
@@ -119,6 +122,8 @@
 			node.append(el('div', 'muted', data.fileName));
 			if (data.theme !== 'custom') actions.append(button(tr('use'), 'primary', () => save('theme', 'custom')));
 			actions.append(button(tr('removeFile'), 'danger', () => run('clearWallpaperFile')));
+			const { choice } = controls(data);
+			node.append(list(choice('fit', '', tr('fits')), choice('position', '', tr('positions'))));
 		}
 		node.append(actions);
 		return node;
@@ -151,28 +156,86 @@
 		return node;
 	}
 
-	function lookCard(data) {
-		const { el, card, toggle } = window.YanaUI;
-		const node = card(tr('look'));
+	function slider(label, { min, max, step, unit }, value, onSave) {
+		const { el } = window.YanaUI;
+		const box = el('div', 'fx-range');
 		const range = el('input');
-		range.type = 'range';
-		range.min = String(data.limits.min);
-		range.max = String(data.limits.max);
-		range.value = String(data.visibility);
-		range.setAttribute('aria-label', tr('visibility'));
-		range.addEventListener('change', () => save('visibility', Number(range.value)));
-		const items = el('div', 'list');
-		items.append(
-			row(tr('visibility'), tr('visibilitySub'), range),
-			row(tr('recolor'), tr('recolorSub'), toggle(data.recolor, value => save('recolor', value))),
-			row(tr('reactive'), tr('reactiveSub'), toggle(data.reactive, value => save('reactive', value))),
-			row(tr('glyphs'), '', select(data.glyphOptions, data.glyphs, value => save('glyphs', value))),
-			row(tr('density'), '', select(data.densityOptions, data.density, value => save('density', value))),
-			row(tr('paused'), tr('pausedSub'), toggle(data.paused, value => save('paused', value))),
-		);
-		node.append(items);
+		Object.assign(range, { type: 'range', min, max, step });
+		range.value = String(value);
+		range.setAttribute('aria-label', label);
+		const shown = el('output', 'muted', `${value}${unit}`);
+		range.addEventListener('input', () => { shown.textContent = `${range.value}${unit}`; });
+		range.addEventListener('change', () => onSave(Number(range.value)));
+		box.append(range, shown);
+		return box;
+	}
+
+	function list(...rows) {
+		const node = window.YanaUI.el('div', 'list');
+		node.append(...rows);
 		return node;
 	}
 
-	tabs.wallpaper = data => [plainCard(data), ownCard(data), lookCard(data), scenesCard(data)];
+	// Rows of the cards below, all bound to one yana.wallpaper.* key.
+	function controls(data) {
+		const { toggle } = window.YanaUI;
+		return {
+			number: (key, detail) => row(tr(key), detail, slider(tr(key), data.numbers[key], data[key], value => save(key, value))),
+			onOff: (key, detail) => row(tr(key), detail, toggle(data[key], value => save(key, value))),
+			choice: (key, detail, names) => {
+				const node = select(data.choices[key], data[key], value => save(key, data.choices[key].find(option => String(option) === value)));
+				if (names) for (const option of node.options) option.textContent = names[option.value];
+				node.setAttribute('aria-label', tr(key));
+				return row(tr(key), detail, node);
+			},
+		};
+	}
+
+	function lookCard(data) {
+		const { card, button, request, load } = window.YanaUI;
+		const { number, onOff } = controls(data);
+		const reset = button(tr('reset'), '', () => request('resetWallpaper', {}).then(() => load('wallpaper')));
+		const node = card(tr('look'), '', reset);
+		node.append(list(
+			number('visibility', tr('visibilitySub')), number('brightness'), number('saturation'), number('blur'),
+			onOff('recolor', tr('recolorSub')),
+			row(tr('glyphs'), '', select(data.glyphOptions, data.glyphs, value => save('glyphs', value))),
+			row(tr('density'), '', select(data.densityOptions, data.density, value => save('density', value))),
+			controls(data).choice('renderQuality', tr('renderQualitySub')),
+		));
+		return node;
+	}
+
+	function motionCard(data) {
+		const { number, onOff, choice } = controls(data);
+		const node = window.YanaUI.card(tr('motion'));
+		node.append(list(
+			onOff('paused', tr('pausedSub')), number('speed'), choice('frameRate', tr('frameRateSub')),
+			onOff('reactive', tr('reactiveSub')), number('reactiveStrength'), number('rippleDuration'),
+			onOff('pauseOnBattery'), onOff('pauseWhenUnfocused'),
+		));
+		return node;
+	}
+
+	function areasCard(data) {
+		const { el, card, toggle } = window.YanaUI;
+		const node = card(tr('areasTitle'), tr('areasSub'));
+		const set = (area, value) => {
+			const { [area]: _old, ...rest } = data.areas;
+			save('areas', value === undefined ? rest : { ...rest, [area]: value });
+		};
+		node.append(list(...data.areaNames.map(area => {
+			const own = data.areas[area];
+			const label = tr('areas')[area];
+			const box = el('div', 'fx-range');
+			if (own !== undefined) box.append(slider(label, { min: 0, max: data.maxAreaVisibility, step: 5, unit: '%' }, own, value => set(area, value)));
+			const control = toggle(own !== undefined, on => set(area, on ? data.visibility : undefined));
+			control.querySelector('input').setAttribute('aria-label', label);
+			box.append(control);
+			return row(label, '', box);
+		})));
+		return node;
+	}
+
+	tabs.wallpaper = data => [plainCard(data), ownCard(data), lookCard(data), motionCard(data), areasCard(data), scenesCard(data)];
 })();

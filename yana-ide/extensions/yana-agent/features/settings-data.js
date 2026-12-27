@@ -212,18 +212,20 @@ function dataTab(context) {
 	};
 }
 
+const effects = require('./effects');
+
 async function themeTab() {
 	const cfg = vscode.workspace.getConfiguration('workbench');
 	const yana = vscode.workspace.getConfiguration('yana');
-	const fx = Object.fromEntries(['saver', 'glow', 'characters', 'ripples', 'wordmark'].map(name => [name, yana.get(`effects.${name}`, name === 'saver' ? false : true)]));
-	return { colorTheme: cfg.get('colorTheme', ''), language: getActiveLanguage(), fx: { ...fx, companion: yana.get('companion', true), accent: yana.get('effects.accent', 'cobalt'), companionSpecies: yana.get('companion.species', 'rabbit'), rim: yana.get('effects.rim', true), radius: yana.get('look.radius', 'default'), codeFont: yana.get('look.codeFont', 'editor'), ligatures: yana.get('look.ligatures', false), glowStrength: yana.get('effects.glowStrength', 'normal'), motion: yana.get('effects.motion', 'full') } };
+	const look = { radius: yana.get('look.radius', 'default'), codeFont: yana.get('look.codeFont', 'editor'), ligatures: yana.get('look.ligatures', false) };
+	return { colorTheme: cfg.get('colorTheme', ''), language: getActiveLanguage(), fx: { ...effects.raw(), ...look }, effectLimits: effects.limits };
 }
 
 async function load(tab, context) {
 	const lang = getActiveLanguage();
 	let result = {};
 	switch (tab) {
-		case 'account': result = { language: lang, machine: vscode.env.appName, workspaces: getWorkspaces() }; break;
+		case 'account': result = { user: await require('./account').current(), language: lang, machine: vscode.env.appName, workspaces: getWorkspaces() }; break;
 		case 'general': result = await generalTab(); break;
 		case 'appearance': result = await themeTab(); break;
 		case 'wallpaper': result = wallpaper.data(); break;

@@ -16,6 +16,7 @@ const mockConfig = {
 const mockGlobalState = new Map();
 
 const fakeVscode = {
+	EventEmitter: class { constructor() { this.event = () => ({ dispose() {} }); } fire() {} dispose() {} },
 	commands: {
 		registerCommand(id, handler) {
 			mockCommands.set(id, handler);

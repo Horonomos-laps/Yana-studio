@@ -1,5 +1,4 @@
 copilot
-microsoft-authentication
 tunnel-forwarding
 theme-abyss
 theme-defaults

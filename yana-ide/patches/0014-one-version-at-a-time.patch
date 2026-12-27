@@ -1,0 +1,140 @@
+diff --git a/src/vs/code/electron-main/main.ts b/src/vs/code/electron-main/main.ts
+index 93527ec8..954b8f63 100644
+--- a/src/vs/code/electron-main/main.ts
++++ b/src/vs/code/electron-main/main.ts
+@@ -26,6 +26,7 @@ import { ProxyChannel } from '../../base/parts/ipc/common/ipc.js';
+ import { Client as NodeIPCClient } from '../../base/parts/ipc/common/ipc.net.js';
+ import { connect as nodeIPCConnect, serve as nodeIPCServe, Server as NodeIPCServer, XDG_RUNTIME_DIR } from '../../base/parts/ipc/node/ipc.net.js';
+ import { CodeApplication } from './app.js';
++import { findOtherVersion, otherVersionTexts, quitAndWait } from './yanaOtherVersion.js';
+ import { localize } from '../../nls.js';
+ import { IConfigurationService } from '../../platform/configuration/common/configuration.js';
+ import { ConfigurationService } from '../../platform/configuration/common/configurationService.js';
+@@ -138,6 +139,8 @@ class CodeMain {
+ 				// instance of VS Code running and so we would quit.
+ 				const mainProcessNodeIpcServer = await this.claimInstance(logService, environmentMainService, lifecycleMainService, instantiationService, productService, true);
+ 
++				await this.waitForOtherVersion(environmentMainService, productService);
++
+ 				// Write a lockfile to indicate an instance is running
+ 				// (https://github.com/microsoft/vscode/issues/127861#issuecomment-877417451)
+ 				FSPromises.writeFile(environmentMainService.mainLockfile, String(process.pid)).catch(err => {
+@@ -492,6 +495,23 @@ class CodeMain {
+ 		return mainProcessNodeIpcServer;
+ 	}
+ 
++	private async waitForOtherVersion(environmentMainService: IEnvironmentMainService, productService: IProductService): Promise<void> {
++		if (!isMacintosh) {
++			return;
++		}
++
++		let pid: number | undefined;
++		while ((pid = await findOtherVersion(environmentMainService.mainIPCHandle)) !== undefined) {
++			const { message, detail, quit, later } = otherVersionTexts(app.getPreferredSystemLanguages());
++			const { options, buttonIndeces } = massageMessageBoxOptions({ type: 'warning', buttons: [quit, later], cancelId: 1, message, detail }, productService);
++			const { response } = await dialog.showMessageBox(options);
++			if (buttonIndeces[response] !== 0) {
++				throw new ExpectedError('Another version is running. Terminating...');
++			}
++			await quitAndWait(pid);
++		}
++	}
++
+ 	private handleStartupDataDirError(environmentMainService: IEnvironmentMainService, productService: IProductService, error: NodeJS.ErrnoException): void {
+ 		if (error.code === 'EACCES' || error.code === 'EPERM') {
+ 			const directories = coalesce([environmentMainService.userDataPath, environmentMainService.extensionsPath, XDG_RUNTIME_DIR]).map(folder => getPathLabel(URI.file(folder), { os: OS, tildify: environmentMainService }));
+diff --git a/src/vs/code/electron-main/yanaOtherVersion.ts b/src/vs/code/electron-main/yanaOtherVersion.ts
+new file mode 100644
+index 00000000..ef1dc2ae
+--- /dev/null
++++ b/src/vs/code/electron-main/yanaOtherVersion.ts
+@@ -0,0 +1,89 @@
++/*---------------------------------------------------------------------------------------------
++ *  Copyright (c) Horonomos Laps. All rights reserved.
++ *  Licensed under the MIT License. See License.txt in the project root for license information.
++ *--------------------------------------------------------------------------------------------*/
++
++import { promises } from 'fs';
++import { raceTimeout, timeout } from '../../base/common/async.js';
++import { basename, dirname, join } from '../../base/common/path.js';
++import { ProxyChannel } from '../../base/parts/ipc/common/ipc.js';
++import { connect } from '../../base/parts/ipc/node/ipc.net.js';
++import { ILaunchMainService } from '../../platform/launch/electron-main/launchMainService.js';
++
++// Two Studio versions with the same data folder break each other: the first one keeps the web storage locked, and
++// every settings or chat page of the second one fails. VS Code only notices a running copy of its own version,
++// because the socket name starts with the version. So look at the sockets of the other versions too (macOS).
++
++export interface IOtherVersionTexts {
++	readonly message: string;
++	readonly detail: string;
++	readonly quit: string;
++	readonly later: string;
++}
++
++const texts: { readonly [language: string]: IOtherVersionTexts } = {
++	en: {
++		message: 'Another version of Yana Studio is running',
++		detail: 'Two versions cannot run at the same time. Quit the other one to continue. If something is still running in its terminals, choose Later and finish it first.',
++		quit: 'Quit It and Continue',
++		later: 'Later'
++	},
++	vi: {
++		message: 'Yana Studio phiên bản khác đang chạy',
++		detail: 'Hai phiên bản không chạy cùng lúc được. Hãy thoát bản kia để tiếp tục. Nếu trong terminal của nó còn lệnh đang chạy, hãy chọn Để sau và chờ chạy xong.',
++		quit: 'Thoát bản kia và tiếp tục',
++		later: 'Để sau'
++	},
++	ko: {
++		message: '다른 버전의 Yana Studio가 실행 중입니다',
++		detail: '두 버전을 동시에 실행할 수 없습니다. 계속하려면 다른 버전을 종료하세요. 터미널에서 실행 중인 작업이 있으면 나중에를 선택하고 먼저 끝내세요.',
++		quit: '종료하고 계속',
++		later: '나중에'
++	}
++};
++
++export function otherVersionTexts(languages: readonly string[]): IOtherVersionTexts {
++	return texts[(languages[0] ?? '').toLowerCase().split('-')[0]] ?? texts.en;
++}
++
++/** Sockets in the data folder that belong to another version than `ownHandle`. */
++export function otherVersionHandles(ownHandle: string, names: readonly string[]): string[] {
++	return names.filter(name => /^\d[\d.]*-main\.sock$/.test(name) && name !== basename(ownHandle)).map(name => join(dirname(ownHandle), name));
++}
++
++/** The process id of another version that answers on its socket. A socket left behind by a crash does not answer. */
++export async function findOtherVersion(ownHandle: string): Promise<number | undefined> {
++	const names = await promises.readdir(dirname(ownHandle)).catch(() => []);
++	for (const handle of otherVersionHandles(ownHandle, names)) {
++		const client = await connect(handle, 'main').catch(() => undefined);
++		if (!client) {
++			continue;
++		}
++		try {
++			const pid = await raceTimeout(ProxyChannel.toService<ILaunchMainService>(client.getChannel('launch'), { disableMarshalling: true }).getMainProcessId(), 5000);
++			if (typeof pid === 'number' && pid > 0 && pid !== process.pid) {
++				return pid;
++			}
++		} catch {
++			// it went away while we asked
++		} finally {
++			client.dispose();
++		}
++	}
++	return undefined;
++}
++
++/** Asks the process to quit the normal way (unsaved files are kept) and waits. Never forces it. */
++export async function quitAndWait(pid: number, waitMs = 30000): Promise<boolean> {
++	const running = () => { try { process.kill(pid, 0); return true; } catch { return false; } };
++	if (running()) {
++		process.kill(pid, 'SIGTERM');
++	}
++	for (let waited = 0; running(); waited += 200) {
++		if (waited >= waitMs) {
++			return false;
++		}
++		await timeout(200);
++	}
++	return true;
++}

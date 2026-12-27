@@ -7,9 +7,24 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { WALLPAPERS } = require('../host/wallpaper-catalog.cjs');
 
-const MIN_VISIBILITY = 10;
-const MAX_VISIBILITY = 80;
-const DEFAULT_VISIBILITY = 35;
+// Cùng giới hạn với workbench (yanaWallpaper/browser/options.ts); test/wallpaper-settings.test.js so hai bên.
+const NUMBERS = Object.freeze({
+	visibility: { min: 10, max: 80, step: 1, fallback: 35, unit: '%' },
+	speed: { min: 0.25, max: 3, step: 0.25, fallback: 1, unit: '×' },
+	reactiveStrength: { min: 0, max: 2, step: 0.1, fallback: 0.8, unit: '×' },
+	rippleDuration: { min: 0.5, max: 5, step: 0.1, fallback: 1.8, unit: 's' },
+	brightness: { min: 25, max: 150, step: 5, fallback: 100, unit: '%' },
+	saturation: { min: 0, max: 200, step: 5, fallback: 100, unit: '%' },
+	blur: { min: 0, max: 20, step: 1, fallback: 0, unit: 'px' },
+});
+const CHOICES = Object.freeze({
+	frameRate: { allowed: [15, 30, 60], fallback: 30 },
+	renderQuality: { allowed: [1, 1.5, 2], fallback: 1.5 },
+	fit: { allowed: ['cover', 'contain', 'none'], fallback: 'cover' },
+	position: { allowed: ['center', 'top', 'bottom', 'left', 'right', 'top left', 'top right', 'bottom left', 'bottom right'], fallback: 'center' },
+});
+const AREAS = Object.freeze(['editor', 'sideBar', 'panel', 'terminal', 'activityBar', 'titleBar', 'statusBar']);
+const MAX_AREA_VISIBILITY = 80;
 const GLYPHS = ['ascii', 'braille', 'blocks', 'katakana'];
 const DENSITIES = ['fine', 'normal', 'chunky'];
 // Giao diện nguyên bản: không hình nền, dùng đúng theme gốc của Yana.
@@ -25,12 +40,19 @@ const savedFile = () => vscode.workspace.getConfiguration('yana').get('wallpaper
 
 const VALIDATORS = {
 	theme: isTheme,
-	visibility: value => Number.isInteger(value) && value >= MIN_VISIBILITY && value <= MAX_VISIBILITY,
 	glyphs: value => GLYPHS.includes(value),
 	density: value => DENSITIES.includes(value),
 	paused: value => typeof value === 'boolean',
 	recolor: value => typeof value === 'boolean',
 	reactive: value => typeof value === 'boolean',
+	pauseOnBattery: value => typeof value === 'boolean',
+	pauseWhenUnfocused: value => typeof value === 'boolean',
+	areas: value => Boolean(value) && typeof value === 'object' && !Array.isArray(value)
+		&& Object.entries(value).every(([area, shown]) => AREAS.includes(area) && Number.isFinite(shown) && shown >= 0 && shown <= MAX_AREA_VISIBILITY),
+	// Whole-number sliders (percent, pixels) take whole numbers only.
+	...Object.fromEntries(Object.entries(NUMBERS).map(([key, { min, max, step }]) => [key,
+		value => (Number.isInteger(step) ? Number.isInteger(value) : Number.isFinite(value)) && value >= min && value <= max])),
+	...Object.fromEntries(Object.entries(CHOICES).map(([key, { allowed }]) => [key, value => allowed.includes(value)])),
 };
 
 function data() {
@@ -39,7 +61,10 @@ function data() {
 		wallpapers: WALLPAPERS,
 		fileName: path.basename(cfg.get('wallpaper.file', '')),
 		theme: cfg.get('wallpaper.theme', 'auto'),
-		visibility: cfg.get('wallpaper.visibility', DEFAULT_VISIBILITY),
+		...Object.fromEntries([...Object.entries(NUMBERS), ...Object.entries(CHOICES)].map(([key, { fallback }]) => [key, cfg.get(`wallpaper.${key}`, fallback)])),
+		areas: cfg.get('wallpaper.areas', {}),
+		pauseOnBattery: cfg.get('wallpaper.pauseOnBattery', false),
+		pauseWhenUnfocused: cfg.get('wallpaper.pauseWhenUnfocused', false),
 		glyphs: cfg.get('wallpaper.glyphs', 'ascii'),
 		density: cfg.get('wallpaper.density', 'normal'),
 		paused: cfg.get('wallpaper.paused', false),
@@ -47,7 +72,10 @@ function data() {
 		plainThemes: PLAIN_THEMES,
 		recolor: cfg.get('wallpaper.recolor', true),
 		reactive: cfg.get('wallpaper.reactive', true),
-		limits: { min: MIN_VISIBILITY, max: MAX_VISIBILITY },
+		numbers: NUMBERS,
+		choices: Object.fromEntries(Object.entries(CHOICES).map(([key, { allowed }]) => [key, allowed])),
+		areaNames: AREAS,
+		maxAreaVisibility: MAX_AREA_VISIBILITY,
 		glyphOptions: GLYPHS,
 		densityOptions: DENSITIES,
 	};
@@ -119,4 +147,4 @@ async function clearFile() {
 	await cfg.update('wallpaper.file', '', vscode.ConfigurationTarget.Global);
 }
 
-module.exports = { data, set, setPlain, pickFile, useFile, clearFile, mediaProblem };
+module.exports = { NUMBERS, CHOICES, AREAS, MAX_AREA_VISIBILITY, data, set, setPlain, pickFile, useFile, clearFile, mediaProblem };

@@ -8,7 +8,7 @@ const edition = require(path.join(__dirname, '../extensions/yana-agent/features/
 assert.strictEqual(edition.stateDir('darwin', {}, '/Users/a'), '/Users/a/Library/Application Support/YanaApp');
 assert.deepStrictEqual(edition.runtimeSearchDirs('darwin', {}, '/Users/a', undefined), ['/Users/a/.local/bin', '/Users/a/.cargo/bin', '/opt/homebrew/bin', '/usr/local/bin']);
 assert.deepStrictEqual(edition.runtimeSearchDirs('darwin', {}, '/Users/a', '/App/Resources'), ['/Users/a/.local/bin', '/Users/a/.cargo/bin', '/opt/homebrew/bin', '/usr/local/bin', '/App/Resources/runtime']);
-assert.strictEqual(edition.studioTagPattern('darwin').exec('studio-v1.2.3')[1], '1.2.3');
+assert.strictEqual(edition.studioTagPattern('darwin').exec('ide-v1.2.3')[1], '1.2.3');
 assert.strictEqual(edition.studioTagPattern('darwin').test('win-v1.2.3'), false, 'the Mac Studio keeps its own line');
 assert.strictEqual(edition.studioDownloadLabel('darwin'), 'Download Installer (DMG / App)');
 assert.strictEqual(edition.bundledInApp('darwin', '/Applications/Yana.app/Contents/Applications/Yana Studio.app/Contents/Resources/app'), true);
